@@ -186,6 +186,20 @@ details.exp summary{font-weight:700;cursor:pointer}
 /* nine channels: a tidy 3 x 3 grid sized to fit the screen without scrolling */
 .guide{width:min(880px,100%,calc((100dvh - 150px) * 1.22))}
 .gGrid{grid-template-columns:repeat(3,1fr)}
+/* every card sizes its badge, name and corners to its own width, so names fit on any screen
+   (short, wide budget tablets make the cards narrow even though the screen is big) */
+/* wide, short screens (tablets and phones held sideways): 2 rows of 5 instead of 3 rows of 3,
+   so the cards stay big and nothing falls off the bottom */
+@media (min-aspect-ratio:8/5){
+  .guide{width:min(1100px,100%,calc((100dvh - 170px) * 2.6))}
+  .gGrid{display:flex;flex-wrap:wrap;justify-content:center}
+  .gGrid .gCard{flex:0 0 calc((100% - 4 * clamp(10px,2vw,18px)) / 5)}
+}
+@supports (container-type:inline-size){
+  .gCard{container-type:inline-size;border-radius:clamp(12px,10cqw,22px)}
+  .gCard .gName{gap:clamp(4px,4cqw,10px);padding:clamp(5px,5cqw,10px) clamp(5px,6cqw,14px) clamp(6px,6cqw,12px);font-size:clamp(11px,10.5cqw,24px);white-space:nowrap;overflow:hidden}
+  .gCard .gNum{width:clamp(18px,16cqw,34px);height:clamp(18px,16cqw,34px);border-radius:clamp(5px,5cqw,10px);font-size:clamp(11px,9cqw,18px)}
+}
 /* phones held upright: three narrow cards, so the badge, name and corners shrink to fit */
 @media (max-width:600px){
   .gCard{border-radius:14px}
