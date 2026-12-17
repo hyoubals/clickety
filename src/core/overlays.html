@@ -1,0 +1,138 @@
+    <div class="hud"><b class="tl"></b><b class="tr"></b><b class="bl"></b><b class="br"></b><span class="cam" id="camLabel">Shark cam 1</span><span class="rec"><i></i>REC</span></div>
+  </div>
+  <button type="button" class="goNext" id="goNext" hidden aria-label="Start the next trial"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29"/></svg><span>Go!</span></button>
+  <div class="shelf"><div class="sample" id="sample" hidden></div><div class="tiles" id="tiles"></div></div>
+
+  <div id="blackout" hidden></div>
+  <div id="staticWrap" hidden><canvas id="static" width="160" height="100"></canvas><span id="staticLabel">Shark cam 1: no signal</span></div>
+
+  <div class="overlay" id="startScreen">
+    <div class="card">
+      <h1 class="brand">Clickety</h1><p class="tagline">a tiny teaching machine</p>
+      <p class="lead" id="startLead">Listen carefully and help the shark!</p>
+      <button class="big" id="play">Play</button>
+      <p class="note" id="noVoice" hidden>This browser can't speak words out loud. Try Safari or Chrome.</p>
+      <p class="note" id="modeNote"></p>
+      <div class="row"><button class="btn" id="startQuick">Quick start</button></div>
+    </div>
+  </div>
+
+  <!-- Categories mode: the BT's scoring strip, the example-picture prompt, and where rewards fly from -->
+  <div id="catBar" hidden>
+    <div class="catTop"><div id="catSD">Tell me an animal</div><div class="catTip">Say it to him, then score his answer. Score only a new answer: repeats (apple, apple, apple) are not correct.</div></div>
+    <div class="catRow">
+      <button type="button" class="catHold" id="catBack" aria-label="Rewind the last score (hold)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>Rewind</button>
+      <button type="button" class="catGridBtn" id="catGridBtn">Grid on</button>
+      <label class="catFadeRow" id="catFadeRow"><span>Fade</span><input type="range" id="catFade" min="0" max="100" step="10" value="100" aria-label="Example picture strength"><b id="catFadeV">100%</b></label>
+      <button type="button" class="catHold yes" id="catYes">Correct</button>
+      <button type="button" class="catHold no" id="catNo">Incorrect</button>
+    </div>
+    <div id="catMsg" aria-live="polite"></div>
+  </div>
+  <div id="catGrid" hidden aria-hidden="true"></div>
+  <div id="catAnchor" aria-hidden="true"></div>
+
+  <div class="overlay" id="endScreen" hidden>
+    <div class="card">
+      <h1 id="endTitle">Yum! All full</h1>
+      <div class="stat" id="score"></div>
+      <div id="endSub">right on the first tap</div>
+      <ul class="misses" id="misses"></ul>
+      <div class="row"><button class="big" id="again">Play again</button></div>
+      <div class="row"><button class="btn" id="copy">Copy results</button><button class="btn" id="endData">Session data</button><button class="btn" id="endQuick">Quick start</button></div>
+      <textarea id="copybox" readonly hidden></textarea>
+    </div>
+  </div>
+
+  <div class="overlay" id="quick" hidden>
+    <div class="card qCard" role="dialog" aria-label="Quick start">
+      <h2>Quick start</h2>
+      <p class="qHint">For the BT or BCBA: pick what to practice, then hand the tablet over.</p>
+      <div class="qModes" id="qModes">
+        <button type="button" class="qMode" data-mode="rid"><b>Receptive ID</b><span>Hears a word, taps the matching photo. Correct answers are reinforced.</span></button>
+        <button type="button" class="qMode" data-mode="match"><b>Picture matching</b><span>Matches a photo to the same photo.</span></button>
+        <button type="button" class="qMode" data-mode="words"><b>Word matching</b><span>Hears a word, taps the printed word.</span></button>
+        <button type="button" class="qMode" data-mode="cat"><b>Categories <em class="exp">experimental</em></b><span>The BT keeps the tablet: says "Tell me an animal", he answers out loud or on his device, the BT scores it. Example pictures prompt the answer and fade out.</span></button>
+      </div>
+      <div class="qOpts">
+        <div class="qOpt"><span>Choices on screen</span><div class="seg" data-k="choices"><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button><button type="button" data-v="4">4</button></div></div>
+        <div class="qOpt"><span>Correct answers to finish</span><div class="seg" data-k="perGame"><button type="button" data-v="5">5</button><button type="button" data-v="8">8</button><button type="button" data-v="12">12</button></div></div>
+        <div class="qOpt"><span>Right after an error earns</span><div class="seg" data-k="afterErr" data-str="1"><button type="button" data-v="small">Small</button><button type="button" data-v="none">Nothing</button><button type="button" data-v="full">Full</button></div></div>
+        <div class="qOpt"><span>Play time after a correct answer</span><div class="seg" data-k="freePlay"><button type="button" data-v="0">Off</button><button type="button" data-v="5">5 s</button><button type="button" data-v="10">10 s</button></div></div>
+      </div>
+      <p class="note" id="qMsg" hidden></p>
+      <div class="row"><button type="button" class="big" id="qGo">Next: pick a channel</button></div>
+      <p class="qCopy">© 2026 Josh Cooper. All rights reserved. Photo credits are listed in Settings.</p>
+      <div class="row qLinks"><button type="button" class="btn" id="qData">Session data</button><button type="button" class="btn" id="qMore">All settings</button></div>
+    </div>
+  </div>
+
+  <div class="overlay" id="review" hidden>
+    <div class="card qCard" role="dialog" aria-label="Session data">
+      <h2>Session data on this tablet</h2>
+      <p class="qHint">Saved automatically after every session, and when the app is closed mid-session. Nothing leaves this tablet unless you copy or download it.</p>
+      <ul class="rvList" id="rvList"></ul>
+      <textarea id="rvText" readonly hidden></textarea>
+      <div class="row"><button type="button" class="btn" id="rvCopy">Copy all</button><button type="button" class="btn" id="rvDown">Download all</button><button type="button" class="big" id="rvClose">Done</button></div>
+    </div>
+  </div>
+
+  <div class="overlay" id="guide" hidden><div class="guide" role="dialog" aria-label="Pick a channel"><div class="gHead"><span class="gBrand">Clickety</span><div class="gTitle">Pick a channel!</div></div><div class="gGrid" id="gGrid"></div></div></div>
+
+  <div class="overlay" id="settings" hidden>
+    <form class="card form" id="setForm">
+      <h2>Settings</h2>
+      <div class="field"><label for="words">Words for word matching, one per line</label><textarea id="words"></textarea><small>Distractors are drawn from this same list.</small></div>
+      <div class="two">
+        <div class="field"><label for="perGame">Correct answers to win</label><input id="perGame" type="number" min="1" max="60" inputmode="numeric"><small>Counted as first-try correct; they don't need to be in a row.</small></div>
+        <div class="field"><label for="maxTrials">Most trials per game</label><input id="maxTrials" type="number" min="1" max="99" inputmode="numeric"><small>The game ends here even if the goal isn't reached.</small></div>
+        <div class="field"><label for="freePlay">Play time between trials (seconds)</label><input id="freePlay" type="number" min="0" max="60" inputmode="numeric"><small>After each correct answer he can play with the scene; Go! starts the next trial early. 0 = next trial right after the reward. Not used after probes.</small></div>
+        <div class="field"><label for="choices">Cards on screen</label><select id="choices"><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></div>
+      </div>
+      <div class="field"><label for="onWrong">After a wrong response</label><select id="onWrong">
+        <option value="retry">Repeat the instruction, let him try again</option>
+        <option value="show">Show him the answer (highlight)</option>
+        <option value="next">Go on to the next trial</option></select></div>
+      <div class="field"><label for="afterErr">When he gets it right after an error</label><select id="afterErr">
+        <option value="small">Brief acknowledgment, no reward or progress</option>
+        <option value="none">Nothing, move on</option>
+        <option value="full">Full reward (same as first try)</option></select></div>
+      <div class="two">
+        <div class="field"><label for="prefix">Say before the word</label><input id="prefix" type="text" placeholder="e.g. Find"><small>Leave blank to say just the word.</small></div>
+        <div class="field"><label for="textCase">Letter case</label><select id="textCase"><option value="lower">lowercase</option><option value="cap">Capitalized</option><option value="upper">UPPERCASE</option></select></div>
+      </div>
+      <div class="two">
+        <div class="field"><label for="rate">Speaking speed</label><input id="rate" type="range" min="0.5" max="1.2" step="0.05"></div>
+        <div class="field"><label for="voice">Voice</label><select id="voice"><option value="">Default</option></select></div>
+      </div>
+      <label class="check"><input type="checkbox" id="flip"> Cards start face down (he taps one to hear the word)</label>
+      <label class="check" style="margin-top:10px"><input type="checkbox" id="sfx"> Sound effects</label>
+      <div class="row" style="justify-content:flex-start;gap:10px;margin:4px 0 6px"><button type="button" class="btn" id="sndTest">Sound check</button><small id="sndMsg" aria-live="polite"></small></div>
+      <label class="check"><input type="checkbox" id="music"> Background music (gets quiet while words are spoken)</label>
+      <details class="exp" id="picBox"><summary>Experimental: picture trials and probes</summary>
+        <label class="check"><input type="checkbox" id="picMode"> Use picture trials instead of word matching</label>
+        <small>Switching modes takes effect at the start of the next game.</small>
+        <small>Trials use photographs only. A word appears once it has a photo, from the built-in set or added below. Until at least two words have photos, games play word matching.</small>
+        <small>Reinforced trials are picture matching and words marked Known or Teach. Probe trials (spoken word, pick the picture) get no feedback: every card clears the same way.</small>
+        <div class="two">
+          <div class="field"><label for="picReinf">Reinforced trials</label><select id="picReinf"><option value="mix">Mix matching and known words</option><option value="match">Picture matching only</option><option value="lr">Known words only</option></select></div>
+          <div class="field"><label for="picRatio">Probe trials</label><select id="picRatio"><option value="2">1 in every 2 trials</option><option value="3">1 in every 3 trials</option><option value="4">1 in every 4 trials</option><option value="5">1 in every 5 trials</option><option value="0">None</option></select></div>
+          <div class="field"><label for="picPass">Pass a word in a session</label><select id="picPass"><option value="2">2 of 2 probes correct</option><option value="3">3 of 3 probes correct</option></select></div>
+          <div class="field"><label for="picSessions">Mark Known after passing in</label><select id="picSessions"><option value="1">1 session</option><option value="2">2 sessions</option><option value="3">3 sessions</option></select></div>
+        </div>
+        <div class="field"><label>Words</label><div class="wsSum" id="wsSum"></div><div class="wsGrid" id="wsGrid"></div><small>Probe: tested without feedback. Teach: reinforced trials with your error correction. Known: reinforced trials plus an occasional unreinforced maintenance probe. Off: not used.</small>
+          <div class="row" style="justify-content:flex-start;margin-top:8px"><button type="button" class="btn" id="wsReset">Reset all words to Probe</button></div></div>
+        <div class="field"><label for="photoIn">Add photos from this device</label><input type="file" id="photoIn" accept="image/*" multiple>
+          <small>Name each file after its word: dog.jpg, teddy_bear.png. A photo you add replaces the built-in one for that word; × removes yours. Photos stay on this device.</small><small id="photoMsg" aria-live="polite"></small></div>
+        <details class="note"><summary>Built-in photo credits</summary><ul id="credits"></ul></details>
+      </details>
+      <fieldset class="field"><legend>Channels offered</legend><div class="checks" id="chanChecks"></div><small>Unchecked channels are hidden from the channel button. With 3 or more, the button opens a channel guide.</small></fieldset>
+      <div class="row"><button type="button" class="btn" id="testVoice">Test voice</button><button type="button" class="btn" id="cancelSet">Cancel</button><button type="submit" class="btn solid">Save</button></div>
+      <p class="note" id="setErr" hidden></p>
+      <details class="note"><summary>Preview endings</summary><p style="margin:6px 0 0">Plays an ending right away. Ends any game in progress; nothing is saved.</p><div class="row" id="endPreview"></div></details>
+      <details class="note"><summary>Recent sessions on this device</summary><ul id="history"></ul><div class="row"><button type="button" class="btn" id="copyAll">Copy all</button></div></details>
+    </form>
+  </div>
+</div>
+<script>
+{

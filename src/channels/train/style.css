@@ -1,0 +1,54 @@
+/* ---------- train channel (checkpoints with a job at each) ---------- */
+#trainWorld{display:none;position:absolute;inset:0;overflow:hidden;background:#8fd16a}
+#app.theme-train #trainWorld{display:block}
+#app.theme-train{background:#5fa843}
+#app.theme-train.biting{background:#3e7a2c}
+#app.theme-train .tile{box-shadow:0 7px 0 #3e7a2c}
+.trSky{position:absolute;left:0;right:0;top:0;height:14%;background:linear-gradient(#7fd3ff,#bfe9ff);pointer-events:none}
+.trHills{position:absolute;left:-5%;right:-5%;top:9%;height:10%;background:radial-gradient(ellipse at 20% 100%,#6cbf4f 60%,transparent 61%),radial-gradient(ellipse at 70% 100%,#78c85a 55%,transparent 56%);pointer-events:none}
+.trSun{position:absolute;right:9%;top:2%;width:clamp(30px,5vw,54px);aspect-ratio:1;border-radius:50%;background:#ffd23f;box-shadow:0 0 0 8px rgba(255,210,63,.3);pointer-events:none}
+.trCloud{position:absolute;width:12%;aspect-ratio:3;border-radius:999px;background:#fff;opacity:.9;animation:trDrift 70s linear infinite;pointer-events:none}
+.trCloud::before{content:"";position:absolute;left:22%;top:-45%;width:45%;aspect-ratio:1;border-radius:50%;background:#fff}
+.trCloud.c1{top:3%;left:10%}.trCloud.c2{top:6%;left:55%;animation-duration:95s;width:9%}
+@keyframes trDrift{from{translate:-40vw 0}to{translate:60vw 0}}
+.trSvg{position:absolute;inset:0;overflow:visible}
+#trCars{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.trCow{position:absolute;left:44%;top:27.5%;width:clamp(54px,8vw,90px);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.trCow svg{width:100%;display:block;overflow:visible}
+.trCow .cowHead{transform-box:fill-box;transform-origin:20% 60%}
+.trCow.moo .cowHead{animation:trMoo .9s ease-in-out}
+@keyframes trMoo{30%,70%{transform:rotate(-18deg) translateY(-3px)}}
+.trStation{position:absolute;width:clamp(90px,14vw,170px);pointer-events:none}
+.trStation svg{width:100%;display:block}
+.trFlags{position:absolute;left:-10%;right:-10%;top:-18%;height:18%;display:flex;justify-content:space-between;opacity:0;transition:opacity .4s}
+.trFlags i{width:14%;aspect-ratio:.8;clip-path:polygon(0 0,100% 0,50% 100%);background:#ffd23f}
+.trFlags i:nth-child(2n){background:#3a86ff}.trFlags i:nth-child(3n){background:#e63946}
+#trainWorld.party .trFlags{opacity:1}
+.trStop{position:absolute;cursor:pointer;-webkit-tap-highlight-color:transparent;transform:translate(-50%,-100%)}
+.trRing{position:absolute;left:50%;top:50%;width:150%;aspect-ratio:1;border:4px solid #fff;border-radius:50%;transform:translate(-50%,-50%);opacity:0;pointer-events:none}
+.trStop.ready .trRing{animation:trRingA 1.1s ease-out infinite}
+.trStop.ready{filter:drop-shadow(0 0 10px #fff6a8)}
+@keyframes trRingA{0%{opacity:.9;transform:translate(-50%,-50%) scale(.5)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.15)}}
+.trCargo{width:clamp(36px,5.5vw,60px);aspect-ratio:1}
+.trCrate,.trCrateFly{width:100%;height:100%;border-radius:6px;background:#c98a4f;box-shadow:inset 0 0 0 4px #8a5a35;background-image:linear-gradient(45deg,transparent 46%,#8a5a35 46% 54%,transparent 54%)}
+.trCargo.done .trCrate{visibility:hidden}
+.trCrateFly{position:absolute;transition:left .8s cubic-bezier(.4,0,.6,1),top .8s cubic-bezier(.3,-0.6,.6,1);pointer-events:none;z-index:6}
+.trTower{width:clamp(46px,7vw,80px)}
+.trTower svg{width:100%;display:block;overflow:visible}
+.trTower .spout{transform-box:fill-box;transform-origin:0 50%;transform:rotate(-40deg);transition:transform .5s}
+.trTower .water{transform-box:fill-box;transform-origin:50% 0;transform:scaleY(0);transition:transform .35s}
+.trTower.pour .spout{transform:rotate(0)}.trTower.pour .water{transform:scaleY(1)}
+.trSwitch{width:clamp(40px,6vw,70px)}
+.trSwitch svg{width:100%;display:block}
+.trSwitch .lever{transform-box:fill-box;transform-origin:50% 100%;transform:rotate(-28deg);transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
+.trSwitch.done .lever{transform:rotate(28deg)}
+.trSwitch.done .sig{fill:#8fd14f}
+.trFx{position:absolute;inset:0;pointer-events:none;z-index:6}
+.trPuff{position:absolute;width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,.9);animation:trPuffA 1.3s ease-out forwards}
+@keyframes trPuffA{to{opacity:0;transform:translate(var(--dx),-70px) scale(2.6)}}
+.trBoom{position:absolute;width:8px;height:8px;border-radius:50%;animation:trBoomA 1.1s ease-out forwards}
+@keyframes trBoomA{0%{transform:translate(0,0)}100%{opacity:0;transform:translate(var(--dx),var(--dy))}}
+.trCar.loaded .load{display:inline}.trCar .load{display:none}
+.trEngine.toot .body{animation:trToot .5s}
+@keyframes trToot{40%{transform:scale(1.06,.94)}}
+.trSvg{z-index:2}.trStation,.trCow{z-index:1}.trStop{z-index:3}

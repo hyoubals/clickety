@@ -1,0 +1,48 @@
+/* ---------- space channel: over-the-shoulder satellite repair (busy board) ---------- */
+#spaceWorld{display:none;position:absolute;inset:0;overflow:hidden;background:#0d1433}
+#app.theme-space #spaceWorld{display:block}
+#app.theme-space{background:#070a1c}
+#app.theme-space.biting{background:#04060f}
+#app.theme-space .tile{box-shadow:0 7px 0 #1a2048}
+#sbScene{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.sb-ctl{cursor:pointer}
+.sb-ctl.sb-locked{pointer-events:none}
+.sb-hatch{transform-box:fill-box;transform-origin:50% 0;transition:transform .55s cubic-bezier(.5,0,.3,1),opacity .55s;pointer-events:none}
+.sb-open .sb-hatch{transform:scaleY(.04);opacity:0}
+.sb-ctlBody{transform-box:fill-box;transform-origin:50% 50%;transform:scale(.6);opacity:.25;transition:transform .5s cubic-bezier(.34,1.56,.64,1),opacity .4s}
+.sb-open .sb-ctlBody{transform:none;opacity:1}
+.sb-stat{transition:fill .4s}
+.sb-stat.sb-on{fill:#43e06a}
+.sb-beam{opacity:0;transform-box:fill-box;transform-origin:0 100%}
+.sb-unfold .sb-beam{animation:sbBeam 1.2s ease-out infinite}
+.sb-unfold .sb-beam.sb-b2{animation-delay:.4s}.sb-unfold .sb-beam.sb-b3{animation-delay:.8s}
+@keyframes sbBeam{0%{opacity:.9;transform:scale(.3)}100%{opacity:0;transform:scale(1.4)}}
+.sb-bkLed{animation:sbBlink 1.6s infinite}.sb-bkLed.sb-b2{animation-delay:.5s}.sb-bkLed.sb-b3{animation-delay:1s}
+@keyframes sbBlink{50%{opacity:.35}}
+.sb-target{transform-box:fill-box;transform-origin:50% 50%;animation:sbTgt 1s ease-in-out infinite;opacity:0;pointer-events:none}
+.sb-working .sb-target{opacity:1}
+@keyframes sbTgt{50%{transform:scale(1.06)}}
+.sb-spark,#sbArm,#sbTether{pointer-events:none}
+.sb-boltIn{transform-box:fill-box;transform-origin:50% 50%}
+.sb-drilling .sb-spin{animation:sbSpin .1s linear infinite}@keyframes sbSpin{to{stroke-dashoffset:-9}}
+.sb-jet{opacity:0;transition:opacity .2s}.sb-jets .sb-jet{opacity:1;animation:sbJet .09s infinite alternate}
+@keyframes sbJet{to{opacity:.6}}
+#sbAstroWrap,#sbAstroWrap2{cursor:pointer}
+#sbFront{opacity:0;transition:opacity .5s;pointer-events:none}#sbFront.sb-show{opacity:1}
+#sbAstroWrap,#sbAstroWrap2,#sbArm{transition:opacity .4s}#sbAstroWrap.sb-gone,#sbAstroWrap2.sb-gone,#sbArm.sb-gone{opacity:0;pointer-events:none}
+#sbTether{transition:opacity .6s}#sbTether.sb-gone{opacity:0}
+.sb-wide-only{opacity:0;transition:opacity 1.2s}.sb-wide .sb-wide-only{opacity:1}
+#sbUfo{opacity:0;pointer-events:none}
+/* the front-view astronaut who turns round at the end */
+.spBody{transform-box:view-box;transform-origin:23px 14px;animation:spFloat 3.2s ease-in-out infinite}
+@keyframes spFloat{50%{transform:rotate(7deg)}}
+.spJet{opacity:0}
+.spEyes{transform-box:fill-box;transform-origin:50% 50%;animation:spBlinkEye 4.5s infinite}
+@keyframes spBlinkEye{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+.spHappy{display:none}.spWrench{display:none}
+.spArmR{transform-box:view-box;transform-origin:97px 72px}
+.spAstro.wave .spArmR{animation:spWave .35s ease-in-out infinite alternate}
+@keyframes spWave{from{transform:rotate(-150deg)}to{transform:rotate(-110deg)}}
+.spFace{opacity:0;transition:opacity .9s}.spVisor{transition:opacity .9s}
+.spAstro.reveal .spFace{opacity:1}.spAstro.reveal .spVisor{opacity:.18}.spAstro.reveal .spGlare{opacity:.5}
+.spAstro.reveal .spEyes,.spAstro.reveal .spHappy{display:none}

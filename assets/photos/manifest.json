@@ -1,0 +1,386 @@
+[
+ {
+  "word": "dog",
+  "file": "saintbernard.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "word": "dog",
+  "file": "dalmatian.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "word": "dog",
+  "file": "greyhound.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "word": "cat",
+  "file": "cat.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "word": "cat",
+  "file": "siamesecat.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "word": "fish",
+  "file": "rockbass.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "word": "fish",
+  "file": "salmon.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "word": "fish",
+  "file": "clownfish.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "word": "bird",
+  "file": "cardinal.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "word": "bird",
+  "file": "bluejay.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "word": "bear",
+  "file": "grizzly.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "word": "bear",
+  "file": "blackbear.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "word": "bear",
+  "file": "polarbear.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "word": "duck",
+  "file": "duck01.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "word": "cow",
+  "file": "cow.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "word": "horse",
+  "file": "horse.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "word": "pig",
+  "file": "pig.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "word": "apple",
+  "file": "apple07.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "word": "banana",
+  "file": "banana01.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "word": "cookie",
+  "file": "cookie01.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "word": "bread",
+  "file": "bread.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "word": "grapes",
+  "file": "grape01.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "word": "ball",
+  "file": "ball02.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "word": "ball",
+  "file": "soccerball.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "word": "ball",
+  "file": "basketball01.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "word": "car",
+  "file": "car.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "word": "car",
+  "file": "porsche.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "word": "truck",
+  "file": "freighttruck.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "word": "truck",
+  "file": "dumptruck.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "word": "boat",
+  "file": "boat.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "word": "boat",
+  "file": "sailboat.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "word": "boat",
+  "file": "motorboat02.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "word": "plane",
+  "file": "cessna.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "word": "plane",
+  "file": "fighterjet.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "word": "doll",
+  "file": "doll.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "word": "balloon",
+  "file": "balloon01b.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "word": "shoe",
+  "file": "manshoe.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "word": "shoe",
+  "file": "sneaker03b.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "word": "shoe",
+  "file": "hikingshoe01.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "word": "sock",
+  "file": "athleticsock.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "word": "sock",
+  "file": "sock01a.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "word": "hat",
+  "file": "hat03b.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "word": "cup",
+  "file": "mug05.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "word": "cup",
+  "file": "styrofoamcup.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "word": "spoon",
+  "file": "spoon01.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "word": "bed",
+  "file": "bed.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "word": "book",
+  "file": "book01b.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "word": "key",
+  "file": "key01.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "word": "tree",
+  "file": "tree.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "word": "chair",
+  "file": "chair.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "word": "chair",
+  "file": "armchair02.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "word": "chair",
+  "file": "foldingchair.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "word": "phone",
+  "file": "telephone01b.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "word": "phone",
+  "file": "cellphone.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "word": "flower",
+  "file": "flower01.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "word": "flower",
+  "file": "tulip02.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "word": "flower",
+  "file": "daisy.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "word": "frog",
+  "file": "toad.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0",
+  "off": true
+ },
+ {
+  "word": "juice",
+  "file": "orangejuice.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0",
+  "off": true
+ },
+ {
+  "word": "cheese",
+  "file": "softcheese.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0",
+  "off": true
+ },
+ {
+  "word": "egg",
+  "file": "cartonofeggs.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0",
+  "off": true
+ },
+ {
+  "word": "cake",
+  "file": "weddingcake.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0",
+  "off": true
+ },
+ {
+  "word": "train",
+  "file": "locomotive.jpg",
+  "credit": "Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021",
+  "license": "CC BY-SA 3.0",
+  "off": true
+ }
+]

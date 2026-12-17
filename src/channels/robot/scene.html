@@ -1,0 +1,85 @@
+    <div id="robotWorld">
+      <div class="rbWall"></div>
+      <div class="rbPaint" id="rbPaint" aria-label="robot colours"><i class="rbBrush"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M26 4l10 10-14 14-10-10z" fill="#ffd23f"/><path d="M12 18l10 10-3 3q-6 2-9-1t-1-9z" fill="#cfd6e4"/><path d="M10 30q-4 2-6 6 6 0 9-3z" fill="#ff7aa8"/></svg></i><button data-c="blue" aria-label="blue robot"></button><button data-c="pink" aria-label="pink robot"></button><button data-c="green" aria-label="green robot"></button></div>
+      <div class="rbDoor" id="rbDoor" role="button" aria-label="garage door"><div class="rbBehind" id="rbBehind"></div><div class="rbShutter"></div><i class="rbDoorLight"></i></div>
+      <div class="rbRail"></div>
+      <div class="rbLamps"><i></i><i></i><i></i><i></i></div>
+      <div class="rbFloor"></div>
+      <div id="rbBeacon" role="button" aria-label="alarm light"><span></span></div>
+      <div id="rbDrone" role="button" aria-label="helper drone"><svg viewBox="0 0 100 60">
+        <rect class="rot" x="2" y="4" width="36" height="5" rx="2.5" fill="#cfd6e4"/><rect class="rot" x="62" y="4" width="36" height="5" rx="2.5" fill="#cfd6e4"/>
+        <rect x="18" y="8" width="4" height="10" fill="#9aa3b5"/><rect x="78" y="8" width="4" height="10" fill="#9aa3b5"/>
+        <rect x="14" y="16" width="72" height="26" rx="13" fill="#ffd23f"/><rect x="30" y="20" width="40" height="16" rx="8" fill="#12304a"/>
+        <circle cx="42" cy="28" r="4" fill="#4cf2ff"/><circle cx="58" cy="28" r="4" fill="#4cf2ff"/>
+        <path d="M40 42l-6 12M60 42l6 12" stroke="#9aa3b5" stroke-width="4" stroke-linecap="round"/></svg></div>
+      <div class="rbDim"></div>
+      <div id="robot" role="button" aria-label="robot"><svg viewBox="0 0 300 420">
+        <defs>
+          <filter id="rbGlowF" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          <filter id="rbPrimer"><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncR type="linear" slope=".7"/><feFuncG type="linear" slope=".7"/><feFuncB type="linear" slope=".75"/></feComponentTransfer></filter>
+        </defs>
+        <ellipse cx="150" cy="412" rx="110" ry="9" fill="rgba(0,0,0,.3)"/>
+        <!-- legs -->
+        <g class="rb-part" id="rbLegs">
+          <g class="hook"><path d="M150 -480V236" stroke="#9aa3b5" stroke-width="3"/><path d="M140 226h20v12h-20z" style="fill:var(--rbC,#ffd23f)"/></g>
+          <rect x="100" y="236" width="100" height="28" rx="8" fill="#3c4c80"/>
+          <rect x="95" y="258" width="44" height="68" rx="9" fill="#2b3a67"/><rect x="161" y="258" width="44" height="68" rx="9" fill="#2b3a67"/>
+          <rect x="88" y="320" width="56" height="74" rx="11" fill="#33457a"/><rect x="156" y="320" width="56" height="74" rx="11" fill="#33457a"/>
+          <circle cx="116" cy="326" r="11" style="fill:var(--rbC,#ffd23f)"/><circle cx="184" cy="326" r="11" style="fill:var(--rbC,#ffd23f)"/>
+          <rect x="80" y="388" width="72" height="22" rx="8" fill="#1d2747"/><rect x="148" y="388" width="72" height="22" rx="8" fill="#1d2747"/>
+          <rect class="glow" x="109" y="342" width="14" height="38" rx="5" fill="#4cf2ff" filter="url(#rbGlowF)"/><rect class="glow" x="177" y="342" width="14" height="38" rx="5" fill="#4cf2ff" filter="url(#rbGlowF)"/>
+        </g>
+        <!-- torso -->
+        <g class="rb-part" id="rbTorso">
+          <g class="hook"><path d="M150 -480V120" stroke="#9aa3b5" stroke-width="3"/><path d="M140 110h20v12h-20z" style="fill:var(--rbC,#ffd23f)"/></g>
+          <path d="M78 118H222L206 242H94Z" fill="#eef2f7"/>
+          <path d="M108 128H192L182 200H118Z" fill="#e63946"/>
+          <rect x="112" y="206" width="76" height="34" rx="7" fill="#9aa3b5"/><path d="M122 214h56M122 223h56M122 232h56" stroke="#7b8498" stroke-width="3"/>
+          <circle cx="150" cy="164" r="18" style="fill:var(--rbD,#ffb020)"/><circle class="core glow" cx="150" cy="164" r="11" filter="url(#rbGlowF)" style="fill:var(--rbC,#ffd23f)"/>
+          <rect class="glow" x="88" y="128" width="8" height="64" rx="4" fill="#4cf2ff" filter="url(#rbGlowF)"/><rect class="glow" x="204" y="128" width="8" height="64" rx="4" fill="#4cf2ff" filter="url(#rbGlowF)"/>
+        </g>
+        <!-- left arm (viewer's left): shoulder pivot 66,130 / elbow pivot 67,207 -->
+        <g class="rb-part" id="rbArmL"><g class="shL">
+          <g class="hook"><path d="M66 -480V112" stroke="#9aa3b5" stroke-width="3"/><path d="M56 102h20v12h-20z" style="fill:var(--rbC,#ffd23f)"/></g>
+          <rect x="50" y="148" width="34" height="66" rx="9" style="fill:var(--rbB,#2f6fd6)"/>
+          <g class="elL">
+            <circle cx="67" cy="207" r="15" fill="#5a6380"/>
+            <rect x="44" y="204" width="46" height="64" rx="11" style="fill:var(--rbA,#3a86ff)"/>
+            <rect x="49" y="262" width="36" height="32" rx="11" fill="#eef2f7"/>
+            <rect class="glow" x="60" y="214" width="14" height="42" rx="5" fill="#4cf2ff" filter="url(#rbGlowF)"/>
+          </g>
+          <rect x="38" y="110" width="56" height="44" rx="15" style="fill:var(--rbA,#3a86ff)"/><rect x="46" y="118" width="40" height="8" rx="4" style="fill:var(--rbC,#ffd23f)"/>
+        </g></g>
+        <!-- right arm (holds the sword): shoulder pivot 234,130 / elbow pivot 233,207 -->
+        <g class="rb-part" id="rbArmR"><g class="shR">
+          <g class="hook"><path d="M234 -480V112" stroke="#9aa3b5" stroke-width="3"/><path d="M224 102h20v12h-20z" style="fill:var(--rbC,#ffd23f)"/></g>
+          <rect x="216" y="148" width="34" height="66" rx="9" style="fill:var(--rbB,#2f6fd6)"/>
+          <g class="elR">
+            <g class="sword"><rect class="beam" x="226" y="306" width="14" height="190" rx="7" fill="#9ff7ff" filter="url(#rbGlowF)"/><rect class="beam" x="231" y="308" width="4" height="184" rx="2" fill="#fff"/><rect x="225" y="284" width="16" height="26" rx="4" fill="#5a6380"/><rect x="219" y="282" width="28" height="6" rx="3" style="fill:var(--rbC,#ffd23f)"/></g>
+            <circle cx="233" cy="207" r="15" fill="#5a6380"/>
+            <rect x="210" y="204" width="46" height="64" rx="11" style="fill:var(--rbA,#3a86ff)"/>
+            <rect x="215" y="262" width="36" height="32" rx="11" fill="#eef2f7"/>
+            <rect class="glow" x="226" y="214" width="14" height="42" rx="5" fill="#4cf2ff" filter="url(#rbGlowF)"/>
+          </g>
+          <rect x="206" y="110" width="56" height="44" rx="15" style="fill:var(--rbA,#3a86ff)"/><rect x="214" y="118" width="40" height="8" rx="4" style="fill:var(--rbC,#ffd23f)"/>
+        </g></g>
+        <!-- head -->
+        <g class="rb-part" id="rbHead"><g class="headG">
+          <g class="hook"><path d="M150 -480V40" stroke="#9aa3b5" stroke-width="3"/><path d="M140 30h20v12h-20z" style="fill:var(--rbC,#ffd23f)"/></g>
+          <rect x="138" y="108" width="24" height="14" rx="3" fill="#5a6380"/>
+          <path d="M150 64L116 30H128L150 52L172 30H184Z" style="fill:var(--rbC,#ffd23f)"/>
+          <rect x="116" y="56" width="68" height="58" rx="17" fill="#eef2f7"/>
+          <circle cx="114" cy="86" r="8" fill="#e63946"/><circle cx="186" cy="86" r="8" fill="#e63946"/>
+          <rect x="125" y="74" width="50" height="22" rx="9" fill="#12304a"/>
+          <circle class="eyes" cx="140" cy="85" r="6"/><circle class="eyes" cx="160" cy="85" r="6"/>
+          <g class="happyEyes" stroke="#4cf2ff" stroke-width="4" fill="none" stroke-linecap="round"><path d="M134 88q6-8 12 0"/><path d="M154 88q6-8 12 0"/></g>
+          <rect x="136" y="100" width="28" height="8" rx="3" fill="#9aa3b5"/>
+          <rect class="glow" x="146" y="60" width="8" height="10" rx="3" fill="#4cf2ff" filter="url(#rbGlowF)"/>
+        </g></g>
+      </svg></div>
+      <div id="rbFx"><svg id="rbTrail" width="100%" height="100%" style="position:absolute;inset:0;overflow:visible"></svg></div>
+      <div id="rbBowl"><svg viewBox="0 0 200 110">
+        <g><circle cx="58" cy="44" r="18" fill="#ff4d6d"/><circle cx="92" cy="34" r="20" fill="#ffc04d"/><circle cx="128" cy="40" r="18" fill="#8fd14f"/><circle cx="150" cy="50" r="14" fill="#fff4d6"/><circle cx="76" cy="56" r="14" fill="#8fd14f"/><circle cx="112" cy="54" r="15" fill="#ff4d6d"/><path d="M44 40l6-10 6 10z" fill="#2e9e4f"/></g>
+        <path d="M14 56H186Q180 108 100 108Q20 108 14 56Z" fill="#4cc9f0"/><path d="M14 56H186" stroke="#2a9fc8" stroke-width="8" stroke-linecap="round"/><path d="M40 74q60 18 120 0" stroke="#fff" stroke-width="4" fill="none" opacity=".5"/>
+      </svg></div>
+    </div>

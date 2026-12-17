@@ -1,0 +1,10 @@
+# Channel order: the number on the channel button is the line number here.
+ocean
+race
+dino
+robot
+space
+cube
+train
+kitchen
+garden

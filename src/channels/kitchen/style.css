@@ -1,0 +1,82 @@
+/* ---------- kitchen channel: the magic kitchen (overhead, the tools cook by themselves) ---------- */
+#kitchenWorld{display:none;position:absolute;inset:0;overflow:hidden;
+  background:radial-gradient(circle at 20px 20px,rgba(255,255,255,.35) 7px,transparent 8px) 0 0/80px 80px,radial-gradient(circle at 60px 60px,rgba(255,255,255,.22) 5px,transparent 6px) 0 0/80px 80px,#bfe3d0}
+#app.theme-kitchen #kitchenWorld{display:block}
+#app.theme-kitchen{background:#7fb79c}
+#app.theme-kitchen.biting{background:#6aa487}
+#app.theme-kitchen .tile{box-shadow:0 7px 0 #5f9c80}
+.kObj{position:absolute;-webkit-tap-highlight-color:transparent}
+.kObj svg{width:100%;height:100%;display:block;overflow:visible}
+
+/* layout: landscape */
+.kPan{left:2%;top:15%;width:22%;aspect-ratio:1.4;cursor:pointer}
+.kBasket{left:4.5%;top:50%;width:14%;aspect-ratio:1;cursor:pointer}
+.kBoard{position:absolute;left:27%;top:24%;width:46%;height:50%;border-radius:clamp(18px,3vw,38px);background:#f2c48d;
+  box-shadow:0 clamp(6px,1.2vw,14px) 0 #d99a5b,clamp(8px,1.4vw,16px) clamp(14px,2.4vw,28px) 0 rgba(110,160,135,.55)}
+.kBoard>svg{position:absolute;inset:0;width:100%;height:100%}
+.kHole{position:absolute;right:4%;top:7%;width:4.5%;aspect-ratio:1;border-radius:50%;background:#bfe3d0;box-shadow:0 0 0 clamp(4px,.6vw,7px) #d99a5b}
+.kShine{position:absolute;left:5%;top:5%;width:22%;height:4%;border-radius:99px;background:#fff;opacity:.35;transform:rotate(-6deg)}
+.kPrep{position:absolute;left:24%;width:52%;top:11.5%;height:10.5%;display:flex;justify-content:space-between;align-items:center}
+.kPrep i{display:block;height:100%;aspect-ratio:1;cursor:pointer}
+.kPrep svg{width:100%;height:100%;display:block;overflow:visible;filter:drop-shadow(3px 5px 0 rgba(90,60,30,.2))}
+.kPrep .kDI{transform-box:view-box;transform-origin:50px 50px;transition:transform .35s cubic-bezier(.34,1.56,.64,1),opacity .25s}
+.kPrep i.used .kDI{transform:scale(.2);opacity:0}
+.kPrep i.jig{animation:kJig .5s}
+@keyframes kJig{25%{transform:rotate(-10deg) scale(1.08)}60%{transform:rotate(7deg)}}
+.kBowl{right:3%;top:13%;width:19%;aspect-ratio:1;cursor:pointer}
+.kBowl.stir{animation:kStir .6s}
+@keyframes kStir{30%{transform:scale(1.06,.95) rotate(-4deg)}65%{transform:scale(.97,1.03) rotate(3deg)}}
+.kScrap{right:6%;top:52%;width:12%;aspect-ratio:1}
+
+/* layout: portrait */
+@media (orientation:portrait){
+  .kPrep{left:5%;width:90%;top:6.5%;height:6.5%}
+  .kPan{left:3%;top:15%;width:42%}
+  .kBowl{right:5%;top:14%;width:31%}
+  .kBoard{left:5%;width:90%;top:37%;height:30%}
+  .kBasket{left:8%;top:71%;width:22%}
+  .kScrap{right:10%;top:72%;width:19%}
+}
+
+/* bowl contents: d1..d10 = how many recipe steps are done */
+.kGuac{transform-box:view-box;transform-origin:50px 50px;transform:scale(0)}
+#kitchenWorld.d2 .kGuac{transform:scale(1)}
+.kSmooth,.kLimeJ,.kSaltB,.kTomB,.kOniB,.kCilB{opacity:0;transition:opacity .4s}
+#kitchenWorld.d3 .kLimeJ,#kitchenWorld.d4 .kSaltB,#kitchenWorld.d5 .kSmooth,#kitchenWorld.d6 .kTomB,#kitchenWorld.d7 .kOniB,#kitchenWorld.d8 .kCilB{opacity:1}
+.kChunky{transition:opacity .4s}
+#kitchenWorld.d5 .kChunky{opacity:0}
+.kOil{opacity:0;transition:opacity .6s}
+#kitchenWorld.frying .kOil{opacity:1}
+
+/* movers: .kMv = position/turn/size, .kArt = shadow and squash, .kEdge = a knife turning onto its edge */
+.kMv{position:absolute;left:0;top:0;z-index:3;pointer-events:none;will-change:transform}
+.kMv.tool{z-index:4;pointer-events:auto;cursor:pointer}
+.kMv.fly{z-index:6}
+.kMv .kArt,.kMv .kEdge{width:100%;height:100%}
+.kMv svg{width:100%;height:100%;display:block;overflow:visible}
+.kMv .kArt{filter:drop-shadow(3px 5px 0 rgba(90,60,30,.22))}
+.kMv .blob{opacity:0}
+.kFx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:7}
+
+/* second recipe (PB&J with banana): a plate replaces the bowl, pan and basket */
+.kPlate{right:3%;top:13%;width:19%;aspect-ratio:1;display:none}
+@media (orientation:portrait){.kPlate{right:5%;top:14%;width:31%}}
+#kitchenWorld.pbj .kPlate{display:block;transform:translateX(calc(100% + 40vw));transition:transform .65s cubic-bezier(.25,1.25,.5,1)}
+#kitchenWorld.pbj.plateIn .kPlate{transform:none}
+/* sandwich ingredients get the whole top row (the plate arrives at the end): loaf biggest, then banana, then jars */
+@media (orientation:landscape){
+  /* the left side of the counter is free in this recipe: the ingredients stand in a column there, life-sized */
+  #kitchenWorld.pbj .kPrep{left:3%;width:19%;top:9%;height:86%;flex-direction:column;justify-content:space-around}
+  #kitchenWorld.pbj .kPrep i{height:auto;width:58%}
+  #kitchenWorld.pbj .kPrep i:first-child{width:100%}
+  #kitchenWorld.pbj .kPrep i:last-child{width:86%}}
+@media (orientation:portrait){
+  #kitchenWorld.pbj .kPrep{left:9%;width:84%;top:5.5%;height:17%}
+  #kitchenWorld.pbj .kPrep i{height:62%}
+  #kitchenWorld.pbj .kPrep i:first-child{height:100%}
+  #kitchenWorld.pbj .kPrep i:first-child svg{transform:scale(1.45)}
+  #kitchenWorld.pbj .kPrep i:last-child{height:90%}
+  #kitchenWorld.pbj .kPrep i:last-child svg{transform:scale(1.15)}
+  #kitchenWorld.pbj .kPlate{top:16%;width:26%}}
+#kitchenWorld.pbj .kBowl,#kitchenWorld.pbj .kPan,#kitchenWorld.pbj .kBasket{display:none}
+.kPrep i.open .lid{display:none}

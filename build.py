@@ -1,0 +1,103 @@
+"""Build index.html from src/.
+
+    python3 build.py
+
+Core files wrap the channels listed in src/channels.txt. For each channel,
+src/channels/<id>/ may hold style.css, layers.html (inside #app, before the bar),
+scene.html (inside .scene) and channel.js (must call registerChannel); an optional rubik.js is added just before it.
+"""
+import os, sys
+ROOT = os.path.dirname(os.path.abspath(__file__))
+SRC = os.path.join(ROOT, 'src')
+read = lambda *p: open(os.path.join(SRC, *p)).read()
+
+def channel_ids():
+    ids = [l.strip() for l in read('channels.txt').splitlines() if l.strip() and not l.startswith('#')]
+    for i in ids:
+        if not os.path.isfile(os.path.join(SRC, 'channels', i, 'channel.js')):
+            sys.exit(f'build: channel "{i}" has no src/channels/{i}/channel.js')
+    return ids
+
+def part(ch, name):
+    p = os.path.join(SRC, 'channels', ch, name)
+    return open(p).read() if os.path.isfile(p) else ''
+
+PHOTO_DIR = os.path.join(ROOT, 'assets', 'photos')
+
+def photo_pack(split=None):
+    """Embed assets/photos (listed in manifest.json) as PHOTO_PACK, resized to 320px JPEG.
+    With split (a folder), write each photo there as photos/<name>.jpg and point to the file instead."""
+    import json, base64, io
+    mf = os.path.join(PHOTO_DIR, 'manifest.json')
+    items = json.load(open(mf)) if os.path.isfile(mf) else []
+    out = []
+    if items:
+        from PIL import Image
+    for it in items:
+        im = Image.open(os.path.join(PHOTO_DIR, it['file']))
+        if im.mode in ('RGBA', 'LA', 'P'):
+            im = im.convert('RGBA'); bg = Image.new('RGB', im.size, 'white'); bg.paste(im, mask=im.split()[-1]); im = bg
+        im = im.convert('RGB')
+        # crop the white studio margin so the object fills the card, then pad to a square
+        from PIL import ImageChops
+        bg = Image.new('RGB', im.size, (255, 255, 255))
+        box = ImageChops.difference(im, bg).convert('L').point(lambda v: 255 if v > 18 else 0).getbbox()
+        if box: im = im.crop(box)
+        side = int(max(im.size) * 1.1); sq = Image.new('RGB', (side, side), 'white')
+        sq.paste(im, ((side - im.width) // 2, (side - im.height) // 2)); im = sq
+        im.thumbnail((320, 320), Image.LANCZOS)
+        b = io.BytesIO(); im.save(b, 'JPEG', quality=80)
+        if split:
+            name = os.path.splitext(it['file'])[0] + '.jpg'
+            os.makedirs(os.path.join(split, 'photos'), exist_ok=True)
+            open(os.path.join(split, 'photos', name), 'wb').write(b.getvalue()); src = 'photos/' + name
+        else:
+            src = 'data:image/jpeg;base64,' + base64.b64encode(b.getvalue()).decode()
+        out.append({**{k: it[k] for k in ('word', 'file', 'credit', 'license')}, **({'off': True} if it.get('off') else {}),
+                    'src': src})
+    return 'const PHOTO_PACK=' + json.dumps(out) + ';\n'
+
+WEB_FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com">\n'
+             '<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Fredoka:wght@500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">\n')
+
+def build(split=None, web=False):
+    """split: a folder to write a multi-file version to (index.html + photos/*.jpg + silent.wav).
+    web: also load the web fonts (for our own web host; Claude artifacts block outside requests)."""
+    ids = channel_ids()
+    out = (read('core', 'head.html') + read('core', 'style.css')
+           + ''.join(part(i, 'style.css') for i in ids)
+           + read('core', 'app-open.html')
+           + ''.join(part(i, 'layers.html') for i in ids)
+           + read('core', 'bar.html')
+           + ''.join(part(i, 'scene.html') for i in ids)
+           + read('core', 'overlays.html')
+           + read('core', 'game-a.js')
+           + photo_pack(split) + read('core', 'pictures.js') + read('core', 'categories.js')
+           + ''.join(part(i, 'rubik.js') + part(i, 'channel.js') for i in ids)
+           + read('core', 'game-b.js')
+           + read('core', 'close.html'))
+    out = out.rstrip('\n') + '\n'
+    if web:
+        i = out.index('</title>') + len('</title>'); out = out[:i] + '\n' + WEB_FONTS + out[i:]
+    if split:
+        import re, base64
+        m = re.search(r"const SILENT='data:audio/wav;base64,([A-Za-z0-9+/=]+)'", out)
+        open(os.path.join(split, 'silent.wav'), 'wb').write(base64.b64decode(m.group(1)))
+        out = out[:m.start()] + "const SILENT='silent.wav'" + out[m.end():]
+        open(os.path.join(split, 'index.html'), 'w').write(out)
+        print(f'built {split}/index.html + {len(os.listdir(os.path.join(split, "photos")))} photos + silent.wav, {len(out)//1024} KB page')
+        return
+    open(os.path.join(ROOT, 'index.html'), 'w').write(out)
+    print(f'built index.html: {len(ids)} channels ({", ".join(ids)}), {len(out)//1024} KB')
+
+if __name__ == '__main__':
+    # python3 build.py            -> index.html, everything inside one file (tests use this)
+    # python3 build.py --split DIR -> DIR/index.html with photos/ and silent.wav as real files (for publishing)
+    # add --web for the GitHub Pages site (web fonts back on): python3 build.py --split docs --web
+    if '--split' in sys.argv:
+        d = sys.argv[sys.argv.index('--split') + 1]
+        import shutil; shutil.rmtree(d, ignore_errors=True); os.makedirs(d)
+        build(d, web='--web' in sys.argv)
+        if '--web' in sys.argv: open(os.path.join(d, '.nojekyll'), 'w').close()
+    else:
+        build()

@@ -1,0 +1,122 @@
+/* ---------- robot channel (hangar build + fruit slice) ---------- */
+#robotWorld{display:none;position:absolute;inset:0;overflow:hidden;background:linear-gradient(#2a3042,#3a4258 62%,#2c3243 62%,#232838)}
+#app.theme-robot #robotWorld{display:block}
+#app.theme-robot{background:#232838}
+#app.theme-robot.biting{background:#141824}
+#app.theme-robot .tile{box-shadow:0 7px 0 #1b1f2b}
+.rbWall{position:absolute;left:0;right:0;top:0;height:62%;background:repeating-linear-gradient(90deg,rgba(255,255,255,.05) 0 2px,transparent 2px 12%),repeating-linear-gradient(0deg,rgba(0,0,0,.12) 0 2px,transparent 2px 25%);pointer-events:none}
+.rbRail{position:absolute;left:0;right:0;top:4%;height:12px;background:#1d2230;box-shadow:0 4px 0 rgba(0,0,0,.25);pointer-events:none}
+.rbLamps{position:absolute;left:0;right:0;top:4%;display:flex;justify-content:space-around;pointer-events:none}
+.rbLamps i{position:relative;width:46px;height:14px;border-radius:0 0 12px 12px;background:#ffe9a8;margin-top:12px}
+.rbLamps i::after{content:"";position:absolute;left:50%;top:12px;width:260px;height:300px;transform:translateX(-50%);background:radial-gradient(ellipse at 50% 0,rgba(255,236,170,.22),transparent 65%);clip-path:polygon(40% 0,60% 0,100% 100%,0 100%)}
+#robotWorld.flicker .rbLamps{animation:rbFlick .9s steps(2) 1}
+@keyframes rbFlick{0%,30%,60%{opacity:.2}15%,45%,100%{opacity:1}}
+.rbFloor{position:absolute;left:0;right:0;top:62%;bottom:0;pointer-events:none;background:linear-gradient(#323a50,#262b3a)}
+.rbFloor::before{content:"";position:absolute;left:0;right:0;top:10%;height:10px;background:repeating-linear-gradient(-45deg,#ffd23f 0 14px,#1d2230 14px 28px);opacity:.85}
+#rbBeacon{position:absolute;left:4%;top:20%;width:clamp(34px,5vw,54px);aspect-ratio:1;border-radius:50% 50% 8px 8px;background:radial-gradient(circle at 50% 40%,#ff8a80,#d32f2f 70%);box-shadow:0 0 0 5px #1d2230;cursor:pointer;-webkit-tap-highlight-color:transparent;z-index:6;overflow:hidden}
+#rbBeacon span{position:absolute;inset:-60%;background:conic-gradient(rgba(255,255,255,.75) 0 40deg,transparent 40deg 180deg,rgba(255,255,255,.75) 180deg 220deg,transparent 220deg);animation:spin 2.4s linear infinite}
+#rbBeacon.on span{animation-duration:.35s}
+#rbBeacon.on{box-shadow:0 0 0 5px #1d2230,0 0 40px 12px rgba(255,60,60,.6)}
+#rbDrone{position:absolute;left:60%;top:12%;width:clamp(56px,8vw,92px);z-index:6;cursor:pointer;-webkit-tap-highlight-color:transparent;animation:rbHover 7s ease-in-out infinite}
+#rbDrone svg{width:100%;display:block;overflow:visible}
+#rbDrone .rot{transform-box:fill-box;transform-origin:50% 50%;animation:heliRot .1s linear infinite}
+#rbDrone.flip svg{animation:rbFlip .7s ease-in-out}
+@keyframes rbHover{0%,100%{transform:translate(0,0)}25%{transform:translate(-40%,18%)}50%{transform:translate(30%,-8%)}75%{transform:translate(-10%,10%)}}
+@keyframes rbFlip{50%{transform:rotate(180deg) scale(1.2)}to{transform:rotate(360deg)}}
+#robot{position:absolute;left:6%;bottom:3%;transform-origin:50% 100%;height:min(80%,70vw);aspect-ratio:300/420;z-index:4;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#robot svg{width:100%;height:100%;display:block;overflow:visible}
+/* only the robot's drawn parts take taps, not the empty box around it */
+#robot{pointer-events:none}#robot svg>*{pointer-events:visiblePainted}
+#robot .rb-part{visibility:hidden}
+#robot .rb-part.on{visibility:visible}
+#robot .rb-part.arrive{animation:rbDrop .75s cubic-bezier(.4,0,.6,1.35)}
+@keyframes rbDrop{from{transform:translateY(-480px)}}
+#robot .hook{display:none}
+#robot .rb-part.arrive .hook{display:inline;animation:rbHook .5s .8s ease-in forwards}
+@keyframes rbHook{to{transform:translateY(-520px)}}
+#robot .glow{opacity:.18;transition:opacity .4s}
+#robot .rb-part.lit .glow{opacity:1}
+#robot .eyes{fill:#3a4a66;transition:fill .3s}
+#robot.powered .eyes{fill:#4cf2ff}
+#robot.powered .core{fill:#fff27a}
+#robot .happyEyes{display:none}
+#robot.happy .happyEyes{display:inline}#robot.happy .eyes{opacity:0}
+#robot .sword{display:none}
+#robot.armed .sword{display:inline}
+#robot .beam{transform-box:fill-box;transform-origin:50% 0;transform:scaleY(0);transition:transform .5s cubic-bezier(.3,1.4,.5,1)}
+#robot.armed .beam{transform:scaleY(1)}
+#robot.giant .beam{transform:scaleY(1.35)}
+#robot.bop svg{animation:rbBop .5s cubic-bezier(.3,1.5,.5,1)}
+@keyframes rbBop{40%{transform:translateY(-3%) scaleY(1.03)}}
+#rbFx{position:absolute;inset:0;z-index:7;pointer-events:none}
+.rbSpark{position:absolute;width:8px;height:8px;margin:-4px;border-radius:50%;background:#fff6a0;box-shadow:0 0 8px 2px #ffb020;animation:rbSpark .55s ease-out forwards}
+@keyframes rbSpark{to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
+.rbItem{position:absolute;left:0;top:0;will-change:transform}
+.rbItem svg{width:100%;height:100%;display:block;overflow:visible}
+#rbBowl{position:absolute;right:8%;bottom:2%;width:clamp(150px,26vw,300px);z-index:6;transform:translateY(130%);transition:transform .6s cubic-bezier(.3,1.4,.5,1);pointer-events:none}
+#rbBowl.up{transform:none}
+#rbBowl svg{width:100%;display:block;overflow:visible}
+#robotWorld.shake{animation:rbShake .3s linear}
+@keyframes rbShake{25%{transform:translate(-1%,.8%)}50%{transform:translate(1%,-.6%)}75%{transform:translate(-.6%,.4%)}}
+.rbArc{fill:none;stroke:#bffcff;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;filter:drop-shadow(0 0 8px #4cf2ff);animation:rbArc .42s ease-out forwards}
+@keyframes rbArc{30%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
+.rbCut{stroke:#eaffff;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;filter:drop-shadow(0 0 6px #4cf2ff);animation:rbCut .12s ease-out forwards}
+.rbCut.fade{transition:opacity .25s;opacity:.25}
+@keyframes rbCut{to{stroke-dashoffset:0}}
+#robotWorld::before,#robotWorld::after{content:"";position:absolute;left:0;right:0;height:11%;background:#000;z-index:9;transition:transform .45s cubic-bezier(.4,0,.2,1);pointer-events:none}
+#robotWorld::before{top:0;transform:translateY(-101%)}#robotWorld::after{bottom:0;transform:translateY(101%)}
+#robotWorld.cine::before,#robotWorld.cine::after{transform:none}
+#robotWorld .rbDim{position:absolute;inset:0;z-index:3;pointer-events:none;background:radial-gradient(ellipse at 60% 40%,rgba(255,120,60,.08),rgba(10,6,24,.6));opacity:0;transition:opacity .5s}
+#robotWorld.cine .rbDim{opacity:1}
+#robotWorld.flash #rbFx{animation:rbFlash .5s ease-out}
+@keyframes rbFlash{0%{filter:brightness(3)}100%{filter:none}}
+.rbDoor{position:absolute;right:6%;top:14%;width:34%;height:48%;border:8px solid #1d2230;border-bottom:0;box-shadow:inset 0 0 0 4px #5a6380;z-index:2;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.rbDoor::before{content:"";position:absolute;left:-8px;right:-8px;top:-22px;height:14px;background:repeating-linear-gradient(-45deg,#ffd23f 0 12px,#1d2230 12px 24px)}
+.rbBehind{position:absolute;inset:0;overflow:hidden;background:#141824}
+.rbBehind svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.rbShutter{position:absolute;inset:0;background:repeating-linear-gradient(0deg,#4b5470 0 10px,#434b64 10px 20px);transition:transform 1s cubic-bezier(.5,0,.3,1);transform-origin:top}
+.rbDoor.open .rbShutter{transform:translateY(-100%)}
+.rbDoor.open .rbBehind{overflow:hidden}
+.rbDoorLight{position:absolute;right:-26px;top:-4px;width:14px;height:14px;border-radius:50%;background:#e63946;box-shadow:0 0 8px 2px rgba(230,57,70,.7);transition:background .3s,box-shadow .3s}
+.rbDoor.ready .rbDoorLight{background:#43e06a;box-shadow:0 0 10px 3px rgba(67,224,106,.8);animation:blink 1.4s steps(2) infinite}
+/* surprise scenes behind the door */
+@keyframes rbWave{from{transform:rotate(-30deg)}to{transform:rotate(25deg)}}
+@keyframes rbHop{50%{transform:translateY(-10px)}}
+@keyframes rbHeart{0%{opacity:0;transform:translateY(0) scale(.5)}30%{opacity:1;transform:translateY(-8px) scale(1)}100%{opacity:0;transform:translateY(-30px) scale(1.1)}}
+@keyframes rbTopple{0%,25%{transform:rotate(0)}45%{transform:rotate(-12deg)}100%{transform:rotate(78deg)}}
+@keyframes rbDust{0%,70%{opacity:0;transform:scale(.3)}80%{opacity:.8}100%{opacity:0;transform:scale(1.6)}}
+@keyframes rbWaddle{from{transform:translateX(0)}to{transform:translateX(-260px)}}
+@keyframes rbRock{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}
+@keyframes rbSlide{0%{transform:translateX(0) rotate(-80deg)}100%{transform:translateX(-300px) rotate(-80deg)}}
+@keyframes rbSnow{from{transform:translateY(-20px)}to{transform:translateY(170px)}}
+@keyframes rbSpin{to{transform:rotate(360deg)}}
+@keyframes rbBeam{from{transform:rotate(-35deg)}to{transform:rotate(35deg)}}
+@keyframes rbUfo{0%{transform:translate(-80px,30px)}45%{transform:translate(90px,-10px)}55%{transform:translate(110px,-10px)}100%{transform:translate(300px,20px)}}
+@keyframes rbTwinkle{50%{opacity:.2}}
+.rbBehind .wave{transform-box:fill-box;transform-origin:10% 90%;animation:rbWave .35s ease-in-out infinite alternate}
+.rbBehind .hop{animation:rbHop .7s ease-in-out infinite}
+.rbBehind .heart{transform-box:fill-box;transform-origin:center;animation:rbHeart 1.6s ease-out .6s infinite}
+.rbBehind .topple{transform-box:fill-box;transform-origin:50% 100%;animation:rbTopple 1.6s cubic-bezier(.5,0,.6,1) .5s forwards}
+.rbBehind .dust{transform-box:fill-box;transform-origin:center;opacity:0;animation:rbDust 2.2s ease-out .5s forwards}
+.rbBehind .waddle{animation:rbWaddle 4.6s linear forwards}
+.rbBehind .rock{transform-box:fill-box;transform-origin:50% 100%;animation:rbRock .28s ease-in-out infinite alternate}
+.rbBehind .slide{transform-box:fill-box;transform-origin:center;animation:rbSlide 2.4s cubic-bezier(.3,.1,.4,1) 1.2s both}
+.rbBehind .flake{animation:rbSnow linear infinite}
+.rbBehind .spin{transform-box:fill-box;transform-origin:center;animation:rbSpin 3s linear infinite}
+.rbBehind .beam{transform-box:fill-box;transform-origin:50% 0;animation:rbBeam 1.2s ease-in-out infinite alternate}
+.rbBehind .ufo{animation:rbUfo 4.2s ease-in-out .4s both}
+.rbBehind .tw{animation:rbTwinkle 1.2s ease-in-out infinite}
+.rbDoor.nope{animation:rbShake .3s linear}
+
+/* paint station beside the garage: three colourways for the robot (usable between trials) */
+.rbPaint{position:absolute;right:calc(6% + 34% + 14px);top:20%;z-index:3;display:flex;flex-direction:column;align-items:center;gap:clamp(6px,1.2vh,12px);padding:clamp(6px,1vw,10px);border-radius:16px;background:#1d2230;box-shadow:inset 0 0 0 3px #5a6380,0 5px 0 rgba(0,0,0,.3)}
+.rbPaint button{width:clamp(28px,4.2vw,46px);aspect-ratio:1;border-radius:50%;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent;box-shadow:inset 0 -5px 0 rgba(0,0,0,.22),0 0 0 3px #2c3243;transition:transform .15s,box-shadow .15s}
+.rbPaint button[data-c=blue]{background:#3a86ff}.rbPaint button[data-c=pink]{background:#ff7aa8}.rbPaint button[data-c=green]{background:#2ec27e}
+.rbPaint button.on{box-shadow:inset 0 -5px 0 rgba(0,0,0,.22),0 0 0 4px #fff,0 0 12px 4px rgba(255,255,255,.45);transform:scale(1.08)}
+.rbPaint button:active{transform:scale(.9)}
+.rbBrush{width:clamp(20px,3vw,32px);aspect-ratio:1;display:block}.rbBrush svg{width:100%;height:100%;display:block}
+#robotWorld.painting .rbPaint button{pointer-events:none}
+/* the garage peeks open now and then between trials, to show it can be opened */
+.rbDoor.peek .rbShutter{transform:translateY(-16%);transition:transform .45s cubic-bezier(.3,1.4,.5,1)}
+.rbPeekEyes circle{animation:rbBlink 1.2s steps(1) infinite}
+@keyframes rbBlink{0%,70%{opacity:1}72%,80%{opacity:0}}

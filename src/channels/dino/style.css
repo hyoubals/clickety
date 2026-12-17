@@ -1,0 +1,62 @@
+/* ---------- dino channel ---------- */
+#dinoWorld{display:none;position:absolute;inset:0;overflow:hidden;background:linear-gradient(#7cc8f6 0%,#b5e3fb 46%,#dff4ff 58%)}
+#app.theme-dino #dinoWorld{display:block}
+#app.theme-dino{background:#7cc8f6}
+#app.theme-dino.biting{background:#3d2a1a}
+#app.theme-dino .tile{box-shadow:0 7px 0 #7a4a22}
+.dw-sun{position:absolute;right:10%;top:13%;width:clamp(54px,9vw,96px);pointer-events:none;animation:spin 40s linear infinite}
+.dw-back{position:absolute;left:0;right:0;top:20%;height:46%;width:100%;pointer-events:none}
+.dw-mat{position:absolute;left:0;right:0;top:64%;bottom:0;background:#7fcf72;pointer-events:none}
+.dw-mat::before{content:"";position:absolute;left:0;right:0;top:46%;height:16%;background:#8b93a6}
+.dw-mat::after{content:"";position:absolute;left:0;right:0;top:53%;height:2.2%;background:repeating-linear-gradient(90deg,#fff 0 28px,transparent 28px 56px)}
+#dwCity{position:absolute;inset:0;width:100%;height:100%;z-index:2}
+#dino{position:absolute;left:1%;bottom:4%;height:min(54%,38vw);aspect-ratio:1;z-index:4;transform-origin:50% 100%;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#dino svg{width:100%;height:100%;display:block;overflow:visible}
+#dino .bod{animation:dWaddle .7s ease-in-out infinite alternate;transform-origin:50% 95%}
+@keyframes dWaddle{from{transform:rotate(-2deg)}to{transform:rotate(2deg) translateY(-1.5%)}}
+#dino .key{transform-box:fill-box;transform-origin:100% 50%;animation:dKey 1.6s linear infinite}
+#dino.fast .key{animation-duration:.25s}
+@keyframes dKey{0%{transform:scaleY(1)}25%{transform:scaleY(.15)}50%{transform:scaleY(-1)}75%{transform:scaleY(-.15)}100%{transform:scaleY(1)}}
+#dino .eyes{transform-box:fill-box;transform-origin:50% 50%;animation:dBlink 4.3s infinite}
+@keyframes dBlink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+#dino .mOpen,#dino .mO{display:none}#dino.roar .mOpen{display:inline}#dino.roar .mShut{display:none}
+#dino.shock .mO{display:inline}#dino.shock .mShut,#dino.shock .mOpen{display:none}
+#dino.shock .eyes{animation:none;transform:scale(1.35)}
+#dwWhat{position:absolute;z-index:9;display:none;transform:translate(-50%,-50%);font:800 clamp(34px,7vw,72px)/1 Fredoka,ui-rounded,system-ui,sans-serif;color:#fff;text-shadow:0 4px 0 #e63946,0 0 14px rgba(0,0,0,.25);pointer-events:none}
+#dwWhat.on{display:block;animation:whatPop 1.6s ease-out forwards}
+@keyframes whatPop{0%{transform:translate(-50%,-50%) scale(.3) rotate(-15deg);opacity:0}15%{transform:translate(-50%,-50%) scale(1.25) rotate(8deg);opacity:1}30%{transform:translate(-50%,-50%) scale(1) rotate(-4deg)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-80%) scale(1)}}
+#dino.hop svg{animation:dHop .55s cubic-bezier(.3,1.5,.5,1)}
+@keyframes dHop{35%{transform:translateY(-14%) scaleY(1.05)}70%{transform:translateY(0) scaleY(.92)}}
+#dino .arm{transform-box:fill-box;transform-origin:10% 30%}
+#dino.clap .arm,#dino.wave .arm{animation:dArm .18s ease-in-out infinite alternate}
+@keyframes dArm{to{transform:rotate(-38deg)}}
+#dino .legF,#dino .legB{transform-box:fill-box;transform-origin:50% 10%}
+#dino.walk .legF{animation:dStep .3s ease-in-out infinite alternate}
+#dino.walk .legB{animation:dStep .3s ease-in-out infinite alternate-reverse}
+@keyframes dStep{from{transform:rotate(-14deg)}to{transform:rotate(14deg)}}
+#dino .tail{transform-box:fill-box;transform-origin:100% 30%;animation:dTail 1.1s ease-in-out infinite alternate}
+@keyframes dTail{to{transform:rotate(8deg)}}
+#dwHeli{position:absolute;top:9%;left:0;width:clamp(70px,11vw,120px);z-index:3;cursor:pointer;-webkit-tap-highlight-color:transparent;animation:heliFly 22s linear infinite}
+#dwHeli svg{width:100%;display:block;overflow:visible}
+#dwHeli .rot{transform-box:fill-box;transform-origin:50% 50%;animation:heliRot .12s linear infinite}
+#dwHeli .bob{animation:heliBob 1.6s ease-in-out infinite alternate}
+#dwHeli.spin .bob{animation:heliSpin .8s ease-in-out}
+@keyframes heliRot{50%{transform:scaleX(.1)}}
+@keyframes heliBob{to{transform:translateY(12%)}}
+@keyframes heliSpin{to{transform:rotate(360deg) scale(1.15)}}
+@keyframes heliFly{0%{transform:translateX(-30vw) scaleX(1)}46%{transform:translateX(105vw) scaleX(1)}50%{transform:translateX(105vw) scaleX(-1)}96%{transform:translateX(-30vw) scaleX(-1)}100%{transform:translateX(-30vw) scaleX(1)}}
+#dinoWorld.shake{animation:dShake .32s linear}
+@keyframes dShake{20%{transform:translate(-1.5%,1%)}40%{transform:translate(1.5%,-1%)}60%{transform:translate(-1%,.6%)}80%{transform:translate(1%,0)}}
+
+/* mountains that turn into friendly volcanoes (tap a peak between trials) */
+#dwFx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+.dwMtn .vol{opacity:0;transition:opacity .4s}
+.dwMtn.volcano .vol{opacity:1}
+.dwMtn .snow{transition:transform .5s cubic-bezier(.3,1.4,.5,1),opacity .5s;transform-box:fill-box;transform-origin:50% 100%}
+.dwMtn.volcano .snow{transform:translateY(-30px) scale(.6);opacity:0}
+.dwMtn.shake{animation:dwShake .07s linear 8;transform-box:fill-box}
+@keyframes dwShake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+.dwMtn .glow{animation:dwGlow 1.6s ease-in-out infinite alternate}
+@keyframes dwGlow{to{fill:#ffe066}}
+.dwMtn .wisp{transform-box:fill-box;transform-origin:50% 100%;animation:dwWisp 3.2s ease-out infinite}
+@keyframes dwWisp{0%{transform:translateY(6px) scale(.5);opacity:0}25%{opacity:.85}100%{transform:translateY(-26px) scale(1.4);opacity:0}}

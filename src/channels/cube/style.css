@@ -1,0 +1,46 @@
+/* ---------- cube channel (a puzzle cube that solves itself) ---------- */
+#cubeWorld{display:none;position:absolute;inset:0;overflow:hidden;background:#2d3a5c}
+#app.theme-cube #cubeWorld{display:block}
+#app.theme-cube{background:#1e2840}
+#app.theme-cube.biting{background:#141b2c}
+#app.theme-cube .tile{box-shadow:0 7px 0 #172036}
+.cbWall{position:absolute;inset:0 0 34% 0;background:repeating-linear-gradient(90deg,#34446b 0 60px,#30406a 60px 120px);pointer-events:none}
+.cbWindow{position:absolute;left:8%;top:9%;width:20%;aspect-ratio:1.2;border:10px solid #e9dcc7;border-radius:8px;background:linear-gradient(#123067,#3a5fa8);overflow:hidden;pointer-events:none}
+.cbWindow::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:8px;margin-left:-4px;background:#e9dcc7}
+.cbWindow i{position:absolute;right:16%;top:14%;width:22%;aspect-ratio:1;border-radius:50%;background:#fff3c4;box-shadow:0 0 18px #fff3c4}
+.cbDesk{position:absolute;left:0;right:0;bottom:0;height:34%;background:linear-gradient(#a8744a,#8a5a35);box-shadow:inset 0 10px 0 #c08a5c;pointer-events:none}
+.cbGlow{position:absolute;inset:0;background:radial-gradient(ellipse at 80% 40%,rgba(255,220,140,.28),transparent 55%);pointer-events:none;transition:opacity .4s}
+#cubeWorld.dark .cbGlow{opacity:0}
+#cubeWorld.dark .cbWall,#cubeWorld.dark .cbDesk{filter:brightness(.55)}
+.cbLamp{position:absolute;right:6%;bottom:30%;height:34%;aspect-ratio:120/200;cursor:pointer;-webkit-tap-highlight-color:transparent;z-index:2}
+.cbLamp svg{width:100%;height:100%;display:block}
+.cbLamp .bulb{fill:#fff3c4;transition:fill .3s}
+#cubeWorld.dark .cbLamp .bulb{fill:#6b6457}
+.cbTimer{position:absolute;left:9%;bottom:20%;width:clamp(110px,18vw,190px);aspect-ratio:2.6;border-radius:40% 40% 14px 14px/60% 60% 14px 14px;background:#e63946;box-shadow:0 8px 0 #9d2530;display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent;z-index:2}
+.cbTimer b{font:700 clamp(16px,2.6vw,26px) ui-monospace,Menlo,monospace;color:#8fff9f;background:#10161f;padding:2px 10px;border-radius:6px;letter-spacing:1px}
+.cbTimer i{position:absolute;bottom:14%;width:18%;aspect-ratio:1;border-radius:50%;background:#ffd23f;box-shadow:inset 0 -3px 0 #c9a320}
+.cbTimer i:nth-of-type(1){left:5%}.cbTimer i:nth-of-type(2){right:5%}
+.cbTimer.press{animation:cbPress .3s}
+@keyframes cbPress{50%{transform:translateY(4px)}}
+.cbStage{position:absolute;left:50%;top:44%;width:var(--cs,200px);height:var(--cs,200px);margin:calc(var(--cs,200px)/-2) 0 0 calc(var(--cs,200px)/-2);perspective:calc(var(--cs,200px)*4.5);z-index:3}
+.cbShadow{position:absolute;left:-15%;right:-15%;bottom:-48%;height:26%;border-radius:50%;background:radial-gradient(rgba(0,0,0,.4),transparent 70%);pointer-events:none}
+.cbCube{position:absolute;inset:0;transform-style:preserve-3d;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cbFace{position:absolute;inset:0;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);gap:4%;padding:4%;background:#111;border-radius:9%;backface-visibility:hidden;-webkit-backface-visibility:hidden;transform:var(--rot) translateZ(calc(var(--cs,200px)/2 + var(--gap,0px)));transition:transform .7s cubic-bezier(.3,1.4,.5,1)}
+.cbFace s{border-radius:16%;background:var(--c);box-shadow:inset 0 -4px 0 rgba(0,0,0,.18),inset 0 3px 0 rgba(255,255,255,.35);text-decoration:none}
+.cbFace s.flip{animation:cbFlip .42s ease-in-out}
+@keyframes cbFlip{50%{transform:scale(.15) rotate(90deg)}}
+#cubeWorld.solved .cbFace s{animation:cbShine 1.2s ease-in-out infinite}
+@keyframes cbShine{50%{filter:brightness(1.35)}}
+.cbFx{position:absolute;inset:0;pointer-events:none;z-index:5}
+.cbBit{position:absolute;width:14px;height:14px;border-radius:3px;animation:cbBitA 1.4s cubic-bezier(.2,.7,.4,1) forwards}
+@keyframes cbBitA{to{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--r))}}
+@media(max-width:600px){.cbTimer{bottom:24%;left:5%}.cbLamp{height:22%;right:3%}.cbWindow{width:30%}}
+
+/* the real cube: 26 pieces, each a black block with stickers on its outer faces */
+#cubeWorld{touch-action:none}
+.cbCube{--c:calc(var(--cs,200px) / 3)}
+.rcCubie{position:absolute;left:50%;top:50%;width:var(--c);height:var(--c);margin:calc(var(--c) / -2) 0 0 calc(var(--c) / -2);transform-style:preserve-3d}
+.rcF{position:absolute;inset:0;background:#111;border-radius:12%;transform:var(--fr) translateZ(calc(var(--c) / 2));backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.rcF.on::after{content:"";position:absolute;inset:7%;border-radius:18%;background:var(--k);box-shadow:inset 0 -4px 0 rgba(0,0,0,.18),inset 0 3px 0 rgba(255,255,255,.35)}
+#cubeWorld.solved .rcF.on::after{animation:cbShine 1.2s ease-in-out infinite}
+#cubeWorld.real .cbCube{cursor:grab}

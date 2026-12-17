@@ -1,0 +1,7 @@
+// Cloudflare: serve the built website in docs/ as static files (no server code yet).
+// A backend (database, sign-in) can be added to this same Worker later.
+{
+  "name": "clickety",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./docs" }
+}
