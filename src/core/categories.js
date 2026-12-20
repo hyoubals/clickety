@@ -64,19 +64,15 @@ function catEnd(){app.classList.remove('catOn');catApply()}
 function catScore(ok){
   const c=G&&G.cur;if(!c||c.type!=='cat'||c.done||G.lock)return;
   const p=catPromptNow(c);
-  if(!ok){
-    record(c,false,'incorrect',p?'incorrect, grid at '+p+'%':'incorrect, no grid');
-    if(c.attempts===1)c.promptOp=p;
+  const r=SC.catRespond(c,ok,p,S.afterErr,Date.now());
+  if(r.outcome==='error'){
     sfxBloop();c.boost=true;catApply();
     $('#catMsg').textContent='Grid is back at full strength. Give the instruction again.';return;
   }
-  record(c,true,p?'correct with grid at '+p+'%':'correct, no prompt');
-  if(c.attempts===1)c.promptOp=p;else c.corrPrompt=p;
   endResponse();catEnd();const anchor=$('#catAnchor');
-  if(c.ok){ding();c.fed=true;G.good++;G.trials.push(c);feed(anchor);return}
-  // correct on a later try
-  c.corrected=c.attempts;G.trials.push(c);
-  if(S.afterErr==='full'){ding();c.fed=true;feed(anchor);return}
+  if(r.outcome==='correct'){ding();c.fed=true;if(r.goal)G.good++;G.trials.push(c);feed(anchor);return}
+  // correct on a later try, without the full reward
+  G.trials.push(c);
   G.lock=true;if(S.afterErr==='small')tone(660,0,.12,'sine',.07);
   const g0=G;setTimeout(()=>{if(G===g0&&G.cur===c){G.i++;nextTrial()}},900);
 }
@@ -85,13 +81,11 @@ function catRewind(){
   const c=G.cur;
   // an error on the trial still showing: just take it back
   if(c&&c.type==='cat'&&!c.done&&c.attempts>0){
-    Object.assign(c,{attempts:0,first:null,firstDesc:null,ok:null,err:null,latency:null,boost:false,promptOp:undefined});
-    G.rewinds=(G.rewinds||0)+1;catApply();$('#catMsg').textContent='Rewound: the incorrect on this trial was removed.';tone(520,0,.08,'sine',.06);return;
+    SC.catUndoAttempts(c,G);catApply();$('#catMsg').textContent='Rewound: the incorrect on this trial was removed.';tone(520,0,.08,'sine',.06);return;
   }
   const last=G.trials[G.trials.length-1];
   if(!last||last.type!=='cat'){$('#catMsg').textContent='Nothing to rewind yet.';return}
-  stopFreePlay();G.trials.pop();if(last.ok&&last.fed)G.good=Math.max(0,G.good-1);
-  G.rewinds=(G.rewinds||0)+1;G.i=Math.max(0,G.i-1);G.redo=last.cat;
+  stopFreePlay();SC.catUndoTrial(G);G.redo=last.cat;
   if(G.catHist)G.catHist.pop();
   // re-sync the channel now and once more after any reward still in flight has landed
   const rs=()=>{try{const ch=CH();if(ch.sync)ch.sync()}catch(e){}};rs();const g0=G;setTimeout(()=>{if(G===g0&&!G.text)rs()},1500);

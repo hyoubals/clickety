@@ -70,10 +70,17 @@
   <div class="overlay" id="review" hidden>
     <div class="card qCard" role="dialog" aria-label="Session data">
       <h2>Session data on this tablet</h2>
-      <p class="qHint">Saved automatically after every session, and when the app is closed mid-session. Nothing leaves this tablet unless you copy or download it.</p>
+      <p class="qHint">Saved automatically after every session, and when the app is closed mid-session. Nothing leaves this tablet unless you copy, download or scan it. To scan: tap a session (or none for all), then Show QR code.</p>
       <ul class="rvList" id="rvList"></ul>
+      <div id="rvQrBox" hidden>
+        <div class="seg" id="rvQrKind" role="group" aria-label="What the QR codes hold"><button type="button" data-v="full" class="on">Full detail</button><button type="button" data-v="sum">Summary only</button></div>
+        <p id="rvQrCap" aria-live="polite"></p>
+        <p class="qHint">Scan with a work phone or laptop camera. Turn the tablet's brightness up.</p>
+        <div id="rvQrImg"></div>
+        <div class="row"><button type="button" class="btn" id="rvQrPrev">Previous code</button><button type="button" class="btn" id="rvQrNext">Next code</button></div>
+      </div>
       <textarea id="rvText" readonly hidden></textarea>
-      <div class="row"><button type="button" class="btn" id="rvCopy">Copy all</button><button type="button" class="btn" id="rvDown">Download all</button><button type="button" class="big" id="rvClose">Done</button></div>
+      <div class="row"><button type="button" class="btn" id="rvCopy">Copy all</button><button type="button" class="btn" id="rvQR">Show QR code</button><button type="button" class="btn" id="rvDown">Download all</button><button type="button" class="big" id="rvClose">Done</button></div>
     </div>
   </div>
 
@@ -134,5 +141,6 @@
     </form>
   </div>
 </div>
+<script src="scoring.js"></script>
 <script>
 {

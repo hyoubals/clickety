@@ -1,0 +1,527 @@
+[
+ {
+  "name": "words, retry, small",
+  "errors": [],
+  "sessions": [
+   {
+    "id": null,
+    "when": "12/19/2026, 3:00:01 PM",
+    "mode": "Word matching",
+    "chan": "Ocean",
+    "ok": 5,
+    "n": 9,
+    "done": true,
+    "text": "Clickety: 12/19/2026, 3:00:01 PM\nMode: Word matching\nTrial types: Word match; 3 choices; after error: repeat the instruction and retry\nGoal: 5 first-try correct, reached in 9 trials\nFirst-try correct (reinforced trials): 5/9 (56%)\n  Word match: 5/9\nCorrected answers (after an error) earn: a brief acknowledgment, no reward or progress\nResponse time is measured from the start of the spoken word. Early taps (before the word, not scored): 1\n\n1. Word match: \"cat\" | choices: sun, dog, cat | first response: cat | correct | 0.7s | position: 3 of 3\n2. Word match: \"dog\" | choices: dog, ball, car | first response: ball | error (chose \"ball\") (moved on) | 0.7s | position: 1 of 3 | corrected on try 2\n3. Word match: \"sun\" | choices: fish, book, sun | first response: sun | correct | 0.7s | early taps: 1 | position: 3 of 3\n4. Word match: \"fish\" | choices: cup, car, fish | first response: fish | correct | 0.0s | position: 3 of 3\n5. Word match: \"ball\" | choices: ball, fish, sun | first response: fish | error (chose \"fish\") (moved on) | 0.0s | position: 1 of 3 | corrected on try 2\n6. Word match: \"cup\" | choices: fish, car, cup | first response: fish | error (chose \"fish\") (moved on) | 0.7s | position: 3 of 3 | corrected on try 3\n7. Word match: \"car\" | choices: cat, dog, car | first response: car | correct | 0.7s | position: 3 of 3\n8. Word match: \"book\" | choices: car, book, cat | first response: car | error (chose \"car\") (moved on) | 0.7s | position: 2 of 3 | corrected on try 2\n9. Word match: \"cat\" | choices: cat, cup, dog | first response: cat | correct | 0.7s | position: 1 of 3\n\nChannels: started on Ocean; no switches\n\nScene taps: none"
+   }
+  ],
+  "words": null
+ },
+ {
+  "name": "words, show answer, full reward",
+  "errors": [],
+  "sessions": [
+   {
+    "id": null,
+    "when": "12/19/2026, 3:00:01 PM",
+    "mode": "Word matching",
+    "chan": "Ocean",
+    "ok": 5,
+    "n": 11,
+    "done": true,
+    "text": "Clickety: 12/19/2026, 3:00:01 PM\nMode: Word matching\nTrial types: Word match; 3 choices; after error: highlight the answer\nGoal: 5 first-try correct, reached in 11 trials\nFirst-try correct (reinforced trials): 5/11 (45%)\n  Word match: 5/11\nCorrected answers (after an error) earn: the full reward\nResponse time is measured from the start of the spoken word. Early taps (before the word, not scored): 1\n\n1. Word match: \"cat\" | choices: sun, dog, cat | first response: sun | error (chose \"sun\") (answer shown) | 0.7s | position: 3 of 3 | corrected on try 2\n2. Word match: \"dog\" | choices: dog, ball, car | first response: ball | error (chose \"ball\") (answer shown) | 0.7s | position: 1 of 3 | corrected on try 3\n3. Word match: \"sun\" | choices: fish, book, sun | first response: sun | correct | 0.7s | position: 3 of 3\n4. Word match: \"fish\" | choices: cup, car, fish | first response: fish | correct | 0.0s | position: 3 of 3\n5. Word match: \"ball\" | choices: ball, fish, sun | first response: fish | error (chose \"fish\") (answer shown) | 0.0s | position: 1 of 3 | corrected on try 2\n6. Word match: \"cup\" | choices: fish, car, cup | first response: cup | correct | 0.7s | early taps: 1 | position: 3 of 3\n7. Word match: \"car\" | choices: cat, dog, car | first response: cat | error (chose \"cat\") (answer shown) | 0.7s | position: 3 of 3 | corrected on try 2\n8. Word match: \"book\" | choices: car, book, cat | first response: book | correct | 0.7s | position: 2 of 3\n9. Word match: \"cat\" | choices: cat, cup, dog | first response: cup | error (chose \"cup\") (answer shown) | 0.7s | position: 1 of 3 | corrected on try 2\n10. Word match: \"dog\" | choices: fish, ball, dog | first response: fish | error (chose \"fish\") (answer shown) | 0.7s | position: 3 of 3 | corrected on try 3\n11. Word match: \"sun\" | choices: sun, ball, car | first response: sun | correct | 0.7s | position: 1 of 3\n\nChannels: started on Ocean; no switches\n\nScene taps: none"
+   }
+  ],
+  "words": null
+ },
+ {
+  "name": "words, move on, nothing",
+  "errors": [],
+  "sessions": [
+   {
+    "id": null,
+    "when": "12/19/2026, 3:00:01 PM",
+    "mode": "Word matching",
+    "chan": "Ocean",
+    "ok": 4,
+    "n": 7,
+    "done": true,
+    "text": "Clickety: 12/19/2026, 3:00:01 PM\nMode: Word matching\nTrial types: Word match; 3 choices; after error: move on\nGoal: 4 first-try correct, reached in 7 trials\nFirst-try correct (reinforced trials): 4/7 (57%)\n  Word match: 4/7\nCorrected answers (after an error) earn: nothing, the game moves on\nResponse time is measured from the start of the spoken word. Early taps (before the word, not scored): 1\n\n1. Word match: \"cat\" | choices: sun, dog, cat | first response: sun | error (chose \"sun\") (moved on) | 0.7s | position: 3 of 3\n2. Word match: \"dog\" | choices: dog, ball, car | first response: dog | correct | 0.7s | position: 1 of 3\n3. Word match: \"sun\" | choices: fish, book, sun | first response: fish | error (chose \"fish\") (moved on) | 0.7s | position: 3 of 3\n4. Word match: \"fish\" | choices: cup, car, fish | first response: fish | correct | 0.0s | position: 3 of 3\n5. Word match: \"ball\" | choices: ball, fish, sun | first response: fish | error (chose \"fish\") (moved on) | 0.0s | position: 1 of 3\n6. Word match: \"cup\" | choices: fish, car, cup | first response: cup | correct | 0.7s | position: 3 of 3\n7. Word match: \"car\" | choices: cat, dog, car | first response: car | correct | 0.7s | early taps: 1 | position: 3 of 3\n\nChannels: started on Ocean; no switches\n\nScene taps: none"
+   }
+  ],
+  "words": null
+ },
+ {
+  "name": "words, play time with Go",
+  "errors": [],
+  "sessions": [
+   {
+    "id": null,
+    "when": "12/19/2026, 3:00:01 PM",
+    "mode": "Word matching",
+    "chan": "Ocean",
+    "ok": 3,
+    "n": 4,
+    "done": true,
+    "text": "Clickety: 12/19/2026, 3:00:01 PM\nMode: Word matching\nTrial types: Word match; 3 choices; after error: repeat the instruction and retry\nGoal: 3 first-try correct, reached in 4 trials\nFirst-try correct (reinforced trials): 3/4 (75%)\n  Word match: 3/4\nCorrected answers (after an error) earn: a brief acknowledgment, no reward or progress\nResponse time is measured from the start of the spoken word. Early taps (before the word, not scored): 0\nPlay time between trials: 6 s in 2 breaks (setting 5 s)\n\n1. Word match: \"Find cat\" | choices: sun, dog, cat | first response: cat | correct | 0.7s | position: 3 of 3\n2. Word match: \"Find dog\" | choices: dog, ball, car | first response: ball | error (chose \"ball\") (moved on) | 0.7s | position: 1 of 3 | corrected on try 2\n3. Word match: \"Find sun\" | choices: fish, book, sun | first response: sun | correct | 0.7s | position: 3 of 3\n4. Word match: \"Find fish\" | choices: cup, car, fish | first response: fish | correct | 0.7s | position: 3 of 3\n\nChannels: started on Ocean; no switches\n\nScene taps: none"
+   }
+  ],
+  "words": null
+ },
+ {
+  "name": "picture matching with probes, 2 sessions",
+  "errors": [],
+  "sessions": [
+   {
+    "id": null,
+    "when": "12/19/2026, 3:00:56 PM",
+    "mode": "Custom (settings)",
+    "chan": "Ocean",
+    "ok": 4,
+    "n": 7,
+    "done": true,
+    "text": "Clickety: 12/19/2026, 3:00:56 PM\nMode: Custom (settings)\nTrial types: Picture match, Probe; 3 choices; after error: repeat the instruction and retry\nGoal: 4 first-try correct, reached in 13 trials\nFirst-try correct (reinforced trials): 4/7 (57%)\n  Picture match: 4/7\n  Probe: 6/6\nCorrected answers (after an error) earn: a brief acknowledgment, no reward or progress\nResponse time is measured from the start of the spoken word. Early taps (before the word, not scored): 0\n\nPicture trials (experimental): probe 1 in every 2 trials; pass = 2 of 2 correct in a session; Known after 1 passing session(s)\nProbes: balloon 2/2 (pass (1 of 1 sessions)); apple 2/2 (pass (1 of 1 sessions)); banana 2/2 (pass (1 of 1 sessions))\nChanges: balloon: now Known; apple: now Known; banana: now Known\nPhotos used (target): key = key01.jpg (Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021, CC BY-SA 3.0); balloon = balloon01b.jpg (Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021, CC BY-SA 3.0); chair = chair.jpg (Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021, CC BY-SA 3.0); duck = duck01.jpg (Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021, CC BY-SA 3.0); apple = apple07.jpg (Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021, CC BY-SA 3.0); flower = tulip02.jpg (Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021, CC BY-SA 3.0); cup = mug05.jpg (Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021, CC BY-SA 3.0); banana = banana01.jpg (Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021, CC BY-SA 3.0); doll = doll.jpg (Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021, CC BY-SA 3.0); cookie = cookie01.jpg (Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021, CC BY-SA 3.0)\nWords: 3 Known, 0 Teach, 30 Probe, 6 Off\n\n1. Picture match: \"key\" | choices: duck, key, boat | first response: duck | error (chose \"duck\") (moved on) | 0.5s | photo: key01.jpg | position: 2 of 3 | corrected on try 2\n2. Probe: \"balloon\" | choices: truck, cookie, balloon | first response: balloon | correct | 0.7s | photo: balloon01b.jpg | position: 3 of 3\n3. Picture match: \"chair\" | choices: apple, balloon, chair | first response: chair | correct | 0.6s | photo: chair.jpg | position: 3 of 3\n4. Probe: \"balloon\" | choices: balloon, ball, bear | first response: balloon | correct | 0.7s | photo: balloon01b.jpg | position: 1 of 3\n5. Picture match: \"duck\" | choices: duck, bear, book | first response: duck | correct | 0.5s | photo: duck01.jpg | position: 1 of 3\n6. Probe: \"apple\" | choices: chair, apple, book | first response: apple | correct | 0.7s | photo: apple07.jpg | position: 2 of 3\n7. Picture match: \"flower\" | choices: bird, book, flower | first response: flower | correct | 0.6s | photo: tulip02.jpg | position: 3 of 3\n8. Probe: \"apple\" | choices: tree, apple, boat | first response: apple | correct | 0.7s | photo: apple07.jpg | position: 2 of 3\n9. Picture match: \"cup\" | choices: boat, grapes, cup | first response: boat | error (chose \"boat\") (moved on) | 0.5s | photo: mug05.jpg | position: 3 of 3 | corrected on try 2\n10. Probe: \"banana\" | choices: banana, cow, key | first response: banana | correct | 0.7s | photo: banana01.jpg | position: 1 of 3\n11. Picture match: \"doll\" | choices: ball, doll, fish | first response: ball | error (chose \"ball\") (moved on) | 0.5s | photo: doll.jpg | position: 2 of 3 | corrected on try 2\n12. Probe: \"banana\" | choices: chair, bread, banana | first response: banana | correct | 0.0s | photo: banana01.jpg | position: 3 of 3\n13. Picture match: \"cookie\" | choices: cookie, horse, grapes | first response: cookie | correct | 0.5s | photo: cookie01.jpg | position: 1 of 3\n\nChannels: started on Ocean; no switches\n\nScene taps: none"
+   },
+   {
+    "id": null,
+    "when": "12/19/2026, 3:00:01 PM",
+    "mode": "Custom (settings)",
+    "chan": "Ocean",
+    "ok": 4,
+    "n": 4,
+    "done": true,
+    "text": "Clickety: 12/19/2026, 3:00:01 PM\nMode: Custom (settings)\nTrial types: Picture match, Probe; 3 choices; after error: repeat the instruction and retry\nGoal: 4 first-try correct, reached in 7 trials\nFirst-try correct (reinforced trials): 4/4 (100%)\n  Picture match: 4/4\n  Probe: 1/3\nCorrected answers (after an error) earn: a brief acknowledgment, no reward or progress\nResponse time is measured from the start of the spoken word. Early taps (before the word, not scored): 0\n\nPicture trials (experimental): probe 1 in every 2 trials; pass = 2 of 2 correct in a session; Known after 1 passing session(s)\nProbes: key 0/2 (not passed); bread 1/1 (not finished)\nPhotos used (target): fish = rockbass.jpg (Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021, CC BY-SA 3.0); key = key01.jpg (Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021, CC BY-SA 3.0); shoe = manshoe.jpg (Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021, CC BY-SA 3.0); apple = apple07.jpg (Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021, CC BY-SA 3.0); bread = bread.jpg (Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021, CC BY-SA 3.0); car = porsche.jpg (Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021, CC BY-SA 3.0)\nWords: 0 Known, 0 Teach, 33 Probe, 6 Off\n\n1. Picture match: \"fish\" | choices: fish, shoe, chair | first response: fish | correct | 0.5s | photo: rockbass.jpg | position: 1 of 3\n2. Probe: \"key\" | choices: chair, shoe, key | first response: chair | error (chose \"chair\") | 0.7s | photo: key01.jpg | position: 3 of 3\n3. Picture match: \"shoe\" | choices: shoe, grapes, sock | first response: shoe | correct | 4.5s | photo: manshoe.jpg | position: 1 of 3\n4. Probe: \"key\" | choices: key, truck, bread | first response: truck | error (chose \"truck\") | 0.7s | photo: key01.jpg | position: 1 of 3\n5. Picture match: \"apple\" | choices: grapes, bed, apple | first response: apple | correct | 0.6s | photo: apple07.jpg | position: 3 of 3\n6. Probe: \"bread\" | choices: bread, book, bear | first response: bread | correct | 0.0s | photo: bread.jpg | position: 1 of 3\n7. Picture match: \"car\" | choices: grapes, banana, car | first response: car | correct | 0.6s | photo: porsche.jpg | position: 3 of 3\n\nChannels: started on Ocean; no switches\n\nScene taps: none"
+   }
+  ],
+  "words": {
+   "apple": {
+    "status": "known",
+    "passes": 1,
+    "missed": 0,
+    "last": "12/19/2026"
+   },
+   "ball": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "balloon": {
+    "status": "known",
+    "passes": 1,
+    "missed": 0,
+    "last": "12/19/2026"
+   },
+   "banana": {
+    "status": "known",
+    "passes": 1,
+    "missed": 0,
+    "last": "12/19/2026"
+   },
+   "bear": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "bed": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "bird": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "boat": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "book": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "bread": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "cake": {
+    "status": "off",
+    "passes": 0,
+    "missed": 0
+   },
+   "car": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "cat": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "chair": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "cheese": {
+    "status": "off",
+    "passes": 0,
+    "missed": 0
+   },
+   "cookie": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "cow": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "cup": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "dog": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "doll": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "duck": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "egg": {
+    "status": "off",
+    "passes": 0,
+    "missed": 0
+   },
+   "fish": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "flower": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "frog": {
+    "status": "off",
+    "passes": 0,
+    "missed": 0
+   },
+   "grapes": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "hat": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "horse": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "juice": {
+    "status": "off",
+    "passes": 0,
+    "missed": 0
+   },
+   "key": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0,
+    "last": "12/19/2026"
+   },
+   "phone": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "pig": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "plane": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "shoe": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "sock": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "spoon": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "train": {
+    "status": "off",
+    "passes": 0,
+    "missed": 0
+   },
+   "tree": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "truck": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   }
+  }
+ },
+ {
+  "name": "receptive ID",
+  "errors": [],
+  "sessions": [
+   {
+    "id": null,
+    "when": "12/19/2026, 3:00:01 PM",
+    "mode": "Receptive ID (photos)",
+    "chan": "Ocean",
+    "ok": 4,
+    "n": 6,
+    "done": true,
+    "text": "Clickety: 12/19/2026, 3:00:01 PM\nMode: Receptive ID (photos)\nTrial types: Receptive ID; 3 choices; after error: repeat the instruction and retry\nGoal: 4 first-try correct, reached in 6 trials\nFirst-try correct (reinforced trials): 4/6 (67%)\n  Receptive ID: 4/6\nCorrected answers (after an error) earn: a brief acknowledgment, no reward or progress\nResponse time is measured from the start of the spoken word. Early taps (before the word, not scored): 1\n\nPicture trials (experimental): probe 1 in every \u2014 trials; pass = 2 of 2 correct in a session; Known after 2 passing session(s)\nProbes: none\nPhotos used (target): phone = cellphone.jpg (Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021, CC BY-SA 3.0); ball = ball02.jpg (Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021, CC BY-SA 3.0); bird = bluejay.jpg (Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021, CC BY-SA 3.0); cow = cow.jpg (Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021, CC BY-SA 3.0); bear = grizzly.jpg (Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021, CC BY-SA 3.0); banana = banana01.jpg (Bank of Standardized Stimuli (BOSS): Brodeur et al. 2010, 2014; photo set from Decuyper et al. 2021, CC BY-SA 3.0)\nWords: 0 Known, 0 Teach, 33 Probe, 6 Off\n\n1. Receptive ID: \"phone\" | choices: phone, bread, flower | first response: phone | correct | 0.7s | photo: cellphone.jpg | position: 1 of 3\n2. Receptive ID: \"ball\" | choices: cow, plane, ball | first response: cow | error (chose \"cow\") (moved on) | 0.7s | photo: ball02.jpg | position: 3 of 3 | corrected on try 2\n3. Receptive ID: \"bird\" | choices: bird, bear, flower | first response: bird | correct | 0.7s | photo: bluejay.jpg | early taps: 1 | position: 1 of 3\n4. Receptive ID: \"cow\" | choices: balloon, book, cow | first response: balloon | error (chose \"balloon\") (moved on) | 0.0s | photo: cow.jpg | position: 3 of 3 | corrected on try 2\n5. Receptive ID: \"bear\" | choices: plane, bear, key | first response: bear | correct | 0.7s | photo: grizzly.jpg | position: 2 of 3\n6. Receptive ID: \"banana\" | choices: banana, sock, cookie | first response: banana | correct | 0.7s | photo: banana01.jpg | position: 1 of 3\n\nChannels: started on Ocean; no switches\n\nScene taps: none"
+   }
+  ],
+  "words": {
+   "apple": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "ball": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "balloon": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "banana": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "bear": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "bed": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "bird": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "boat": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "book": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "bread": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "cake": {
+    "status": "off",
+    "passes": 0,
+    "missed": 0
+   },
+   "car": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "cat": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "chair": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "cheese": {
+    "status": "off",
+    "passes": 0,
+    "missed": 0
+   },
+   "cookie": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "cow": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "cup": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "dog": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "doll": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "duck": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "egg": {
+    "status": "off",
+    "passes": 0,
+    "missed": 0
+   },
+   "fish": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "flower": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "frog": {
+    "status": "off",
+    "passes": 0,
+    "missed": 0
+   },
+   "grapes": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "hat": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "horse": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "juice": {
+    "status": "off",
+    "passes": 0,
+    "missed": 0
+   },
+   "key": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "phone": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "pig": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "plane": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "shoe": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "sock": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "spoon": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "train": {
+    "status": "off",
+    "passes": 0,
+    "missed": 0
+   },
+   "tree": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   },
+   "truck": {
+    "status": "probe",
+    "passes": 0,
+    "missed": 0
+   }
+  }
+ },
+ {
+  "name": "categories",
+  "errors": [],
+  "sessions": [
+   {
+    "id": null,
+    "when": "12/19/2026, 3:00:01 PM",
+    "mode": "Categories, BT-scored (experimental)",
+    "chan": "Ocean",
+    "ok": 4,
+    "n": 7,
+    "done": true,
+    "text": "Clickety: 12/19/2026, 3:00:01 PM\nMode: Categories, BT-scored (experimental)\nTrial type: Categories, scored by the BT; example-picture grid on, at 100% at the end of the session; after an incorrect: grid at full strength, then a second try\nGoal: 4 first-try correct, reached in 7 trials\nFirst-try correct (reinforced trials): 4/7 (57%)\n  Categories (BT-scored): 4/7\nCorrected answers (after an error) earn: a brief acknowledgment, no reward or progress\n\nCategories (scored by the BT; repeated answers are not scored correct)\nCorrect on the first try: 4/7 (independent, no grid: 0; with the grid showing: 4)\nIncorrect first answers: 3\nGrid strength by trial (0 = no grid): 100, 100, 100, 100, 100, 100, 100\n  animals: 1/1 correct, 0 independent\n  vegetables: 1/3 correct, 0 independent\n  clothing: 1/2 correct, 0 independent\n  vehicles: 1/1 correct, 0 independent\nRewinds (scores taken back by the BT): 2\n\n1. Category: \"Tell me a vehicle\" | correct | grid showing at 100% | scored 0.7 s after the trial began\n2. Category: \"Tell me a vegetable\" | incorrect | grid showing at 100% | correct on try 2 with the grid at 100% | scored 2.8 s after the trial began\n3. Category: \"Tell me a vegetable\" | correct | grid showing at 100% | scored 6.1 s after the trial began\n4. Category: \"Tell me something you wear\" | incorrect | grid showing at 100% | correct on try 2 with the grid at 100% | scored 1.5 s after the trial began\n5. Category: \"Tell me something you wear\" | correct | grid showing at 100% | scored 4.8 s after the trial began\n6. Category: \"Tell me a vegetable\" | incorrect | grid showing at 100% | correct on try 2 with the grid at 100% | scored 2.8 s after the trial began\n7. Category: \"Tell me an animal\" | correct | grid showing at 100% | scored 4.8 s after the trial began\n\nChannels: started on Ocean; no switches\n\nScene taps: none"
+   }
+  ],
+  "words": null
+ }
+]

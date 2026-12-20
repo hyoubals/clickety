@@ -237,3 +237,9 @@ details.exp summary{font-weight:700;cursor:pointer}
 #app.catOn .scene{pointer-events:none}
 @media (max-width:600px){#catBar{top:calc(env(safe-area-inset-top,0px) + 64px);padding:8px}.catRow button{padding:9px 10px;font-size:14px}.catHold.yes{padding:9px 14px}}
 .qCopy{margin:10px 0 0;text-align:center;font-size:11px;color:#8a94a8}
+/* QR code export on the Session data screen */
+#rvQrBox{margin:0 0 10px;text-align:center}
+#rvQrImg svg{display:block;width:min(100%,58vh,440px);height:auto;margin:0 auto;border-radius:10px;box-shadow:0 0 0 2px #dfe5ee}
+#rvQrCap{font-weight:700;font-size:18px;margin:10px 0 2px}
+#rvQrBox .qHint{margin:0 0 8px}
+#rvQrBox .row{margin-top:8px}
