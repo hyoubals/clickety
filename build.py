@@ -57,11 +57,28 @@ def photo_pack(split=None):
                     'src': src})
     return 'const PHOTO_PACK=' + json.dumps(out) + ';\n'
 
+# Scripts the page loads by name. The single-file build puts each one inline in place of its
+# <script src> tag; the split build writes it beside index.html and keeps the tag.
+LOCAL_SCRIPTS = {'scoring.js': ('core', 'scoring.js'),   # what a response counts as (see tests/scoring.test.js)
+                 'qrcode.js': ('vendor', 'qrcode.js')}   # QR code maker for the Session data screen (MIT)
+
+def local_scripts(out, split=None):
+    for name, path in LOCAL_SCRIPTS.items():
+        tag = f'<script src="{name}"></script>'
+        assert out.count(tag) == 1, f'build: expected one {tag}'
+        if split:
+            open(os.path.join(split, name), 'w').write(read(*path))
+        else:
+            js = read(*path)
+            assert '</script' not in js.lower(), f'build: {name} contains </script'
+            out = out.replace(tag, '<script>\n' + js.rstrip('\n') + '\n</script>')
+    return out
+
 WEB_FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com">\n'
              '<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Fredoka:wght@500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">\n')
 
 def build(split=None, web=False):
-    """split: a folder to write a multi-file version to (index.html + photos/*.jpg + silent.wav).
+    """split: a folder to write a multi-file version to (index.html + photos/*.jpg + silent.wav + local scripts).
     web: also load the web fonts (for our own web host; Claude artifacts block outside requests)."""
     ids = channel_ids()
     out = (read('core', 'head.html') + read('core', 'style.css')
@@ -77,6 +94,7 @@ def build(split=None, web=False):
            + read('core', 'game-b.js')
            + read('core', 'close.html'))
     out = out.rstrip('\n') + '\n'
+    out = local_scripts(out, split)
     if web:
         i = out.index('</title>') + len('</title>'); out = out[:i] + '\n' + WEB_FONTS + out[i:]
     if split:
@@ -85,7 +103,7 @@ def build(split=None, web=False):
         open(os.path.join(split, 'silent.wav'), 'wb').write(base64.b64decode(m.group(1)))
         out = out[:m.start()] + "const SILENT='silent.wav'" + out[m.end():]
         open(os.path.join(split, 'index.html'), 'w').write(out)
-        print(f'built {split}/index.html + {len(os.listdir(os.path.join(split, "photos")))} photos + silent.wav, {len(out)//1024} KB page')
+        print(f'built {split}/index.html + {len(os.listdir(os.path.join(split, "photos")))} photos + silent.wav + {", ".join(LOCAL_SCRIPTS)}, {len(out)//1024} KB page')
         return
     open(os.path.join(ROOT, 'index.html'), 'w').write(out)
     print(f'built index.html: {len(ids)} channels ({", ".join(ids)}), {len(out)//1024} KB')

@@ -1,4 +1,6 @@
 const $=s=>document.querySelector(s);
+// What a response counts as is decided in scoring.js; this file shows the outcome.
+const SC=window.ClicketyScoring;
 const $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DEF={afterErr:'small',freePlay:10,picMode:false,picRatio:3,picPass:2,picSessions:2,picReinf:"mix",music:true,words:["cat","dog","ball","fish","cup","sun","book","car","shoe","apple","cookie","bed"],perGame:8,maxTrials:20,choices:3,onWrong:"retry",prefix:"",textCase:"lower",rate:0.85,voice:"",sfx:true,flip:true};
@@ -52,14 +54,14 @@ function presentSD(c,visibleMs){
   const open=()=>{
     if(!started||!visible||!G||G.cur!==c||c.done||!c.sdPending)return;
     c.sdPending=false;c.t0=Date.now();G.lock=false;app.classList.add('trialOn','inert');
-    const h=c.held;c.held=null;
-    if(h&&Date.now()-h.t<=150&&h.b.isConnected){c.early=Math.max(0,(c.early||0)-1);G.early=Math.max(0,(G.early||0)-1);tap(h.b)}
+    const held=SC.takeHeld(c,G,Date.now(),b=>b.isConnected);
+    if(held)tap(held);
   };
   if(visibleMs)setTimeout(()=>{visible=true;open()},visibleMs);
   if(G&&G.cur&&!G.cur.done)speak(c.text,0,null,()=>{started=true;open()});else{started=true;open()}
 }
 function earlyTap(b){
-  const c=G.cur;c.early=(c.early||0)+1;G.early=(G.early||0)+1;c.held={b,t:Date.now()};
+  SC.earlyTap(G.cur,G,b,Date.now());
   b.classList.remove('wait');void b.offsetWidth;b.classList.add('wait');setTimeout(()=>b.classList.remove('wait'),400);
 }
 
@@ -300,10 +302,6 @@ function reveal(){
 }
 
 // ---------- responses ----------
-function record(c,ok,desc,err){
-  c.attempts++;
-  if(c.first===null){c.first=desc;c.firstDesc=desc;c.ok=ok;c.err=ok?null:err;c.latency=(Date.now()-c.t0)/1000}
-}
 function endResponse(){
   if(G&&G.cur)G.cur.done=true;
   try{if(synth&&(synth.speaking||synth.pending)){synth.cancel();endResponse.cut=Date.now()}}catch(e){}
@@ -312,8 +310,9 @@ function wrong(el,hint){
   const c=G.cur;
   if(el){el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');setTimeout(()=>el.classList.remove('shake'),500)}
   sfxBloop();
-  if(S.onWrong==='next'){endResponse();G.lock=true;G.trials.push(c);clearTrial();setMouth(false);setTimeout(()=>{G.i++;nextTrial()},900);return}
-  if(S.onWrong==='show'&&!c.prompted){c.prompted=true;hint()}
+  const next=SC.afterError(c,S.onWrong);
+  if(next==='next'){endResponse();G.lock=true;G.trials.push(c);clearTrial();setMouth(false);setTimeout(()=>{G.i++;nextTrial()},900);return}
+  if(next==='show')hint();
   setTimeout(say,700);
 }
 function tap(b){
@@ -321,18 +320,17 @@ function tap(b){
   if(G.lock){if(G.cur.sdPending&&!G.cur.down&&!G.cur.done){ac();earlyTap(b)}return}
   ac();
   if(G.cur.down){reveal();return}
-  const c=G.cur,w=b.dataset.w,ok=w===c.word;
-  record(c,ok,w,`chose "${w}"`);
+  const c=G.cur,r=SC.respond(c,b.dataset.w,S.afterErr,Date.now());
   // Probe: no feedback either way. Every card clears the same way, then the next trial.
-  if(c.probe){endResponse();G.lock=true;G.trials.push(c);picProbeResult(c);tiles.classList.add('probeOut');cardsDown(150);tone(520,0,.07,'sine',.05);
+  if(r.outcome==='probe'){endResponse();G.lock=true;G.trials.push(c);picProbeResult(c);tiles.classList.add('probeOut');cardsDown(150);tone(520,0,.07,'sine',.05);
     setTimeout(()=>{tiles.classList.remove('probeOut');G.i++;nextTrial()},900);return}
-  if(ok&&!c.ok&&S.afterErr!=='full'){
+  if(r.outcome==='corrected'){
     // Corrected after an error: no food, no progress, no play time. "small" gives a brief
     // acknowledgment; "none" just moves on.
-    endResponse();c.corrected=c.attempts;G.trials.push(c);G.lock=true;app.classList.remove('trialOn','inert');
+    endResponse();G.trials.push(c);G.lock=true;app.classList.remove('trialOn','inert');
     b.classList.add('ack');if(S.afterErr==='small')tone(660,0,.12,'sine',.07);
     setTimeout(()=>{cardsDown(0);b.classList.remove('ack')},500);const g0=G;setTimeout(()=>{if(G===g0&&G.cur===c){G.i++;nextTrial()}},950);return}
-  if(ok){endResponse();ding();c.fed=true;if(c.ok)G.good++;else c.corrected=c.attempts;G.trials.push(c);app.classList.remove('trialOn','inert');feed(b);return}
+  if(r.outcome==='correct'){endResponse();ding();c.fed=true;if(r.goal)G.good++;G.trials.push(c);app.classList.remove('trialOn','inert');feed(b);return}
   wrong(b,()=>{const t=[...tiles.children].find(x=>x.dataset.w===c.word);if(t)t.classList.add('hint')});
 }
 function feed(b){
@@ -362,7 +360,7 @@ function stopFreePlay(){if(G){clearTimeout(G.goTimer);G.free=false}$('#goNext').
 $('#goNext').addEventListener('click',()=>{ac();tone(880,0,.1,'triangle',.12);tone(1320,.08,.14,'triangle',.1);endFreePlay()});
 
 function resultsText(g){
-  const all=g.trials,rt=all.filter(t=>!t.probe),n=rt.length,ok=rt.filter(t=>t.ok).length;
+  const all=g.trials,{n,ok}=SC.firstTry(all);
   const used=[...new Set(all.map(q=>q.type))];
   const lines=[`Clickety: ${g.started.toLocaleString()}`,`Mode: ${modeName()}`,g.cat?`Trial type: Categories, scored by the BT; example-picture grid ${S.catGrid===false?'off':'on'}, at ${S.catFade==null?100:S.catFade}% at the end of the session; after an incorrect: grid at full strength, then a second try`:`Trial types: ${used.map(t=>TYPES[t]).join(', ')}; ${S.choices} choices; after error: ${WRONG[S.onWrong]}`,`Goal: ${g.n} first-try correct, ${g.good>=g.n?'reached in '+all.length+' trials':'not reached ('+g.good+' of '+g.n+' in '+all.length+' trials)'}`,`First-try correct (reinforced trials): ${ok}/${n} (${n?Math.round(ok/n*100):0}%)`];
   used.forEach(t=>{const tt=all.filter(x=>x.type===t);if(tt.length)lines.push(`  ${TYPES[t]}: ${tt.filter(x=>x.ok).length}/${tt.length}`)});
@@ -386,9 +384,9 @@ function resultsText(g){
 function saveSession(final){
   if(!G||!G.trials.length)return;
   if(!G.id)G.id=Date.now()+'-'+Math.random().toString(36).slice(2,6);
-  const rt=G.trials.filter(t=>!t.probe),text=final?G.text:resultsText(G)+'\n(stopped early)';
+  const sc=SC.firstTry(G.trials),text=final?G.text:resultsText(G)+'\n(stopped early)';
   const hist=store.get('sharkSnackSessions',[]).filter(h=>h.id!==G.id);
-  hist.unshift({id:G.id,when:G.started.toLocaleString(),mode:modeName(),chan:(CHANNELS[G.startTheme]||{}).name||'',ok:rt.filter(t=>t.ok).length,n:rt.length,done:!!final,text});
+  hist.unshift({id:G.id,when:G.started.toLocaleString(),mode:modeName(),chan:(CHANNELS[G.startTheme]||{}).name||'',ok:sc.ok,n:sc.n,done:!!final,text});
   store.set('sharkSnackSessions',hist.slice(0,60));
 }
 addEventListener('pagehide',()=>{if(G&&!G.text)saveSession(false)});
@@ -398,7 +396,7 @@ function finish(){
   stopFreePlay();G.lock=true;G.cur=null;clearTrial();$('#catBar').hidden=true;
   tiles.innerHTML='';renderPips();
   if(G.pic)picSessionEnd();
-  const rt=G.trials.filter(t=>!t.probe),n=rt.length,ok=rt.filter(t=>t.ok).length;
+  const {n,ok}=SC.firstTry(G.trials),rt=G.trials.filter(t=>!t.probe);
   const perfect=G.good>=G.n;
   updateChan();
   stopMusic();

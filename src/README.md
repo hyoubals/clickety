@@ -6,6 +6,10 @@
     python3 tests/smoke.py --quick   # endings, settings, channel button, guide, music (~1 min)
     python3 tests/smoke.py --channel dino   # also play full games starting on one channel
     python3 tests/smoke.py           # everything, including full games on every channel
+    node --test tests/scoring.test.js        # scoring rules (instant)
+    python3 tests/characterize.py            # session data unchanged? (~5 min)
+
+Run the last two before any change that could touch how sessions are scored or recorded.
 
 ## Layout
 
@@ -15,6 +19,10 @@
       game-a.js       engine + shared helpers + channel registry (runs before channels)
       pictures.js     experimental picture trials: drawings, probe scheduler, word status
       game-b.js       settings + boot (runs after channels)
+      scoring.js      what a response counts as: correct, error, corrected, probes, early taps,
+                      categories, probe passes and Known. No screen, sound or timers: the game
+                      reports what happened and when, and shows the outcome scoring.js returns.
+    src/vendor/qrcode.js   QR code maker for the Session data screen (Kazuhiko Arase, MIT)
     src/channels.txt  channel order; the channel number is its position here
     src/channels/<id>/
       style.css       scoped to #app.theme-<id> and the scene container
@@ -41,3 +49,19 @@ Conventions that keep channels independent:
 - Endings are the channel's own. During one, add `biting` to `#app` (hides the cards).
 - Count scene taps with `logTap('thing')`; they appear in session data.
 - Music: `music(){return playSong(MY_SONG)}`; speech ducks it automatically.
+
+## Scripts loaded by name
+
+`scoring.js` and `qrcode.js` are loaded with `<script src>` tags (in overlays.html and close.html).
+`build.py` puts them inline in the single-file build and writes them beside index.html in the
+split build (`--split`), which is what the Claude artifact and the website use. A new one goes
+in `LOCAL_SCRIPTS` in build.py.
+
+## Tests of session data
+
+- `tests/scoring.test.js`: unit tests for every rule in scoring.js, response times to the millisecond.
+- `tests/characterize.py`: plays seven scripted sessions in the real page (fake clock, fake speech,
+  seeded random order) and checks the saved session text and word statuses against
+  `tests/reference.json`, recorded from the app before scoring.js was split out. Response times may
+  differ by 0.1 s (rounding plus browser timing jitter); everything else must match exactly. Use
+  `--record` only when a change is meant to alter session data, and say so in the commit.

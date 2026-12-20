@@ -115,7 +115,7 @@ function updateModeNote(){$('#modeNote').textContent=S.mode?'Mode: '+modeName():
 function openReview(){
   const h=store.get('sharkSnackSessions',[]);
   $('#rvList').innerHTML=h.length?h.map((x,i)=>`<li><button type="button" data-i="${i}"><b>${esc(x.when)}</b> · ${esc(x.mode||'')}${x.chan?' · '+esc(x.chan):''}<br><small>${x.ok} of ${x.n} correct on the first try${x.done===false?' · stopped early':''}</small></button></li>`).join(''):'<li>No sessions yet.</li>';
-  $('#rvText').hidden=true;$('#review').hidden=false;
+  $('#rvText').hidden=true;qrHide();$('#review').hidden=false;
 }
 $('#rvList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const h=store.get('sharkSnackSessions',[])[+b.dataset.i];if(!h)return;
   $$('#rvList button').forEach(x=>x.classList.toggle('on',x===b));$('#rvText').value=h.text;$('#rvText').hidden=false});
@@ -131,6 +131,66 @@ if(window.claude&&window.claude.use){$('#rvDown').hidden=true;window.claude.use(
 $('#rvDown').addEventListener('click',async e=>{const t=allSessions();if(!t)return;const b=e.currentTarget,name='shark-snack-sessions-'+new Date().toISOString().slice(0,10)+'.txt';
   if(DL){try{await DL.save({filename:name,data:t});b.textContent='Saved';setTimeout(()=>b.textContent='Download all',1500)}catch(err){}return}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/plain'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)});
+// ---------- QR code export ----------
+// Session data leaves the tablet as QR codes that a work phone or laptop camera scans.
+// Nothing goes over the network. Long data is split into numbered codes of about 500 bytes,
+// small enough to scan easily off a budget tablet screen.
+const QR_BYTES=500;
+const utf8Len=s=>new TextEncoder().encode(s).length;
+function qrParts(txt){
+  const lines=String(txt).replace(/\r/g,'').split('\n'),chunks=[];let cur='';
+  const push=()=>{chunks.push(cur);cur=''};
+  for(let ln of lines){
+    while(utf8Len(ln)>QR_BYTES){   // a very long line is cut at a space where possible
+      let k=ln.length;while(utf8Len(ln.slice(0,k))>QR_BYTES)k=Math.floor(k*.9);
+      const sp=ln.lastIndexOf(' ',k);if(sp>k*.5)k=sp;
+      if(cur)push();cur=ln.slice(0,k);push();ln=ln.slice(k).replace(/^ /,'');
+    }
+    const next=cur?cur+'\n'+ln:ln;
+    if(cur&&utf8Len(next)>QR_BYTES){push();cur=ln}else cur=next;
+  }
+  if(cur||!chunks.length)push();
+  const n=chunks.length;
+  return chunks.map((c,i)=>n>1?`Clickety part ${i+1} of ${n}\n${c}`:c);
+}
+function qrSvg(str){
+  qrcode.stringToBytes=qrcode.stringToBytesFuncs['UTF-8'];
+  const q=qrcode(0,'M');q.addData(str,'Byte');q.make();
+  const n=q.getModuleCount(),m=4,s=n+m*2;let d='';
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))d+=`M${c+m} ${r+m}h1v1h-1z`;
+  return `<svg viewBox="0 0 ${s} ${s}" shape-rendering="crispEdges" role="img" aria-label="QR code"><rect width="${s}" height="${s}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+}
+
+// Which sessions: the one tapped in the list, or all of them. "Summary only" drops the
+// numbered trial-by-trial lines so a session usually fits in one code.
+const QRV={parts:[],i:0,kind:'full',pick:null,label:''};
+function qrHide(){$('#rvQrBox').hidden=true;$('#rvList').hidden=false;$('#rvQR').textContent='Show QR code'}
+function qrBuild(){
+  const h=store.get('sharkSnackSessions',[]),pick=QRV.pick==null?h:[h[QRV.pick]].filter(Boolean);
+  let txt=pick.map(x=>x.text).join('\n\n----------\n\n');
+  if(QRV.kind==='sum')txt=txt.split('\n').filter(l=>!/^\d+\. /.test(l)).join('\n').replace(/\n{3,}/g,'\n\n');
+  QRV.parts=qrParts(txt);QRV.i=0;
+  QRV.label=QRV.pick!=null&&pick[0]?pick[0].when:(pick.length===1?'1 session':pick.length+' sessions');
+  qrDraw();
+}
+function qrDraw(){
+  const n=QRV.parts.length,i=QRV.i;
+  try{$('#rvQrImg').innerHTML=qrSvg(QRV.parts[i])}catch(e){$('#rvQrImg').textContent='This code could not be made. Use Copy all instead.'}
+  $('#rvQrCap').textContent=(n>1?`Code ${i+1} of ${n}: `:'')+QRV.label;
+  $('#rvQrPrev').hidden=$('#rvQrNext').hidden=n<2;$('#rvQrPrev').disabled=i===0;$('#rvQrNext').disabled=i>=n-1;
+}
+$('#rvQR').addEventListener('click',()=>{
+  if(!$('#rvQrBox').hidden){qrHide();return}
+  const h=store.get('sharkSnackSessions',[]);if(!h.length)return;
+  if(typeof qrcode!=='function'){$('#rvText').value='The QR code maker did not load. Use Copy all instead.';$('#rvText').hidden=false;return}
+  const on=$('#rvList button.on');QRV.pick=on?+on.dataset.i:null;
+  $('#rvText').hidden=true;$('#rvList').hidden=true;$('#rvQrBox').hidden=false;$('#rvQR').textContent='Hide QR code';qrBuild();
+});
+$('#rvQrKind').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;QRV.kind=b.dataset.v;
+  $$('#rvQrKind button').forEach(x=>x.classList.toggle('on',x===b));qrBuild()});
+$('#rvQrPrev').addEventListener('click',()=>{if(QRV.i>0){QRV.i--;qrDraw()}});
+$('#rvQrNext').addEventListener('click',()=>{if(QRV.i<QRV.parts.length-1){QRV.i++;qrDraw()}});
+$('#review').addEventListener('keydown',e=>{if($('#rvQrBox').hidden)return;if(e.key==='ArrowRight')$('#rvQrNext').click();if(e.key==='ArrowLeft')$('#rvQrPrev').click()});
 $('#rvClose').addEventListener('click',()=>{$('#review').hidden=true});
 $('#qData').addEventListener('click',openReview);
 $('#endData').addEventListener('click',openReview);

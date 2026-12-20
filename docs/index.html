@@ -6,6 +6,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Fredoka:wght@500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
 
+<meta name="claude:search" content="A colorful tablet teaching game for young learners: a spoken word plays and the child taps the matching photo or printed word, then a friendly scene reacts as a reward. Channels include an ocean, a race track, dinosaurs, robots, space, a puzzle cube, a train, a kitchen and a garden. Adults pick the practice mode and review trial-by-trial session data, which can be copied or shown as QR codes to scan.">
 <style>
 /* VOICE occasion: a bright, calm children's game with a therapy tool underneath
    IDEA a picture-book sea page where word tiles get fed to a friendly shark
@@ -246,6 +247,12 @@ details.exp summary{font-weight:700;cursor:pointer}
 #app.catOn .scene{pointer-events:none}
 @media (max-width:600px){#catBar{top:calc(env(safe-area-inset-top,0px) + 64px);padding:8px}.catRow button{padding:9px 10px;font-size:14px}.catHold.yes{padding:9px 14px}}
 .qCopy{margin:10px 0 0;text-align:center;font-size:11px;color:#8a94a8}
+/* QR code export on the Session data screen */
+#rvQrBox{margin:0 0 10px;text-align:center}
+#rvQrImg svg{display:block;width:min(100%,58vh,440px);height:auto;margin:0 auto;border-radius:10px;box-shadow:0 0 0 2px #dfe5ee}
+#rvQrCap{font-weight:700;font-size:18px;margin:10px 0 2px}
+#rvQrBox .qHint{margin:0 0 8px}
+#rvQrBox .row{margin-top:8px}
 /* ---------- ocean channel (Shark cam) ---------- */
 .rays{position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 18%,rgba(255,255,255,.13) 21%,transparent 27%,transparent 44%,rgba(255,255,255,.09) 48%,transparent 55%,transparent 70%,rgba(255,255,255,.11) 73%,transparent 79%)}
 .bubbles{position:absolute;inset:0;pointer-events:none;overflow:hidden}
@@ -1308,10 +1315,17 @@ details.exp summary{font-weight:700;cursor:pointer}
   <div class="overlay" id="review" hidden>
     <div class="card qCard" role="dialog" aria-label="Session data">
       <h2>Session data on this tablet</h2>
-      <p class="qHint">Saved automatically after every session, and when the app is closed mid-session. Nothing leaves this tablet unless you copy or download it.</p>
+      <p class="qHint">Saved automatically after every session, and when the app is closed mid-session. Nothing leaves this tablet unless you copy, download or scan it. To scan: tap a session (or none for all), then Show QR code.</p>
       <ul class="rvList" id="rvList"></ul>
+      <div id="rvQrBox" hidden>
+        <div class="seg" id="rvQrKind" role="group" aria-label="What the QR codes hold"><button type="button" data-v="full" class="on">Full detail</button><button type="button" data-v="sum">Summary only</button></div>
+        <p id="rvQrCap" aria-live="polite"></p>
+        <p class="qHint">Scan with a work phone or laptop camera. Turn the tablet's brightness up.</p>
+        <div id="rvQrImg"></div>
+        <div class="row"><button type="button" class="btn" id="rvQrPrev">Previous code</button><button type="button" class="btn" id="rvQrNext">Next code</button></div>
+      </div>
       <textarea id="rvText" readonly hidden></textarea>
-      <div class="row"><button type="button" class="btn" id="rvCopy">Copy all</button><button type="button" class="btn" id="rvDown">Download all</button><button type="button" class="big" id="rvClose">Done</button></div>
+      <div class="row"><button type="button" class="btn" id="rvCopy">Copy all</button><button type="button" class="btn" id="rvQR">Show QR code</button><button type="button" class="btn" id="rvDown">Download all</button><button type="button" class="big" id="rvClose">Done</button></div>
     </div>
   </div>
 
@@ -1372,9 +1386,12 @@ details.exp summary{font-weight:700;cursor:pointer}
     </form>
   </div>
 </div>
+<script src="scoring.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
+// What a response counts as is decided in scoring.js; this file shows the outcome.
+const SC=window.ClicketyScoring;
 const $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DEF={afterErr:'small',freePlay:10,picMode:false,picRatio:3,picPass:2,picSessions:2,picReinf:"mix",music:true,words:["cat","dog","ball","fish","cup","sun","book","car","shoe","apple","cookie","bed"],perGame:8,maxTrials:20,choices:3,onWrong:"retry",prefix:"",textCase:"lower",rate:0.85,voice:"",sfx:true,flip:true};
@@ -1428,14 +1445,14 @@ function presentSD(c,visibleMs){
   const open=()=>{
     if(!started||!visible||!G||G.cur!==c||c.done||!c.sdPending)return;
     c.sdPending=false;c.t0=Date.now();G.lock=false;app.classList.add('trialOn','inert');
-    const h=c.held;c.held=null;
-    if(h&&Date.now()-h.t<=150&&h.b.isConnected){c.early=Math.max(0,(c.early||0)-1);G.early=Math.max(0,(G.early||0)-1);tap(h.b)}
+    const held=SC.takeHeld(c,G,Date.now(),b=>b.isConnected);
+    if(held)tap(held);
   };
   if(visibleMs)setTimeout(()=>{visible=true;open()},visibleMs);
   if(G&&G.cur&&!G.cur.done)speak(c.text,0,null,()=>{started=true;open()});else{started=true;open()}
 }
 function earlyTap(b){
-  const c=G.cur;c.early=(c.early||0)+1;G.early=(G.early||0)+1;c.held={b,t:Date.now()};
+  SC.earlyTap(G.cur,G,b,Date.now());
   b.classList.remove('wait');void b.offsetWidth;b.classList.add('wait');setTimeout(()=>b.classList.remove('wait'),400);
 }
 
@@ -1676,10 +1693,6 @@ function reveal(){
 }
 
 // ---------- responses ----------
-function record(c,ok,desc,err){
-  c.attempts++;
-  if(c.first===null){c.first=desc;c.firstDesc=desc;c.ok=ok;c.err=ok?null:err;c.latency=(Date.now()-c.t0)/1000}
-}
 function endResponse(){
   if(G&&G.cur)G.cur.done=true;
   try{if(synth&&(synth.speaking||synth.pending)){synth.cancel();endResponse.cut=Date.now()}}catch(e){}
@@ -1688,8 +1701,9 @@ function wrong(el,hint){
   const c=G.cur;
   if(el){el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');setTimeout(()=>el.classList.remove('shake'),500)}
   sfxBloop();
-  if(S.onWrong==='next'){endResponse();G.lock=true;G.trials.push(c);clearTrial();setMouth(false);setTimeout(()=>{G.i++;nextTrial()},900);return}
-  if(S.onWrong==='show'&&!c.prompted){c.prompted=true;hint()}
+  const next=SC.afterError(c,S.onWrong);
+  if(next==='next'){endResponse();G.lock=true;G.trials.push(c);clearTrial();setMouth(false);setTimeout(()=>{G.i++;nextTrial()},900);return}
+  if(next==='show')hint();
   setTimeout(say,700);
 }
 function tap(b){
@@ -1697,18 +1711,17 @@ function tap(b){
   if(G.lock){if(G.cur.sdPending&&!G.cur.down&&!G.cur.done){ac();earlyTap(b)}return}
   ac();
   if(G.cur.down){reveal();return}
-  const c=G.cur,w=b.dataset.w,ok=w===c.word;
-  record(c,ok,w,`chose "${w}"`);
+  const c=G.cur,r=SC.respond(c,b.dataset.w,S.afterErr,Date.now());
   // Probe: no feedback either way. Every card clears the same way, then the next trial.
-  if(c.probe){endResponse();G.lock=true;G.trials.push(c);picProbeResult(c);tiles.classList.add('probeOut');cardsDown(150);tone(520,0,.07,'sine',.05);
+  if(r.outcome==='probe'){endResponse();G.lock=true;G.trials.push(c);picProbeResult(c);tiles.classList.add('probeOut');cardsDown(150);tone(520,0,.07,'sine',.05);
     setTimeout(()=>{tiles.classList.remove('probeOut');G.i++;nextTrial()},900);return}
-  if(ok&&!c.ok&&S.afterErr!=='full'){
+  if(r.outcome==='corrected'){
     // Corrected after an error: no food, no progress, no play time. "small" gives a brief
     // acknowledgment; "none" just moves on.
-    endResponse();c.corrected=c.attempts;G.trials.push(c);G.lock=true;app.classList.remove('trialOn','inert');
+    endResponse();G.trials.push(c);G.lock=true;app.classList.remove('trialOn','inert');
     b.classList.add('ack');if(S.afterErr==='small')tone(660,0,.12,'sine',.07);
     setTimeout(()=>{cardsDown(0);b.classList.remove('ack')},500);const g0=G;setTimeout(()=>{if(G===g0&&G.cur===c){G.i++;nextTrial()}},950);return}
-  if(ok){endResponse();ding();c.fed=true;if(c.ok)G.good++;else c.corrected=c.attempts;G.trials.push(c);app.classList.remove('trialOn','inert');feed(b);return}
+  if(r.outcome==='correct'){endResponse();ding();c.fed=true;if(r.goal)G.good++;G.trials.push(c);app.classList.remove('trialOn','inert');feed(b);return}
   wrong(b,()=>{const t=[...tiles.children].find(x=>x.dataset.w===c.word);if(t)t.classList.add('hint')});
 }
 function feed(b){
@@ -1738,7 +1751,7 @@ function stopFreePlay(){if(G){clearTimeout(G.goTimer);G.free=false}$('#goNext').
 $('#goNext').addEventListener('click',()=>{ac();tone(880,0,.1,'triangle',.12);tone(1320,.08,.14,'triangle',.1);endFreePlay()});
 
 function resultsText(g){
-  const all=g.trials,rt=all.filter(t=>!t.probe),n=rt.length,ok=rt.filter(t=>t.ok).length;
+  const all=g.trials,{n,ok}=SC.firstTry(all);
   const used=[...new Set(all.map(q=>q.type))];
   const lines=[`Clickety: ${g.started.toLocaleString()}`,`Mode: ${modeName()}`,g.cat?`Trial type: Categories, scored by the BT; example-picture grid ${S.catGrid===false?'off':'on'}, at ${S.catFade==null?100:S.catFade}% at the end of the session; after an incorrect: grid at full strength, then a second try`:`Trial types: ${used.map(t=>TYPES[t]).join(', ')}; ${S.choices} choices; after error: ${WRONG[S.onWrong]}`,`Goal: ${g.n} first-try correct, ${g.good>=g.n?'reached in '+all.length+' trials':'not reached ('+g.good+' of '+g.n+' in '+all.length+' trials)'}`,`First-try correct (reinforced trials): ${ok}/${n} (${n?Math.round(ok/n*100):0}%)`];
   used.forEach(t=>{const tt=all.filter(x=>x.type===t);if(tt.length)lines.push(`  ${TYPES[t]}: ${tt.filter(x=>x.ok).length}/${tt.length}`)});
@@ -1762,9 +1775,9 @@ function resultsText(g){
 function saveSession(final){
   if(!G||!G.trials.length)return;
   if(!G.id)G.id=Date.now()+'-'+Math.random().toString(36).slice(2,6);
-  const rt=G.trials.filter(t=>!t.probe),text=final?G.text:resultsText(G)+'\n(stopped early)';
+  const sc=SC.firstTry(G.trials),text=final?G.text:resultsText(G)+'\n(stopped early)';
   const hist=store.get('sharkSnackSessions',[]).filter(h=>h.id!==G.id);
-  hist.unshift({id:G.id,when:G.started.toLocaleString(),mode:modeName(),chan:(CHANNELS[G.startTheme]||{}).name||'',ok:rt.filter(t=>t.ok).length,n:rt.length,done:!!final,text});
+  hist.unshift({id:G.id,when:G.started.toLocaleString(),mode:modeName(),chan:(CHANNELS[G.startTheme]||{}).name||'',ok:sc.ok,n:sc.n,done:!!final,text});
   store.set('sharkSnackSessions',hist.slice(0,60));
 }
 addEventListener('pagehide',()=>{if(G&&!G.text)saveSession(false)});
@@ -1774,7 +1787,7 @@ function finish(){
   stopFreePlay();G.lock=true;G.cur=null;clearTrial();$('#catBar').hidden=true;
   tiles.innerHTML='';renderPips();
   if(G.pic)picSessionEnd();
-  const rt=G.trials.filter(t=>!t.probe),n=rt.length,ok=rt.filter(t=>t.ok).length;
+  const {n,ok}=SC.firstTry(G.trials),rt=G.trials.filter(t=>!t.probe);
   const perfect=G.good>=G.n;
   updateChan();
   stopMusic();
@@ -1981,23 +1994,11 @@ function choosePicTrial(){
   if(kind==='match')return {type:'match',pic:true,word:w,text:'match',pool};
   return {type:'lr',pic:true,word:w,text:(S.prefix.trim()?S.prefix.trim()+' ':'')+w,teach:ws[w].status==='teach',pool};
 }
-function picProbeResult(c){
-  const P=G.pic;
-  if(c.maint){P.maint.push({word:c.word,ok:c.ok});return}
-  const r=P.res[c.word]||(P.res[c.word]={n:0,ok:0});r.n++;if(c.ok)r.ok++;
-}
+function picProbeResult(c){SC.probeResult(G.pic,c)}
 // Apply this session's probes to each word's status and save.
 function picSessionEnd(){
-  const P=G.pic,ws=wordStatus(),today=new Date().toLocaleDateString();P.changes=[];
-  Object.entries(P.res).forEach(([w,r])=>{
-    const s=ws[w];if(s.status!=='probe')return;
-    if(r.n<S.picPass){r.note='not finished';return}
-    if(r.ok===r.n){s.passes=(s.passes||0)+1;r.note=`pass (${s.passes} of ${S.picSessions} sessions)`;
-      if(s.passes>=S.picSessions){s.status='known';P.changes.push(`${w}: now Known`)}}
-    else{s.passes=0;r.note='not passed'}
-    s.last=today;
-  });
-  P.maint.forEach(m=>{const s=ws[m.word];s.missed=m.ok?0:(s.missed||0)+1;if(!m.ok)P.changes.push(`${m.word}: missed a maintenance probe (${s.missed} in a row)`)});
+  const P=G.pic,ws=wordStatus(),today=new Date().toLocaleDateString();
+  P.changes=SC.applyProbes(P,ws,S.picPass,S.picSessions,today);
   store.set(WS_KEY,ws);P.ws=ws;
 }
 function picSummary(g){
@@ -2101,19 +2102,15 @@ function catEnd(){app.classList.remove('catOn');catApply()}
 function catScore(ok){
   const c=G&&G.cur;if(!c||c.type!=='cat'||c.done||G.lock)return;
   const p=catPromptNow(c);
-  if(!ok){
-    record(c,false,'incorrect',p?'incorrect, grid at '+p+'%':'incorrect, no grid');
-    if(c.attempts===1)c.promptOp=p;
+  const r=SC.catRespond(c,ok,p,S.afterErr,Date.now());
+  if(r.outcome==='error'){
     sfxBloop();c.boost=true;catApply();
     $('#catMsg').textContent='Grid is back at full strength. Give the instruction again.';return;
   }
-  record(c,true,p?'correct with grid at '+p+'%':'correct, no prompt');
-  if(c.attempts===1)c.promptOp=p;else c.corrPrompt=p;
   endResponse();catEnd();const anchor=$('#catAnchor');
-  if(c.ok){ding();c.fed=true;G.good++;G.trials.push(c);feed(anchor);return}
-  // correct on a later try
-  c.corrected=c.attempts;G.trials.push(c);
-  if(S.afterErr==='full'){ding();c.fed=true;feed(anchor);return}
+  if(r.outcome==='correct'){ding();c.fed=true;if(r.goal)G.good++;G.trials.push(c);feed(anchor);return}
+  // correct on a later try, without the full reward
+  G.trials.push(c);
   G.lock=true;if(S.afterErr==='small')tone(660,0,.12,'sine',.07);
   const g0=G;setTimeout(()=>{if(G===g0&&G.cur===c){G.i++;nextTrial()}},900);
 }
@@ -2122,13 +2119,11 @@ function catRewind(){
   const c=G.cur;
   // an error on the trial still showing: just take it back
   if(c&&c.type==='cat'&&!c.done&&c.attempts>0){
-    Object.assign(c,{attempts:0,first:null,firstDesc:null,ok:null,err:null,latency:null,boost:false,promptOp:undefined});
-    G.rewinds=(G.rewinds||0)+1;catApply();$('#catMsg').textContent='Rewound: the incorrect on this trial was removed.';tone(520,0,.08,'sine',.06);return;
+    SC.catUndoAttempts(c,G);catApply();$('#catMsg').textContent='Rewound: the incorrect on this trial was removed.';tone(520,0,.08,'sine',.06);return;
   }
   const last=G.trials[G.trials.length-1];
   if(!last||last.type!=='cat'){$('#catMsg').textContent='Nothing to rewind yet.';return}
-  stopFreePlay();G.trials.pop();if(last.ok&&last.fed)G.good=Math.max(0,G.good-1);
-  G.rewinds=(G.rewinds||0)+1;G.i=Math.max(0,G.i-1);G.redo=last.cat;
+  stopFreePlay();SC.catUndoTrial(G);G.redo=last.cat;
   if(G.catHist)G.catHist.pop();
   // re-sync the channel now and once more after any reward still in flight has landed
   const rs=()=>{try{const ch=CH();if(ch.sync)ch.sync()}catch(e){}};rs();const g0=G;setTimeout(()=>{if(G===g0&&!G.text)rs()},1500);
@@ -5329,7 +5324,7 @@ function updateModeNote(){$('#modeNote').textContent=S.mode?'Mode: '+modeName():
 function openReview(){
   const h=store.get('sharkSnackSessions',[]);
   $('#rvList').innerHTML=h.length?h.map((x,i)=>`<li><button type="button" data-i="${i}"><b>${esc(x.when)}</b> · ${esc(x.mode||'')}${x.chan?' · '+esc(x.chan):''}<br><small>${x.ok} of ${x.n} correct on the first try${x.done===false?' · stopped early':''}</small></button></li>`).join(''):'<li>No sessions yet.</li>';
-  $('#rvText').hidden=true;$('#review').hidden=false;
+  $('#rvText').hidden=true;qrHide();$('#review').hidden=false;
 }
 $('#rvList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const h=store.get('sharkSnackSessions',[])[+b.dataset.i];if(!h)return;
   $$('#rvList button').forEach(x=>x.classList.toggle('on',x===b));$('#rvText').value=h.text;$('#rvText').hidden=false});
@@ -5345,6 +5340,66 @@ if(window.claude&&window.claude.use){$('#rvDown').hidden=true;window.claude.use(
 $('#rvDown').addEventListener('click',async e=>{const t=allSessions();if(!t)return;const b=e.currentTarget,name='shark-snack-sessions-'+new Date().toISOString().slice(0,10)+'.txt';
   if(DL){try{await DL.save({filename:name,data:t});b.textContent='Saved';setTimeout(()=>b.textContent='Download all',1500)}catch(err){}return}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/plain'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)});
+// ---------- QR code export ----------
+// Session data leaves the tablet as QR codes that a work phone or laptop camera scans.
+// Nothing goes over the network. Long data is split into numbered codes of about 500 bytes,
+// small enough to scan easily off a budget tablet screen.
+const QR_BYTES=500;
+const utf8Len=s=>new TextEncoder().encode(s).length;
+function qrParts(txt){
+  const lines=String(txt).replace(/\r/g,'').split('\n'),chunks=[];let cur='';
+  const push=()=>{chunks.push(cur);cur=''};
+  for(let ln of lines){
+    while(utf8Len(ln)>QR_BYTES){   // a very long line is cut at a space where possible
+      let k=ln.length;while(utf8Len(ln.slice(0,k))>QR_BYTES)k=Math.floor(k*.9);
+      const sp=ln.lastIndexOf(' ',k);if(sp>k*.5)k=sp;
+      if(cur)push();cur=ln.slice(0,k);push();ln=ln.slice(k).replace(/^ /,'');
+    }
+    const next=cur?cur+'\n'+ln:ln;
+    if(cur&&utf8Len(next)>QR_BYTES){push();cur=ln}else cur=next;
+  }
+  if(cur||!chunks.length)push();
+  const n=chunks.length;
+  return chunks.map((c,i)=>n>1?`Clickety part ${i+1} of ${n}\n${c}`:c);
+}
+function qrSvg(str){
+  qrcode.stringToBytes=qrcode.stringToBytesFuncs['UTF-8'];
+  const q=qrcode(0,'M');q.addData(str,'Byte');q.make();
+  const n=q.getModuleCount(),m=4,s=n+m*2;let d='';
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))d+=`M${c+m} ${r+m}h1v1h-1z`;
+  return `<svg viewBox="0 0 ${s} ${s}" shape-rendering="crispEdges" role="img" aria-label="QR code"><rect width="${s}" height="${s}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+}
+
+// Which sessions: the one tapped in the list, or all of them. "Summary only" drops the
+// numbered trial-by-trial lines so a session usually fits in one code.
+const QRV={parts:[],i:0,kind:'full',pick:null,label:''};
+function qrHide(){$('#rvQrBox').hidden=true;$('#rvList').hidden=false;$('#rvQR').textContent='Show QR code'}
+function qrBuild(){
+  const h=store.get('sharkSnackSessions',[]),pick=QRV.pick==null?h:[h[QRV.pick]].filter(Boolean);
+  let txt=pick.map(x=>x.text).join('\n\n----------\n\n');
+  if(QRV.kind==='sum')txt=txt.split('\n').filter(l=>!/^\d+\. /.test(l)).join('\n').replace(/\n{3,}/g,'\n\n');
+  QRV.parts=qrParts(txt);QRV.i=0;
+  QRV.label=QRV.pick!=null&&pick[0]?pick[0].when:(pick.length===1?'1 session':pick.length+' sessions');
+  qrDraw();
+}
+function qrDraw(){
+  const n=QRV.parts.length,i=QRV.i;
+  try{$('#rvQrImg').innerHTML=qrSvg(QRV.parts[i])}catch(e){$('#rvQrImg').textContent='This code could not be made. Use Copy all instead.'}
+  $('#rvQrCap').textContent=(n>1?`Code ${i+1} of ${n}: `:'')+QRV.label;
+  $('#rvQrPrev').hidden=$('#rvQrNext').hidden=n<2;$('#rvQrPrev').disabled=i===0;$('#rvQrNext').disabled=i>=n-1;
+}
+$('#rvQR').addEventListener('click',()=>{
+  if(!$('#rvQrBox').hidden){qrHide();return}
+  const h=store.get('sharkSnackSessions',[]);if(!h.length)return;
+  if(typeof qrcode!=='function'){$('#rvText').value='The QR code maker did not load. Use Copy all instead.';$('#rvText').hidden=false;return}
+  const on=$('#rvList button.on');QRV.pick=on?+on.dataset.i:null;
+  $('#rvText').hidden=true;$('#rvList').hidden=true;$('#rvQrBox').hidden=false;$('#rvQR').textContent='Hide QR code';qrBuild();
+});
+$('#rvQrKind').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;QRV.kind=b.dataset.v;
+  $$('#rvQrKind button').forEach(x=>x.classList.toggle('on',x===b));qrBuild()});
+$('#rvQrPrev').addEventListener('click',()=>{if(QRV.i>0){QRV.i--;qrDraw()}});
+$('#rvQrNext').addEventListener('click',()=>{if(QRV.i<QRV.parts.length-1){QRV.i++;qrDraw()}});
+$('#review').addEventListener('keydown',e=>{if($('#rvQrBox').hidden)return;if(e.key==='ArrowRight')$('#rvQrNext').click();if(e.key==='ArrowLeft')$('#rvQrPrev').click()});
 $('#rvClose').addEventListener('click',()=>{$('#review').hidden=true});
 $('#qData').addEventListener('click',openReview);
 $('#endData').addEventListener('click',openReview);
@@ -5367,4 +5422,5 @@ if(hot&&hot.snapshot)hot.snapshot(()=>({settings:S}));
 if(hot&&hot.ready)hot.ready(boot);else boot(hot&&hot.data?hot.data:{});
 }
 </script>
+<script src="qrcode.js"></script>
 </body></html>

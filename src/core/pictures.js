@@ -82,23 +82,11 @@ function choosePicTrial(){
   if(kind==='match')return {type:'match',pic:true,word:w,text:'match',pool};
   return {type:'lr',pic:true,word:w,text:(S.prefix.trim()?S.prefix.trim()+' ':'')+w,teach:ws[w].status==='teach',pool};
 }
-function picProbeResult(c){
-  const P=G.pic;
-  if(c.maint){P.maint.push({word:c.word,ok:c.ok});return}
-  const r=P.res[c.word]||(P.res[c.word]={n:0,ok:0});r.n++;if(c.ok)r.ok++;
-}
+function picProbeResult(c){SC.probeResult(G.pic,c)}
 // Apply this session's probes to each word's status and save.
 function picSessionEnd(){
-  const P=G.pic,ws=wordStatus(),today=new Date().toLocaleDateString();P.changes=[];
-  Object.entries(P.res).forEach(([w,r])=>{
-    const s=ws[w];if(s.status!=='probe')return;
-    if(r.n<S.picPass){r.note='not finished';return}
-    if(r.ok===r.n){s.passes=(s.passes||0)+1;r.note=`pass (${s.passes} of ${S.picSessions} sessions)`;
-      if(s.passes>=S.picSessions){s.status='known';P.changes.push(`${w}: now Known`)}}
-    else{s.passes=0;r.note='not passed'}
-    s.last=today;
-  });
-  P.maint.forEach(m=>{const s=ws[m.word];s.missed=m.ok?0:(s.missed||0)+1;if(!m.ok)P.changes.push(`${m.word}: missed a maintenance probe (${s.missed} in a row)`)});
+  const P=G.pic,ws=wordStatus(),today=new Date().toLocaleDateString();
+  P.changes=SC.applyProbes(P,ws,S.picPass,S.picSessions,today);
   store.set(WS_KEY,ws);P.ws=ws;
 }
 function picSummary(g){
