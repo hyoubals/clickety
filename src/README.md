@@ -12,6 +12,14 @@
 
 Run the last two before any change that could touch how sessions are scored or recorded.
 
+## Formatting
+
+The JavaScript in `src/` is formatted with Prettier (settings in `.prettierrc.json`):
+
+    npx prettier@3 --write "src/**/*.js"
+
+Run it before committing. It changes layout only, never what the code does.
+
 ## Layout
 
     src/core/         the game: trials, data, settings, audio, music engine, channel registry

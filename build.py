@@ -99,7 +99,7 @@ def build(split=None, web=False):
         i = out.index('</title>') + len('</title>'); out = out[:i] + '\n' + WEB_FONTS + out[i:]
     if split:
         import re, base64
-        m = re.search(r"const SILENT='data:audio/wav;base64,([A-Za-z0-9+/=]+)'", out)
+        m = re.search(r"const SILENT\s*=\s*'data:audio/wav;base64,([A-Za-z0-9+/=]+)'", out)
         open(os.path.join(split, 'silent.wav'), 'wb').write(base64.b64decode(m.group(1)))
         out = out[:m.start()] + "const SILENT='silent.wav'" + out[m.end():]
         open(os.path.join(split, 'index.html'), 'w').write(out)

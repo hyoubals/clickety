@@ -34,8 +34,10 @@ def test_pack():
 
 def build():
     src = open(os.path.join(ROOT, 'index.html')).read()
-    assert src.count('function boot(data){') == 1
-    src = src.replace('function boot(data){', HOOK + 'function boot(data){')
+    import re
+    BOOT = re.compile(r'function boot\s*\(data\)\s*\{')
+    assert len(BOOT.findall(src)) == 1
+    src = BOOT.sub(lambda m: HOOK + m.group(0), src)
     # tests run on a stand-in photo set so they don't depend on the real one
     i = src.index('const PHOTO_PACK='); j = src.index(';\n', i)
     src = src[:i] + 'const PHOTO_PACK=' + json.dumps(test_pack()) + src[j:]
