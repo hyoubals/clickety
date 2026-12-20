@@ -8,6 +8,7 @@
     python3 tests/smoke.py           # everything, including full games on every channel
     node --test tests/scoring.test.js        # scoring rules (instant)
     python3 tests/characterize.py            # session data unchanged? (~5 min)
+    python3 tests/stale_timers.py            # a new game is safe from the last one's timers (~1 min)
 
 Run the last two before any change that could touch how sessions are scored or recorded.
 
@@ -48,6 +49,8 @@ Conventions that keep channels independent:
   CSS animations pause. Stop any requestAnimationFrame loop when `theme !== '<id>'`.
 - Endings are the channel's own. During one, add `biting` to `#app` (hides the cards).
 - Count scene taps with `logTap('thing')`; they appear in session data.
+- A timer that moves the game on (next trial, end screen) must check it still belongs to the
+  same game and trial: `const g0=G;setTimeout(()=>{if(G===g0&&G.cur===c){...}},ms)`.
 - Music: `music(){return playSong(MY_SONG)}`; speech ducks it automatically.
 
 ## Scripts loaded by name
