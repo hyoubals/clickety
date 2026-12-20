@@ -6,7 +6,7 @@ Core files wrap the channels listed in src/channels.txt. For each channel,
 src/channels/<id>/ may hold style.css, layers.html (inside #app, before the bar),
 scene.html (inside .scene) and channel.js (must call registerChannel); an optional rubik.js is added just before it.
 """
-import os, sys
+import os, re, sys
 ROOT = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(ROOT, 'src')
 read = lambda *p: open(os.path.join(SRC, *p)).read()
@@ -17,6 +17,16 @@ def channel_ids():
         if not os.path.isfile(os.path.join(SRC, 'channels', i, 'channel.js')):
             sys.exit(f'build: channel "{i}" has no src/channels/{i}/channel.js')
     return ids
+
+# Channels learn about the game only through GAME (game-a.js), never through the game's
+# internal state G, so the core can change without breaking a channel. A chord named 'G'
+# or an object key G: is fine; G.good, G ?, G && ... and !G are not.
+USES_G = re.compile(r"""(?<![\w.'"$])G(?=\s*(?:\.|\?|&&|\|\||\)|\[|=(?![=>])))|!G\b""")
+
+def check_channel(ch, code):
+    for n, line in enumerate(code.splitlines(), 1):
+        if USES_G.search(line.split('//')[0]):
+            sys.exit(f'build: src/channels/{ch}/channel.js:{n} uses G; use GAME instead (see game-a.js)\n  {line.strip()}')
 
 def part(ch, name):
     p = os.path.join(SRC, 'channels', ch, name)
@@ -81,6 +91,7 @@ def build(split=None, web=False):
     """split: a folder to write a multi-file version to (index.html + photos/*.jpg + silent.wav + local scripts).
     web: also load the web fonts (for our own web host; Claude artifacts block outside requests)."""
     ids = channel_ids()
+    for i in ids: check_channel(i, part(i, 'channel.js'))
     out = (read('core', 'head.html') + read('core', 'style.css')
            + ''.join(part(i, 'style.css') for i in ids)
            + read('core', 'app-open.html')

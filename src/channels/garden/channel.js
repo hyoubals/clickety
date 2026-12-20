@@ -23,7 +23,7 @@ const GD = {
   veg: ['tomato', 'jalapeno', 'cayenne', 'carrot', 'leek'][Math.floor(Math.random() * 5)],
   builtVeg: '',
 };
-const gdTarget = () => (G ? Math.round(10 * Math.min(1, G.good / (G.n || 8))) : 0);
+const gdTarget = () => Math.round(10 * GAME.progress());
 const gdAt = (ms, fn) => GD.timers.push(setTimeout(fn, ms / (GD.busy ? gdSpd() : 1)));
 const GDP = { x: 500, y: 404 }; // where the seed goes (soil top)
 const GDF = [
@@ -1149,7 +1149,7 @@ const GDSTEPS = [
 
 // ---------- weather taps (once per break between trials; otherwise a small wiggle) ----------
 function gdOnce(kind) {
-  const key = G ? +G.started + ':' + G.trials.length : 'c' + Math.floor(Date.now() / 8000);
+  const key = GAME.trialKey() || 'c' + Math.floor(Date.now() / 8000);
   if (GD.once[kind] === key) return false;
   GD.once[kind] = key;
   return true;

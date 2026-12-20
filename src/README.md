@@ -9,6 +9,7 @@
     node --test tests/scoring.test.js        # scoring rules (instant)
     python3 tests/characterize.py            # session data unchanged? (~5 min)
     python3 tests/stale_timers.py            # a new game is safe from the last one's timers (~1 min)
+    python3 tests/channel_interface.py       # ocean friends, scene taps, dino note, ending previews (~1 min)
 
 Run the last two before any change that could touch how sessions are scored or recorded.
 
@@ -49,8 +50,24 @@ channel automatically and check every ending preview, switching and the guide.
 
 `registerChannel` refuses a channel that is missing a required part, with an error naming it.
 Required: `name, thumb, label, lead, win, soso, again, endings, reset, sync, reward,
-pickEnding, finish`. Optional: `init, idle, music`. See the comment above `registerChannel`
+pickEnding, finish`. Optional: `init, idle, music, newGame`. See the comment above `registerChannel`
 in `game-a.js` for what each one does.
+
+A channel learns about the game only through `GAME` (in game-a.js), never through the
+game's internal state `G`; `build.py` refuses a channel that uses `G`.
+
+    GAME.playing()          a game has started
+    GAME.good()             first-try correct answers so far (0 with no game)
+    GAME.goal(fallback)     correct answers needed to win (fallback with no game)
+    GAME.progress()         0..1 toward the goal
+    GAME.lastWasCorrect()   the current trial was right on the first try
+    GAME.trialNumber()      changes when a new trial starts (-1 with no game)
+    GAME.trialKey()         changes per game and per answer recorded (null with no game)
+    GAME.note(k, v)         a note about this game; GAME.noted(k) reads it back
+    logTap('thing')         count a tap on a scene object (session data)
+
+Per-game state belongs to the channel: set it up in `newGame()`, which runs as each game
+starts, before its first trial.
 
 Conventions that keep channels independent:
 - Show the scene only under `#app.theme-<id>`; hidden channels are `display:none`, so their

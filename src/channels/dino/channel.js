@@ -354,7 +354,7 @@ function dwPick() {
   const names = Object.keys(DESIGNS).filter(n => n !== DW.name);
   DW.name = pick(names);
   DW.d = parseDesign(DESIGNS[DW.name]);
-  if (G) G.dinoDesign = DW.name;
+  GAME.note('dinoDesign', DW.name);
 }
 function dwLayout() {
   const dpr = Math.min(2, window.devicePixelRatio || 1),
@@ -612,7 +612,7 @@ function dwLoop() {
 function dwStart() {
   if (!DW.raf) DW.raf = requestAnimationFrame(dwLoop);
 }
-const dwCount = good => (DW.d ? Math.round(DW.d.bricks.length * Math.min(1, good / (G ? G.n : 8))) : 0);
+const dwCount = good => (DW.d ? Math.round(DW.d.bricks.length * Math.min(1, good / GAME.goal(8))) : 0);
 function dwBuildTo(n, animate) {
   const now = performance.now();
   let k = 0;
@@ -747,7 +747,7 @@ function dwRemix() {
     }),
   };
   DW.debris = null;
-  if (G) G.dinoDesign = `${DW.name}, then the bricks rebuilt themselves into a ${name}`;
+  GAME.note('dinoDesign', `${DW.name}, then the bricks rebuilt themselves into a ${name}`);
   dinoEl.classList.add('shock');
   dwWhat('?!');
   sweep(900, 300, 0.6, 'sine', 0.09);
@@ -839,7 +839,7 @@ function dwSort() {
   });
   DW.sort = { items, s, t0: performance.now() + 250, gap: Math.min(45, 2000 / items.length) };
   DW.debris = null;
-  if (G) G.dinoDesign = `${DW.name}, then the bricks sorted themselves into colour piles`;
+  GAME.note('dinoDesign', `${DW.name}, then the bricks sorted themselves into colour piles`);
   dinoEl.classList.add('shock');
   dwWhat('?!');
   sweep(300, 900, 0.6, 'sine', 0.09);
@@ -946,11 +946,11 @@ function dinoReset() {
 }
 function dinoSync() {
   if (!DW.d) dwPick();
-  if (G) G.dinoDesign = DW.name;
+  GAME.note('dinoDesign', DW.name);
   DW.debris = null;
   DW.sort = null;
   DW.drops = {};
-  DW.shown = G ? dwCount(G.good) : 0;
+  DW.shown = GAME.playing() ? dwCount(GAME.good()) : 0;
   dwStart();
 }
 function dinoReward(tile) {
@@ -958,7 +958,7 @@ function dinoReward(tile) {
   flyFood(
     tile,
     () => {
-      const n = dwCount(G.good);
+      const n = dwCount(GAME.good());
       if (n > before) {
         dwBuildTo(n, true);
         if (n >= DW.d.bricks.length)
@@ -1158,7 +1158,7 @@ const dvTry = e => {
   const i = dvHit(e.clientX, e.clientY);
   if (i < 0) return false;
   ac();
-  const key = G ? +G.started + ':' + G.trials.length : 'c' + Math.floor(Date.now() / 8000);
+  const key = GAME.trialKey() || 'c' + Math.floor(Date.now() / 8000);
   if (DV.once === key || DW.ending) {
     retrigger($('#dwM' + i), 'shake', 300);
     tone(120, 0, 0.12, 'sine', 0.05);

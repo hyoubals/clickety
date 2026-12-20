@@ -13,7 +13,7 @@ const RB_PARTS = ['rbLegs', 'rbTorso', 'rbArmL', 'rbArmR', 'rbHead'],
 const RB = { shown: 0, timers: [], items: [], raf: 0, ending: false };
 const rbAt = (ms, fn) => RB.timers.push(setTimeout(fn, ms));
 const rbPart = i => $('#' + RB_PARTS[Math.min(RB_PARTS.length - 1, Math.floor(i / 3))]);
-const rbTarget = good => Math.round(RB_STEPS * Math.min(1, good / (G ? G.n : 8)));
+const rbTarget = good => Math.round(RB_STEPS * Math.min(1, good / GAME.goal(8)));
 function clank(t0) {
   tone(180, t0 || 0, 0.12, 'square', 0.12, 120);
   tone(820, (t0 || 0) + 0.01, 0.08, 'triangle', 0.08);
@@ -95,7 +95,7 @@ const BOLT_SVG =
   '<path d="M50 8L88 30V70L50 92L12 70V30Z" fill="#cfd6e4" stroke="#7b8498" stroke-width="6"/><circle cx="50" cy="50" r="16" fill="#7b8498"/>';
 function robotReward(tile) {
   const from = RB.shown,
-    to = rbTarget(G.good);
+    to = rbTarget(GAME.good());
   RB.shown = to;
   const target = () => (to > from ? rbPart(from) : rbCurrentPart()).getBoundingClientRect();
   flyFood(
@@ -939,7 +939,7 @@ function robotReset() {
   rbSet(0);
 }
 function robotSync() {
-  rbSet(G ? rbTarget(G.good) : 0);
+  rbSet(GAME.playing() ? rbTarget(GAME.good()) : 0);
 }
 
 // ---------- garage door: a surprise behind it, once per break ----------
@@ -1019,7 +1019,7 @@ const RB_SCENES = [
   },
 ];
 const rbDoor = $('#rbDoor');
-const rbDoorKey = () => (G ? G.i : -1);
+const rbDoorKey = () => GAME.trialNumber();
 const rbDoorReady = () => !RB.ending && !RB.doorBusy && RB.doorAt !== rbDoorKey();
 function rbDoorLight() {
   rbDoor.classList.toggle('ready', rbDoorReady());

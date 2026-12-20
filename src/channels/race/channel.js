@@ -27,7 +27,7 @@ const heroEl = $('#hero'),
   rivalEl = $('#rival'),
   posEl = $('#rwPos');
 heroEl.innerHTML = HERO_CAR;
-const racePos = () => (G ? Math.max(1, G.n + 1 - G.good) : S.perGame + 1);
+const racePos = () => (GAME.playing() ? Math.max(1, GAME.goal() + 1 - GAME.good()) : S.perGame + 1);
 function showRival(i, enter) {
   const c = RIVALS[i % RIVALS.length];
   rivalEl.dataset.i = i;
@@ -48,7 +48,7 @@ function showRival(i, enter) {
 function raceSky(p) {
   $('#raceWorld').style.setProperty('--sd', Math.max(0, Math.min(1, p)));
 }
-const raceProg = () => (G ? G.good / (G.n || 8) : 0);
+const raceProg = () => (GAME.playing() ? GAME.good() / GAME.goal(8) : 0);
 function setPos(pop) {
   posEl.textContent = 'P' + racePos();
   if (pop) {
@@ -75,9 +75,9 @@ function raceReset() {
 }
 function raceSync() {
   raceSky(raceProg());
-  if (!G) return;
+  if (!GAME.playing()) return;
   setPos(false);
-  if (racePos() > 1) showRival(G.n - racePos() + 1, false);
+  if (racePos() > 1) showRival(GAME.goal() - racePos() + 1, false);
   else rivalEl.style.visibility = 'hidden';
 }
 function boostSound() {
@@ -115,8 +115,8 @@ function racePass(force) {
     m = opts[Math.floor(Math.random() * opts.length)];
   }
   raceLastMove = m;
-  if (G) G.raceMoves = (G.raceMoves || []).concat(m);
-  const passed = G.n - racePos(),
+  GAME.note('raceMoves', (GAME.noted('raceMoves') || []).concat(m));
+  const passed = GAME.goal() - racePos(),
     up = laneShift(),
     T = (ms, fn) => setTimeout(fn, ms);
   const done = at => {
@@ -797,7 +797,7 @@ $('#outrun').addEventListener('pointerdown', e => {
   ac();
   const r = ndCanvas.getBoundingClientRect();
   ndBurst(((e.clientX - r.left) * ND.cw) / r.width, ((e.clientY - r.top) * ND.ch) / r.height, false);
-  if (G) G.taps.fireworks = (G.taps.fireworks || 0) + 1;
+  logTap('fireworks');
 });
 function outrunEnd() {
   const fl = $('#rwFlash');

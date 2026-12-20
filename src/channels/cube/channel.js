@@ -31,7 +31,7 @@ const CB = {
   gen: 0,
 };
 const cbAt = (ms, fn) => CB.timers.push(setTimeout(fn, ms));
-const cbTarget = () => (G ? Math.min(1, G.good / (G.n || 8)) : 0);
+const cbTarget = () => GAME.progress();
 
 function cbBuild() {
   cbCube.innerHTML = CB_FACES.map(
@@ -102,7 +102,7 @@ function cbLoop(now) {
   CB.ry += (dt / 1000) * (CB.spin + CB.boost);
   CB.boost *= Math.pow(0.2, dt / 1000);
   cbCube.style.transform = `rotateX(${CB.rx}deg) rotateY(${CB.ry}deg)`;
-  const t = CB.frozen != null ? CB.frozen : G && CB.t0 ? (Date.now() - CB.t0) / 1000 : 0;
+  const t = CB.frozen != null ? CB.frozen : GAME.playing() && CB.t0 ? (Date.now() - CB.t0) / 1000 : 0;
   $('#cbTime').textContent = t < 600 ? t.toFixed(2) : '9:59.99';
 }
 
@@ -237,7 +237,7 @@ function cubeReset() {
 function cubeSync() {
   if (CB.ending) return;
   cbSize();
-  if (G && !CB.t0) CB.t0 = Date.now();
+  if (GAME.playing() && !CB.t0) CB.t0 = Date.now();
   if (CB.kind === 'real') {
     rcSync();
     return;

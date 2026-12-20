@@ -658,6 +658,7 @@ function startGame() {
     return;
   }
   ac();
+  channelsNewGame(); // before G: keeps the random order of word shuffles the same as when the core did this
   G = {
     n: S.perGame,
     max: Math.max(S.maxTrials || 20, S.perGame),
@@ -667,8 +668,6 @@ function startGame() {
     lock: false,
     lastPos: -1,
     started: new Date(),
-    border: shuffle(BUDDIES),
-    bi: 0,
     taps: {},
     words: shuffle(S.words),
     wi: 0,
@@ -1047,8 +1046,9 @@ function resultsText(g) {
     )
   );
   const nmT = t => (CHANNELS[t] || { name: t }).name;
-  if (g.dinoDesign && (g.startTheme === 'dino' || (g.chan || []).some(c => c.to === 'dino')))
-    lines.push(`Dino built: ${g.dinoDesign}`);
+  const dinoDesign = g.notes && g.notes.dinoDesign;
+  if (dinoDesign && (g.startTheme === 'dino' || (g.chan || []).some(c => c.to === 'dino')))
+    lines.push(`Dino built: ${dinoDesign}`);
   lines.push(
     '',
     `Channels: started on ${nmT(g.startTheme || 'ocean')}` +
@@ -1214,17 +1214,40 @@ function tween(ms, fn, done) {
 //   endings             [[mode,label],...] for Settings > Preview endings ("Not perfect" is added)
 //   thumb               SVG markup (viewBox 0 0 160 100) for the channel guide card
 //   reset()             new game: clear progress art and any ending in progress
-//   sync()              draw progress from G (switching mid-game, ending previews)
+//   sync()              draw progress from GAME (switching mid-game, ending previews)
 //   reward(tile)        correct answer; the next trial starts 2.9s later
 //   pickEnding(perfect) mode string; '' when the goal wasn't reached
 //   finish(perfect,m)   play the ending; return ms until the end screen shows (or a promise of that)
 //   init()              optional: one-time setup at boot
 //   idle()              optional: no game yet (boot)
 //   music()             optional: start background music, return a stop function
+//   newGame()           optional: a game is starting (before its first trial); set up per-game state
+//
+// Channels learn about the game only through GAME (below), never through G, so the game's
+// internals can change without touching a channel. build.py refuses a channel that uses G.
 //
 // The channel number is its position in src/channels.txt. See src/README.md.
 const CHANNELS = {},
   CHANNEL_ORDER = [];
+// What a channel may know about the game. Everything here is safe to call between games
+// (menu, ending previews): it then reports no game.
+const GAME = {
+  playing: () => !!G, // a game has started
+  good: () => (G ? G.good : 0), // first-try correct answers so far
+  goal: fallback => (G ? G.n : fallback), // correct answers needed to win
+  progress: (fallback = 8) => (G ? Math.min(1, G.good / (G.n || fallback)) : 0), // 0..1 toward the goal
+  lastWasCorrect: () => !!(G && G.cur && G.cur.ok), // the current trial was right on the first try
+  trialNumber: () => (G ? G.i : -1), // changes when a new trial starts
+  trialKey: () => (G ? +G.started + ':' + G.trials.length : null), // changes per game and per answer recorded
+  // A note about this game for the session data (dinoDesign is written there), and reading one back.
+  note: (k, v) => {
+    if (G) (G.notes || (G.notes = {}))[k] = v;
+  },
+  noted: k => (G && G.notes ? G.notes[k] : undefined),
+};
+function channelsNewGame() {
+  CHANNEL_ORDER.forEach(id => CHANNELS[id].newGame && CHANNELS[id].newGame());
+}
 const CHANNEL_NEEDS = [
   'name',
   'label',

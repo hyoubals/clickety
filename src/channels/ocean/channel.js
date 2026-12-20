@@ -201,9 +201,11 @@ const friendSound = () => {
   sweep(400, 900, 0.15, 'sine', 0.14);
   sweep(520, 1150, 0.15, 'sine', 0.14, 0.12);
 };
+// The order the ocean friends arrive in: shuffled once per game (newGame below).
+const OF = { order: [], i: 0 };
 function addBuddy(quiet) {
-  if (!G || G.bi >= G.border.length) return;
-  const b = G.border[G.bi++],
+  if (!GAME.playing() || OF.i >= OF.order.length) return;
+  const b = OF.order[OF.i++],
     el = document.createElement('button');
   el.className = 'buddy';
   el.dataset.k = b.k;
@@ -213,7 +215,7 @@ function addBuddy(quiet) {
   el.style.width = b.w;
   el.style.zIndex = b.d;
   if (b.d < 30) el.style.opacity = 0.85;
-  el.innerHTML = `<div class="from-${b.from || (b.x < 50 ? 'l' : 'r')}"><div class="idle" style="animation-delay:-${(G.bi * 0.7).toFixed(1)}s;animation-duration:${b.d < 30 ? 4.5 : 2.8}s"><svg viewBox="${b.vb}">${b.svg}</svg></div></div>`;
+  el.innerHTML = `<div class="from-${b.from || (b.x < 50 ? 'l' : 'r')}"><div class="idle" style="animation-delay:-${(OF.i * 0.7).toFixed(1)}s;animation-duration:${b.d < 30 ? 4.5 : 2.8}s"><svg viewBox="${b.vb}">${b.svg}</svg></div></div>`;
   $('#buddies').appendChild(el);
   if (!quiet) setTimeout(friendSound, 350);
   return el;
@@ -230,7 +232,7 @@ $('#buddies').addEventListener('pointerdown', e => {
   clearTimeout(el._t);
   el._t = setTimeout(() => el.classList.remove('act'), 1250);
   b.snd();
-  if (G) G.taps[b.name] = (G.taps[b.name] || 0) + 1;
+  logTap(b.name);
 });
 
 let grin = 0,
@@ -486,8 +488,8 @@ function chomp() {
   setTimeout(() => {
     joy(1000);
     shark.classList.add('happy');
-    approach(G.good / G.n);
-    if (G.cur && G.cur.ok) addBuddy();
+    approach(GAME.good() / GAME.goal(8));
+    if (GAME.lastWasCorrect()) addBuddy();
   }, 900);
   setTimeout(() => shark.classList.remove('happy'), 2000);
 }
@@ -658,15 +660,19 @@ registerChannel('ocean', {
     setTimeout(blinkLoop, 1500);
     setTimeout(idleEyes, 2000);
   },
+  newGame() {
+    OF.order = shuffle(BUDDIES);
+    OF.i = 0;
+  },
   reset() {
     $('#buddies').innerHTML = '';
     resetBite();
     approach(0);
   },
   sync() {
-    approach(G.good / G.n);
+    approach(GAME.good() / GAME.goal(8));
     let added = 0;
-    while ($('#buddies').children.length < G.good && G.bi < G.border.length) {
+    while ($('#buddies').children.length < GAME.good() && OF.i < OF.order.length) {
       addBuddy(true);
       added++;
     }

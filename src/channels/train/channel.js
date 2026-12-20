@@ -21,7 +21,7 @@ const TR = {
   raf: 0,
 };
 const trAt = (ms, fn) => TR.timers.push(setTimeout(fn, ms));
-const trP = () => (G ? Math.min(1, G.good / (G.n || 8)) : 0);
+const trP = () => GAME.progress();
 const trS = p => TR.s0 + (TR.s1 - TR.s0) * p;
 const TR_ACTS = [
   ['cargo', '#trCargo', 'load the crate'],
@@ -76,7 +76,7 @@ function trBuild() {
   TR.s0 = E * 2.3;
   TR.s1 = TR.L - E * 0.7;
   // stops on whole steps along the line
-  const n = G ? G.n : 8,
+  const n = GAME.goal(8),
     ks = [];
   [0.25, 0.5, 0.75].forEach(f => {
     const k = Math.min(n - 1, Math.max(1, Math.round(n * f)));
@@ -239,7 +239,7 @@ function trDo(st, auto) {
   if (!auto) logTap('train job: ' + st.name);
 }
 function trMarkReady() {
-  const good = G ? G.good : 0;
+  const good = GAME.good();
   TR.stops.forEach(st => {
     st.el.classList.toggle('ready', st.k === good && !TR.done[st.act] && !TR.ending);
   });
@@ -262,7 +262,7 @@ function trCatchUp(upTo, quiet) {
 
 function trReward(tile) {
   const to = trP(),
-    before = G.good - 1;
+    before = GAME.good() - 1;
   flyFood(
     tile,
     () => {
@@ -271,7 +271,7 @@ function trReward(tile) {
         trMove(to, () => {
           trWhistle(0, 0.25);
           trMarkReady();
-          if (TR.stops.some(st => st.k === G.good && !TR.done[st.act]))
+          if (TR.stops.some(st => st.k === GAME.good() && !TR.done[st.act]))
             [784, 988].forEach((f, i) => tone(f, 0.4 + i * 0.15, 0.18, 'sine', 0.08));
         });
       if (waiting) {
@@ -473,7 +473,7 @@ function trainSync() {
   if (TR.ending) return;
   if (!trBuild()) return;
   cancelAnimationFrame(TR.raf);
-  const good = G ? G.good : 0;
+  const good = GAME.good();
   trCatchUp(good - 1, true);
   TR.s = trS(trP());
   trPlace();

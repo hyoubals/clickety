@@ -7,7 +7,7 @@
 const __ID__Jar = $('#__ID__Jar'),
   __ID__Fill = $('#__ID__Fill');
 function __ID__Draw() {
-  __ID__Fill.style.height = (G ? Math.min(1, G.good / G.n) * 100 : 0) + '%';
+  __ID__Fill.style.height = GAME.progress() * 100 + '%';
 }
 __ID__Jar.addEventListener('pointerdown', () => {
   ac();

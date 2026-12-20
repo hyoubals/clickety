@@ -2048,6 +2048,7 @@ function startGame() {
     return;
   }
   ac();
+  channelsNewGame(); // before G: keeps the random order of word shuffles the same as when the core did this
   G = {
     n: S.perGame,
     max: Math.max(S.maxTrials || 20, S.perGame),
@@ -2057,8 +2058,6 @@ function startGame() {
     lock: false,
     lastPos: -1,
     started: new Date(),
-    border: shuffle(BUDDIES),
-    bi: 0,
     taps: {},
     words: shuffle(S.words),
     wi: 0,
@@ -2437,8 +2436,9 @@ function resultsText(g) {
     )
   );
   const nmT = t => (CHANNELS[t] || { name: t }).name;
-  if (g.dinoDesign && (g.startTheme === 'dino' || (g.chan || []).some(c => c.to === 'dino')))
-    lines.push(`Dino built: ${g.dinoDesign}`);
+  const dinoDesign = g.notes && g.notes.dinoDesign;
+  if (dinoDesign && (g.startTheme === 'dino' || (g.chan || []).some(c => c.to === 'dino')))
+    lines.push(`Dino built: ${dinoDesign}`);
   lines.push(
     '',
     `Channels: started on ${nmT(g.startTheme || 'ocean')}` +
@@ -2604,17 +2604,40 @@ function tween(ms, fn, done) {
 //   endings             [[mode,label],...] for Settings > Preview endings ("Not perfect" is added)
 //   thumb               SVG markup (viewBox 0 0 160 100) for the channel guide card
 //   reset()             new game: clear progress art and any ending in progress
-//   sync()              draw progress from G (switching mid-game, ending previews)
+//   sync()              draw progress from GAME (switching mid-game, ending previews)
 //   reward(tile)        correct answer; the next trial starts 2.9s later
 //   pickEnding(perfect) mode string; '' when the goal wasn't reached
 //   finish(perfect,m)   play the ending; return ms until the end screen shows (or a promise of that)
 //   init()              optional: one-time setup at boot
 //   idle()              optional: no game yet (boot)
 //   music()             optional: start background music, return a stop function
+//   newGame()           optional: a game is starting (before its first trial); set up per-game state
+//
+// Channels learn about the game only through GAME (below), never through G, so the game's
+// internals can change without touching a channel. build.py refuses a channel that uses G.
 //
 // The channel number is its position in src/channels.txt. See src/README.md.
 const CHANNELS = {},
   CHANNEL_ORDER = [];
+// What a channel may know about the game. Everything here is safe to call between games
+// (menu, ending previews): it then reports no game.
+const GAME = {
+  playing: () => !!G, // a game has started
+  good: () => (G ? G.good : 0), // first-try correct answers so far
+  goal: fallback => (G ? G.n : fallback), // correct answers needed to win
+  progress: (fallback = 8) => (G ? Math.min(1, G.good / (G.n || fallback)) : 0), // 0..1 toward the goal
+  lastWasCorrect: () => !!(G && G.cur && G.cur.ok), // the current trial was right on the first try
+  trialNumber: () => (G ? G.i : -1), // changes when a new trial starts
+  trialKey: () => (G ? +G.started + ':' + G.trials.length : null), // changes per game and per answer recorded
+  // A note about this game for the session data (dinoDesign is written there), and reading one back.
+  note: (k, v) => {
+    if (G) (G.notes || (G.notes = {}))[k] = v;
+  },
+  noted: k => (G && G.notes ? G.notes[k] : undefined),
+};
+function channelsNewGame() {
+  CHANNEL_ORDER.forEach(id => CHANNELS[id].newGame && CHANNELS[id].newGame());
+}
 const CHANNEL_NEEDS = [
   'name',
   'label',
@@ -3571,9 +3594,11 @@ const friendSound = () => {
   sweep(400, 900, 0.15, 'sine', 0.14);
   sweep(520, 1150, 0.15, 'sine', 0.14, 0.12);
 };
+// The order the ocean friends arrive in: shuffled once per game (newGame below).
+const OF = { order: [], i: 0 };
 function addBuddy(quiet) {
-  if (!G || G.bi >= G.border.length) return;
-  const b = G.border[G.bi++],
+  if (!GAME.playing() || OF.i >= OF.order.length) return;
+  const b = OF.order[OF.i++],
     el = document.createElement('button');
   el.className = 'buddy';
   el.dataset.k = b.k;
@@ -3583,7 +3608,7 @@ function addBuddy(quiet) {
   el.style.width = b.w;
   el.style.zIndex = b.d;
   if (b.d < 30) el.style.opacity = 0.85;
-  el.innerHTML = `<div class="from-${b.from || (b.x < 50 ? 'l' : 'r')}"><div class="idle" style="animation-delay:-${(G.bi * 0.7).toFixed(1)}s;animation-duration:${b.d < 30 ? 4.5 : 2.8}s"><svg viewBox="${b.vb}">${b.svg}</svg></div></div>`;
+  el.innerHTML = `<div class="from-${b.from || (b.x < 50 ? 'l' : 'r')}"><div class="idle" style="animation-delay:-${(OF.i * 0.7).toFixed(1)}s;animation-duration:${b.d < 30 ? 4.5 : 2.8}s"><svg viewBox="${b.vb}">${b.svg}</svg></div></div>`;
   $('#buddies').appendChild(el);
   if (!quiet) setTimeout(friendSound, 350);
   return el;
@@ -3600,7 +3625,7 @@ $('#buddies').addEventListener('pointerdown', e => {
   clearTimeout(el._t);
   el._t = setTimeout(() => el.classList.remove('act'), 1250);
   b.snd();
-  if (G) G.taps[b.name] = (G.taps[b.name] || 0) + 1;
+  logTap(b.name);
 });
 
 let grin = 0,
@@ -3856,8 +3881,8 @@ function chomp() {
   setTimeout(() => {
     joy(1000);
     shark.classList.add('happy');
-    approach(G.good / G.n);
-    if (G.cur && G.cur.ok) addBuddy();
+    approach(GAME.good() / GAME.goal(8));
+    if (GAME.lastWasCorrect()) addBuddy();
   }, 900);
   setTimeout(() => shark.classList.remove('happy'), 2000);
 }
@@ -4028,15 +4053,19 @@ registerChannel('ocean', {
     setTimeout(blinkLoop, 1500);
     setTimeout(idleEyes, 2000);
   },
+  newGame() {
+    OF.order = shuffle(BUDDIES);
+    OF.i = 0;
+  },
   reset() {
     $('#buddies').innerHTML = '';
     resetBite();
     approach(0);
   },
   sync() {
-    approach(G.good / G.n);
+    approach(GAME.good() / GAME.goal(8));
     let added = 0;
-    while ($('#buddies').children.length < G.good && G.bi < G.border.length) {
+    while ($('#buddies').children.length < GAME.good() && OF.i < OF.order.length) {
       addBuddy(true);
       added++;
     }
@@ -4095,7 +4124,7 @@ const heroEl = $('#hero'),
   rivalEl = $('#rival'),
   posEl = $('#rwPos');
 heroEl.innerHTML = HERO_CAR;
-const racePos = () => (G ? Math.max(1, G.n + 1 - G.good) : S.perGame + 1);
+const racePos = () => (GAME.playing() ? Math.max(1, GAME.goal() + 1 - GAME.good()) : S.perGame + 1);
 function showRival(i, enter) {
   const c = RIVALS[i % RIVALS.length];
   rivalEl.dataset.i = i;
@@ -4116,7 +4145,7 @@ function showRival(i, enter) {
 function raceSky(p) {
   $('#raceWorld').style.setProperty('--sd', Math.max(0, Math.min(1, p)));
 }
-const raceProg = () => (G ? G.good / (G.n || 8) : 0);
+const raceProg = () => (GAME.playing() ? GAME.good() / GAME.goal(8) : 0);
 function setPos(pop) {
   posEl.textContent = 'P' + racePos();
   if (pop) {
@@ -4143,9 +4172,9 @@ function raceReset() {
 }
 function raceSync() {
   raceSky(raceProg());
-  if (!G) return;
+  if (!GAME.playing()) return;
   setPos(false);
-  if (racePos() > 1) showRival(G.n - racePos() + 1, false);
+  if (racePos() > 1) showRival(GAME.goal() - racePos() + 1, false);
   else rivalEl.style.visibility = 'hidden';
 }
 function boostSound() {
@@ -4183,8 +4212,8 @@ function racePass(force) {
     m = opts[Math.floor(Math.random() * opts.length)];
   }
   raceLastMove = m;
-  if (G) G.raceMoves = (G.raceMoves || []).concat(m);
-  const passed = G.n - racePos(),
+  GAME.note('raceMoves', (GAME.noted('raceMoves') || []).concat(m));
+  const passed = GAME.goal() - racePos(),
     up = laneShift(),
     T = (ms, fn) => setTimeout(fn, ms);
   const done = at => {
@@ -4865,7 +4894,7 @@ $('#outrun').addEventListener('pointerdown', e => {
   ac();
   const r = ndCanvas.getBoundingClientRect();
   ndBurst(((e.clientX - r.left) * ND.cw) / r.width, ((e.clientY - r.top) * ND.ch) / r.height, false);
-  if (G) G.taps.fireworks = (G.taps.fireworks || 0) + 1;
+  logTap('fireworks');
 });
 function outrunEnd() {
   const fl = $('#rwFlash');
@@ -5472,7 +5501,7 @@ function dwPick() {
   const names = Object.keys(DESIGNS).filter(n => n !== DW.name);
   DW.name = pick(names);
   DW.d = parseDesign(DESIGNS[DW.name]);
-  if (G) G.dinoDesign = DW.name;
+  GAME.note('dinoDesign', DW.name);
 }
 function dwLayout() {
   const dpr = Math.min(2, window.devicePixelRatio || 1),
@@ -5730,7 +5759,7 @@ function dwLoop() {
 function dwStart() {
   if (!DW.raf) DW.raf = requestAnimationFrame(dwLoop);
 }
-const dwCount = good => (DW.d ? Math.round(DW.d.bricks.length * Math.min(1, good / (G ? G.n : 8))) : 0);
+const dwCount = good => (DW.d ? Math.round(DW.d.bricks.length * Math.min(1, good / GAME.goal(8))) : 0);
 function dwBuildTo(n, animate) {
   const now = performance.now();
   let k = 0;
@@ -5865,7 +5894,7 @@ function dwRemix() {
     }),
   };
   DW.debris = null;
-  if (G) G.dinoDesign = `${DW.name}, then the bricks rebuilt themselves into a ${name}`;
+  GAME.note('dinoDesign', `${DW.name}, then the bricks rebuilt themselves into a ${name}`);
   dinoEl.classList.add('shock');
   dwWhat('?!');
   sweep(900, 300, 0.6, 'sine', 0.09);
@@ -5957,7 +5986,7 @@ function dwSort() {
   });
   DW.sort = { items, s, t0: performance.now() + 250, gap: Math.min(45, 2000 / items.length) };
   DW.debris = null;
-  if (G) G.dinoDesign = `${DW.name}, then the bricks sorted themselves into colour piles`;
+  GAME.note('dinoDesign', `${DW.name}, then the bricks sorted themselves into colour piles`);
   dinoEl.classList.add('shock');
   dwWhat('?!');
   sweep(300, 900, 0.6, 'sine', 0.09);
@@ -6064,11 +6093,11 @@ function dinoReset() {
 }
 function dinoSync() {
   if (!DW.d) dwPick();
-  if (G) G.dinoDesign = DW.name;
+  GAME.note('dinoDesign', DW.name);
   DW.debris = null;
   DW.sort = null;
   DW.drops = {};
-  DW.shown = G ? dwCount(G.good) : 0;
+  DW.shown = GAME.playing() ? dwCount(GAME.good()) : 0;
   dwStart();
 }
 function dinoReward(tile) {
@@ -6076,7 +6105,7 @@ function dinoReward(tile) {
   flyFood(
     tile,
     () => {
-      const n = dwCount(G.good);
+      const n = dwCount(GAME.good());
       if (n > before) {
         dwBuildTo(n, true);
         if (n >= DW.d.bricks.length)
@@ -6276,7 +6305,7 @@ const dvTry = e => {
   const i = dvHit(e.clientX, e.clientY);
   if (i < 0) return false;
   ac();
-  const key = G ? +G.started + ':' + G.trials.length : 'c' + Math.floor(Date.now() / 8000);
+  const key = GAME.trialKey() || 'c' + Math.floor(Date.now() / 8000);
   if (DV.once === key || DW.ending) {
     retrigger($('#dwM' + i), 'shake', 300);
     tone(120, 0, 0.12, 'sine', 0.05);
@@ -6351,7 +6380,7 @@ const RB_PARTS = ['rbLegs', 'rbTorso', 'rbArmL', 'rbArmR', 'rbHead'],
 const RB = { shown: 0, timers: [], items: [], raf: 0, ending: false };
 const rbAt = (ms, fn) => RB.timers.push(setTimeout(fn, ms));
 const rbPart = i => $('#' + RB_PARTS[Math.min(RB_PARTS.length - 1, Math.floor(i / 3))]);
-const rbTarget = good => Math.round(RB_STEPS * Math.min(1, good / (G ? G.n : 8)));
+const rbTarget = good => Math.round(RB_STEPS * Math.min(1, good / GAME.goal(8)));
 function clank(t0) {
   tone(180, t0 || 0, 0.12, 'square', 0.12, 120);
   tone(820, (t0 || 0) + 0.01, 0.08, 'triangle', 0.08);
@@ -6433,7 +6462,7 @@ const BOLT_SVG =
   '<path d="M50 8L88 30V70L50 92L12 70V30Z" fill="#cfd6e4" stroke="#7b8498" stroke-width="6"/><circle cx="50" cy="50" r="16" fill="#7b8498"/>';
 function robotReward(tile) {
   const from = RB.shown,
-    to = rbTarget(G.good);
+    to = rbTarget(GAME.good());
   RB.shown = to;
   const target = () => (to > from ? rbPart(from) : rbCurrentPart()).getBoundingClientRect();
   flyFood(
@@ -7277,7 +7306,7 @@ function robotReset() {
   rbSet(0);
 }
 function robotSync() {
-  rbSet(G ? rbTarget(G.good) : 0);
+  rbSet(GAME.playing() ? rbTarget(GAME.good()) : 0);
 }
 
 // ---------- garage door: a surprise behind it, once per break ----------
@@ -7357,7 +7386,7 @@ const RB_SCENES = [
   },
 ];
 const rbDoor = $('#rbDoor');
-const rbDoorKey = () => (G ? G.i : -1);
+const rbDoorKey = () => GAME.trialNumber();
 const rbDoorReady = () => !RB.ending && !RB.doorBusy && RB.doorAt !== rbDoorKey();
 function rbDoorLight() {
   rbDoor.classList.toggle('ready', rbDoorReady());
@@ -7560,7 +7589,7 @@ const SB = {
   built: false,
   chaseT: 0,
 };
-const sbTarget = () => (G ? Math.round(10 * Math.min(1, G.good / (G.n || 8))) : 0);
+const sbTarget = () => Math.round(10 * GAME.progress());
 const sbSpd = () => (SB.final ? 2.6 : SB.to - SB.done > 1 ? 1.9 : 1);
 const sbAt = (ms, fn) => SB.timers.push(setTimeout(fn, ms));
 const sbWait = ms => new Promise(r => SB.timers.push(setTimeout(r, ms / sbSpd())));
@@ -9014,7 +9043,7 @@ const CB = {
   gen: 0,
 };
 const cbAt = (ms, fn) => CB.timers.push(setTimeout(fn, ms));
-const cbTarget = () => (G ? Math.min(1, G.good / (G.n || 8)) : 0);
+const cbTarget = () => GAME.progress();
 
 function cbBuild() {
   cbCube.innerHTML = CB_FACES.map(
@@ -9085,7 +9114,7 @@ function cbLoop(now) {
   CB.ry += (dt / 1000) * (CB.spin + CB.boost);
   CB.boost *= Math.pow(0.2, dt / 1000);
   cbCube.style.transform = `rotateX(${CB.rx}deg) rotateY(${CB.ry}deg)`;
-  const t = CB.frozen != null ? CB.frozen : G && CB.t0 ? (Date.now() - CB.t0) / 1000 : 0;
+  const t = CB.frozen != null ? CB.frozen : GAME.playing() && CB.t0 ? (Date.now() - CB.t0) / 1000 : 0;
   $('#cbTime').textContent = t < 600 ? t.toFixed(2) : '9:59.99';
 }
 
@@ -9220,7 +9249,7 @@ function cubeReset() {
 function cubeSync() {
   if (CB.ending) return;
   cbSize();
-  if (G && !CB.t0) CB.t0 = Date.now();
+  if (GAME.playing() && !CB.t0) CB.t0 = Date.now();
   if (CB.kind === 'real') {
     rcSync();
     return;
@@ -9684,7 +9713,7 @@ const TR = {
   raf: 0,
 };
 const trAt = (ms, fn) => TR.timers.push(setTimeout(fn, ms));
-const trP = () => (G ? Math.min(1, G.good / (G.n || 8)) : 0);
+const trP = () => GAME.progress();
 const trS = p => TR.s0 + (TR.s1 - TR.s0) * p;
 const TR_ACTS = [
   ['cargo', '#trCargo', 'load the crate'],
@@ -9739,7 +9768,7 @@ function trBuild() {
   TR.s0 = E * 2.3;
   TR.s1 = TR.L - E * 0.7;
   // stops on whole steps along the line
-  const n = G ? G.n : 8,
+  const n = GAME.goal(8),
     ks = [];
   [0.25, 0.5, 0.75].forEach(f => {
     const k = Math.min(n - 1, Math.max(1, Math.round(n * f)));
@@ -9902,7 +9931,7 @@ function trDo(st, auto) {
   if (!auto) logTap('train job: ' + st.name);
 }
 function trMarkReady() {
-  const good = G ? G.good : 0;
+  const good = GAME.good();
   TR.stops.forEach(st => {
     st.el.classList.toggle('ready', st.k === good && !TR.done[st.act] && !TR.ending);
   });
@@ -9925,7 +9954,7 @@ function trCatchUp(upTo, quiet) {
 
 function trReward(tile) {
   const to = trP(),
-    before = G.good - 1;
+    before = GAME.good() - 1;
   flyFood(
     tile,
     () => {
@@ -9934,7 +9963,7 @@ function trReward(tile) {
         trMove(to, () => {
           trWhistle(0, 0.25);
           trMarkReady();
-          if (TR.stops.some(st => st.k === G.good && !TR.done[st.act]))
+          if (TR.stops.some(st => st.k === GAME.good() && !TR.done[st.act]))
             [784, 988].forEach((f, i) => tone(f, 0.4 + i * 0.15, 0.18, 'sine', 0.08));
         });
       if (waiting) {
@@ -10136,7 +10165,7 @@ function trainSync() {
   if (TR.ending) return;
   if (!trBuild()) return;
   cancelAnimationFrame(TR.raf);
-  const good = G ? G.good : 0;
+  const good = GAME.good();
   trCatchUp(good - 1, true);
   TR.s = trS(trP());
   trPlace();
@@ -10242,7 +10271,7 @@ const KT = {
   prepRec: '',
 };
 const kAt = (ms, fn) => KT.timers.push(setTimeout(fn, ms / (KT.busy ? kSpd() : 1)));
-const kTarget = () => (G ? Math.round(10 * Math.min(1, G.good / (G.n || 8))) : 0);
+const kTarget = () => Math.round(10 * GAME.progress());
 const kSvg = (inner, vb) => `<svg viewBox="${vb || '0 0 100 100'}">${inner}</svg>`;
 
 // ---------- art ----------
@@ -12137,7 +12166,7 @@ const GD = {
   veg: ['tomato', 'jalapeno', 'cayenne', 'carrot', 'leek'][Math.floor(Math.random() * 5)],
   builtVeg: '',
 };
-const gdTarget = () => (G ? Math.round(10 * Math.min(1, G.good / (G.n || 8))) : 0);
+const gdTarget = () => Math.round(10 * GAME.progress());
 const gdAt = (ms, fn) => GD.timers.push(setTimeout(fn, ms / (GD.busy ? gdSpd() : 1)));
 const GDP = { x: 500, y: 404 }; // where the seed goes (soil top)
 const GDF = [
@@ -13263,7 +13292,7 @@ const GDSTEPS = [
 
 // ---------- weather taps (once per break between trials; otherwise a small wiggle) ----------
 function gdOnce(kind) {
-  const key = G ? +G.started + ':' + G.trials.length : 'c' + Math.floor(Date.now() / 8000);
+  const key = GAME.trialKey() || 'c' + Math.floor(Date.now() / 8000);
   if (GD.once[kind] === key) return false;
   GD.once[kind] = key;
   return true;
@@ -13889,8 +13918,10 @@ $('#endPreview').addEventListener('click', e => {
   ac();
   $('#settings').hidden = true;
   showScreen(null);
-  if (!G)
-    G = { n: 8, i: 8, good: 8, trials: [], taps: {}, border: shuffle(BUDDIES), bi: 0, started: new Date() };
+  if (!G) {
+    channelsNewGame();
+    G = { n: 8, i: 8, good: 8, trials: [], taps: {}, started: new Date() };
+  }
   G.lock = true;
   G.cur = null;
   G.text = '';

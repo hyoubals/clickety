@@ -146,8 +146,10 @@ $('#endPreview').addEventListener('click', e => {
   ac();
   $('#settings').hidden = true;
   showScreen(null);
-  if (!G)
-    G = { n: 8, i: 8, good: 8, trials: [], taps: {}, border: shuffle(BUDDIES), bi: 0, started: new Date() };
+  if (!G) {
+    channelsNewGame();
+    G = { n: 8, i: 8, good: 8, trials: [], taps: {}, started: new Date() };
+  }
   G.lock = true;
   G.cur = null;
   G.text = '';

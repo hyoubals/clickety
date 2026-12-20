@@ -19,7 +19,7 @@ const SB = {
   built: false,
   chaseT: 0,
 };
-const sbTarget = () => (G ? Math.round(10 * Math.min(1, G.good / (G.n || 8))) : 0);
+const sbTarget = () => Math.round(10 * GAME.progress());
 const sbSpd = () => (SB.final ? 2.6 : SB.to - SB.done > 1 ? 1.9 : 1);
 const sbAt = (ms, fn) => SB.timers.push(setTimeout(fn, ms));
 const sbWait = ms => new Promise(r => SB.timers.push(setTimeout(r, ms / sbSpd())));

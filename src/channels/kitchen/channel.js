@@ -24,7 +24,7 @@ const KT = {
   prepRec: '',
 };
 const kAt = (ms, fn) => KT.timers.push(setTimeout(fn, ms / (KT.busy ? kSpd() : 1)));
-const kTarget = () => (G ? Math.round(10 * Math.min(1, G.good / (G.n || 8))) : 0);
+const kTarget = () => Math.round(10 * GAME.progress());
 const kSvg = (inner, vb) => `<svg viewBox="${vb || '0 0 100 100'}">${inner}</svg>`;
 
 // ---------- art ----------
