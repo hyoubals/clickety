@@ -1875,7 +1875,7 @@ function wrong(el,hint){
   if(el){el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');setTimeout(()=>el.classList.remove('shake'),500)}
   sfxBloop();
   const next=SC.afterError(c,S.onWrong);
-  if(next==='next'){endResponse();G.lock=true;G.trials.push(c);clearTrial();setMouth(false);setTimeout(()=>{G.i++;nextTrial()},900);return}
+  if(next==='next'){endResponse();G.lock=true;G.trials.push(c);clearTrial();setMouth(false);const g0=G;setTimeout(()=>{if(G===g0&&G.cur===c){G.i++;nextTrial()}},900);return}
   if(next==='show')hint();
   setTimeout(say,700);
 }
@@ -1887,7 +1887,7 @@ function tap(b){
   const c=G.cur,r=SC.respond(c,b.dataset.w,S.afterErr,Date.now());
   // Probe: no feedback either way. Every card clears the same way, then the next trial.
   if(r.outcome==='probe'){endResponse();G.lock=true;G.trials.push(c);picProbeResult(c);tiles.classList.add('probeOut');cardsDown(150);tone(520,0,.07,'sine',.05);
-    setTimeout(()=>{tiles.classList.remove('probeOut');G.i++;nextTrial()},900);return}
+    const g0=G;setTimeout(()=>{tiles.classList.remove('probeOut');if(G===g0&&G.cur===c){G.i++;nextTrial()}},900);return}
   if(r.outcome==='corrected'){
     // Corrected after an error: no food, no progress, no play time. "small" gives a brief
     // acknowledgment; "none" just moves on.
@@ -1972,8 +1972,10 @@ function finish(){
   G.text=resultsText(G);
   saveSession(true);
   $('#copybox').hidden=true;$('#copy').textContent='Copy results';
-  // a channel may return a number, or a promise of one when it must finish its own animation first
-  Promise.resolve(endMs).then(ms=>setTimeout(()=>showScreen('endScreen'),ms));
+  // a channel may return a number, or a promise of one when it must finish its own animation first.
+  // Timers that move a game on check it is still the same game (G===g0): a game started in the
+  // meantime must not have a trial skipped or an end screen put over it (tests/stale_timers.py).
+  const g0=G;Promise.resolve(endMs).then(ms=>setTimeout(()=>{if(G===g0)showScreen('endScreen')},ms));
 }
 
 const app=$('#app');
