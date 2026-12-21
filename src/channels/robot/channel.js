@@ -5,327 +5,1199 @@
 // Small goals add several steps per answer; big goals sometimes add none, and then
 // the answer gets a "tune-up" (wrench sparks on the part being built) instead.
 // The robot always powers on exactly when the goal is reached.
-const rbEl=$('#robot'),rbWorld=$('#robotWorld'),rbFx=$('#rbFx');
-const RB_PARTS=['rbLegs','rbTorso','rbArmL','rbArmR','rbHead'],RB_STEPS=RB_PARTS.length*3;
-const RB={shown:0,timers:[],items:[],raf:0,ending:false};
-const rbAt=(ms,fn)=>RB.timers.push(setTimeout(fn,ms));
-const rbPart=i=>$('#'+RB_PARTS[Math.min(RB_PARTS.length-1,Math.floor(i/3))]);
-const rbTarget=good=>Math.round(RB_STEPS*Math.min(1,good/(G?G.n:8)));
-function clank(t0){tone(180,t0||0,.12,'square',.12,120);tone(820,(t0||0)+.01,.08,'triangle',.08);noiseBurst(.06,.14,t0||0)}
-function rbSparks(el,n){
-  const r=el.getBoundingClientRect(),w=rbWorld.getBoundingClientRect(),cx=r.left-w.left+r.width/2,cy=r.top-w.top+r.height/2;
-  for(let i=0;i<(n||10);i++){const s=document.createElement('i');s.className='rbSpark';const a=Math.random()*6.28,d=30+Math.random()*60;
-    s.style.left=cx+(Math.random()-.5)*r.width*.5+'px';s.style.top=cy+(Math.random()-.5)*r.height*.4+'px';s.style.setProperty('--dx',Math.cos(a)*d+'px');s.style.setProperty('--dy',Math.sin(a)*d+'px');
-    rbFx.appendChild(s);setTimeout(()=>s.remove(),600)}
+const rbEl = $('#robot'),
+  rbWorld = $('#robotWorld'),
+  rbFx = $('#rbFx');
+const RB_PARTS = ['rbLegs', 'rbTorso', 'rbArmL', 'rbArmR', 'rbHead'],
+  RB_STEPS = RB_PARTS.length * 3;
+const RB = { shown: 0, timers: [], items: [], raf: 0, ending: false };
+const rbAt = (ms, fn) => RB.timers.push(setTimeout(fn, ms));
+const rbPart = i => $('#' + RB_PARTS[Math.min(RB_PARTS.length - 1, Math.floor(i / 3))]);
+const rbTarget = good => Math.round(RB_STEPS * Math.min(1, good / GAME.goal(8)));
+function clank(t0) {
+  tone(180, t0 || 0, 0.12, 'square', 0.12, 120);
+  tone(820, (t0 || 0) + 0.01, 0.08, 'triangle', 0.08);
+  noiseBurst(0.06, 0.14, t0 || 0);
 }
-function rbStep(i,animate){
-  const p=rbPart(i),stage=i%3;
-  if(stage===0){p.classList.add('on');p.setAttribute('filter','url(#rbPrimer)');if(animate){retrigger(p,'arrive',1400);sweep(300,180,.7,'sawtooth',.03);setTimeout(()=>{clank();retrigger(rbWorld,'shake',300)},700)}}
-  if(stage===1){p.removeAttribute('filter');if(animate){rbSparks(p,14);[0,.12,.24].forEach(t=>clank(t))}}
-  if(stage===2){p.classList.add('lit');if(animate){sweep(400,1400,.25,'sine',.08);tone(1568,.22,.2,'sine',.06)}}
-  if(i===RB_STEPS-1)rbPower(animate);
+function rbSparks(el, n) {
+  const r = el.getBoundingClientRect(),
+    w = rbWorld.getBoundingClientRect(),
+    cx = r.left - w.left + r.width / 2,
+    cy = r.top - w.top + r.height / 2;
+  for (let i = 0; i < (n || 10); i++) {
+    const s = document.createElement('i');
+    s.className = 'rbSpark';
+    const a = Math.random() * 6.28,
+      d = 30 + Math.random() * 60;
+    s.style.left = cx + (Math.random() - 0.5) * r.width * 0.5 + 'px';
+    s.style.top = cy + (Math.random() - 0.5) * r.height * 0.4 + 'px';
+    s.style.setProperty('--dx', Math.cos(a) * d + 'px');
+    s.style.setProperty('--dy', Math.sin(a) * d + 'px');
+    rbFx.appendChild(s);
+    setTimeout(() => s.remove(), 600);
+  }
 }
-function rbPower(animate){
+function rbStep(i, animate) {
+  const p = rbPart(i),
+    stage = i % 3;
+  if (stage === 0) {
+    p.classList.add('on');
+    p.setAttribute('filter', 'url(#rbPrimer)');
+    if (animate) {
+      retrigger(p, 'arrive', 1400);
+      sweep(300, 180, 0.7, 'sawtooth', 0.03);
+      setTimeout(() => {
+        clank();
+        retrigger(rbWorld, 'shake', 300);
+      }, 700);
+    }
+  }
+  if (stage === 1) {
+    p.removeAttribute('filter');
+    if (animate) {
+      rbSparks(p, 14);
+      [0, 0.12, 0.24].forEach(t => clank(t));
+    }
+  }
+  if (stage === 2) {
+    p.classList.add('lit');
+    if (animate) {
+      sweep(400, 1400, 0.25, 'sine', 0.08);
+      tone(1568, 0.22, 0.2, 'sine', 0.06);
+    }
+  }
+  if (i === RB_STEPS - 1) rbPower(animate);
+}
+function rbPower(animate) {
   rbEl.classList.add('powered');
-  if(animate){setTimeout(()=>{sweep(120,900,.8,'sawtooth',.05);[784,988,1175].forEach((f,k)=>tone(f,.5+k*.1,.25,'square',.05));retrigger(rbEl,'bop',600)},400)}
+  if (animate) {
+    setTimeout(() => {
+      sweep(120, 900, 0.8, 'sawtooth', 0.05);
+      [784, 988, 1175].forEach((f, k) => tone(f, 0.5 + k * 0.1, 0.25, 'square', 0.05));
+      retrigger(rbEl, 'bop', 600);
+    }, 400);
+  }
 }
-function rbSet(n){
-  RB_PARTS.forEach(id=>{const p=$('#'+id);p.classList.remove('on','lit','arrive');p.removeAttribute('filter')});
+function rbSet(n) {
+  RB_PARTS.forEach(id => {
+    const p = $('#' + id);
+    p.classList.remove('on', 'lit', 'arrive');
+    p.removeAttribute('filter');
+  });
   rbEl.classList.remove('powered');
-  for(let i=0;i<n;i++)rbStep(i,false);
-  RB.shown=n;
+  for (let i = 0; i < n; i++) rbStep(i, false);
+  RB.shown = n;
 }
-function rbCurrentPart(){return rbPart(Math.max(0,RB.shown-1))}
-const BOLT_SVG='<path d="M50 8L88 30V70L50 92L12 70V30Z" fill="#cfd6e4" stroke="#7b8498" stroke-width="6"/><circle cx="50" cy="50" r="16" fill="#7b8498"/>';
-function robotReward(tile){
-  const from=RB.shown,to=rbTarget(G.good);RB.shown=to;
-  const target=()=>(to>from?rbPart(from):rbCurrentPart()).getBoundingClientRect();
-  flyFood(tile,()=>{
-    if(to>from){for(let i=from;i<to;i++)rbAt((i-from)*520,()=>rbStep(i,true))}
-    else{const p=rbCurrentPart();if(p.classList.contains('on')){rbSparks(p,8);clank();clank(.15)}tone(988,.3,.15,'square',.05)}
-    rbAt(Math.max(0,to-from-1)*520+300,()=>retrigger(rbEl,'bop',600));
-  },{svg:BOLT_SVG,target,noMouth:1});
+function rbCurrentPart() {
+  return rbPart(Math.max(0, RB.shown - 1));
+}
+const BOLT_SVG =
+  '<path d="M50 8L88 30V70L50 92L12 70V30Z" fill="#cfd6e4" stroke="#7b8498" stroke-width="6"/><circle cx="50" cy="50" r="16" fill="#7b8498"/>';
+function robotReward(tile) {
+  const from = RB.shown,
+    to = rbTarget(GAME.good());
+  RB.shown = to;
+  const target = () => (to > from ? rbPart(from) : rbCurrentPart()).getBoundingClientRect();
+  flyFood(
+    tile,
+    () => {
+      if (to > from) {
+        for (let i = from; i < to; i++) rbAt((i - from) * 520, () => rbStep(i, true));
+      } else {
+        const p = rbCurrentPart();
+        if (p.classList.contains('on')) {
+          rbSparks(p, 8);
+          clank();
+          clank(0.15);
+        }
+        tone(988, 0.3, 0.15, 'square', 0.05);
+      }
+      rbAt(Math.max(0, to - from - 1) * 520 + 300, () => retrigger(rbEl, 'bop', 600));
+    },
+    { svg: BOLT_SVG, target, noMouth: 1 }
+  );
 }
 
 // ---------- fruit ----------
-const FRUITS={watermelon:['#2e9e4f','#ff4d6d','#1d1d1d'],orange:['#ff9f1c','#ffc04d','#fff4d6'],apple:['#e63946','#fff4d6','#6b3e1f'],kiwi:['#8a5a2b','#8fd14f','#1d1d1d']};
-function fruitSVG(kind,half){
-  const [rind,flesh,seed]=FRUITS[kind];
-  if(!half){
-    if(kind==='watermelon')return `<ellipse cx="50" cy="50" rx="46" ry="40" fill="${rind}"/><path d="M20 22q8 28 0 56M38 12q8 38 0 76M58 12q8 38 0 76M78 20q8 30 0 60" stroke="#1f7a3a" stroke-width="5" fill="none"/><ellipse cx="34" cy="30" rx="10" ry="5" fill="#fff" opacity=".35"/>`;
-    if(kind==='orange')return `<circle cx="50" cy="52" r="40" fill="${rind}"/><path d="M50 12q10-10 20-4q-10 8-20 4z" fill="#43b05c"/><circle cx="36" cy="38" r="8" fill="#fff" opacity=".35"/>`;
-    if(kind==='apple')return `<path d="M50 26C30 10 8 24 10 50C12 78 32 94 50 86C68 94 88 78 90 50C92 24 70 10 50 26Z" fill="${rind}"/><path d="M50 26V8" stroke="#6b3e1f" stroke-width="5" stroke-linecap="round"/><path d="M52 14q14-8 22 2q-12 6-22-2z" fill="#43b05c"/><ellipse cx="32" cy="40" rx="7" ry="11" fill="#fff" opacity=".3"/>`;
-    return `<ellipse cx="50" cy="50" rx="44" ry="36" fill="${rind}"/><g fill="#6b4320">${Array.from({length:14},(_,i)=>`<circle cx="${20+(i*29)%62}" cy="${26+(i*17)%48}" r="2"/>`).join('')}</g>`;
+const FRUITS = {
+  watermelon: ['#2e9e4f', '#ff4d6d', '#1d1d1d'],
+  orange: ['#ff9f1c', '#ffc04d', '#fff4d6'],
+  apple: ['#e63946', '#fff4d6', '#6b3e1f'],
+  kiwi: ['#8a5a2b', '#8fd14f', '#1d1d1d'],
+};
+function fruitSVG(kind, half) {
+  const [rind, flesh, seed] = FRUITS[kind];
+  if (!half) {
+    if (kind === 'watermelon')
+      return `<ellipse cx="50" cy="50" rx="46" ry="40" fill="${rind}"/><path d="M20 22q8 28 0 56M38 12q8 38 0 76M58 12q8 38 0 76M78 20q8 30 0 60" stroke="#1f7a3a" stroke-width="5" fill="none"/><ellipse cx="34" cy="30" rx="10" ry="5" fill="#fff" opacity=".35"/>`;
+    if (kind === 'orange')
+      return `<circle cx="50" cy="52" r="40" fill="${rind}"/><path d="M50 12q10-10 20-4q-10 8-20 4z" fill="#43b05c"/><circle cx="36" cy="38" r="8" fill="#fff" opacity=".35"/>`;
+    if (kind === 'apple')
+      return `<path d="M50 26C30 10 8 24 10 50C12 78 32 94 50 86C68 94 88 78 90 50C92 24 70 10 50 26Z" fill="${rind}"/><path d="M50 26V8" stroke="#6b3e1f" stroke-width="5" stroke-linecap="round"/><path d="M52 14q14-8 22 2q-12 6-22-2z" fill="#43b05c"/><ellipse cx="32" cy="40" rx="7" ry="11" fill="#fff" opacity=".3"/>`;
+    return `<ellipse cx="50" cy="50" rx="44" ry="36" fill="${rind}"/><g fill="#6b4320">${Array.from({ length: 14 }, (_, i) => `<circle cx="${20 + ((i * 29) % 62)}" cy="${26 + ((i * 17) % 48)}" r="2"/>`).join('')}</g>`;
   }
-  const seeds=kind==='orange'?`<path d="M50 50L22 26M50 50L14 50M50 50L22 74M50 50V14M50 50V86" stroke="${seed}" stroke-width="2.5"/>`
-    :kind==='kiwi'?`<ellipse cx="44" cy="50" rx="8" ry="16" fill="#f4f1d0"/>${Array.from({length:10},(_,i)=>{const a=i/10*Math.PI-Math.PI/2;return `<ellipse cx="${46-Math.cos(a)*18}" cy="${50+Math.sin(a)*24}" rx="2" ry="3" fill="${seed}"/>`}).join('')}`
-    :Array.from({length:5},(_,i)=>`<ellipse cx="${34+(i%2)*8}" cy="${28+i*11}" rx="2.6" ry="4" fill="${seed}"/>`).join('');
-  return `<g ${half==='R'?'transform="translate(100 0) scale(-1 1)"':''}><path d="M50 6A44 44 0 0 0 50 94Z" fill="${rind}"/><path d="M50 13A37 37 0 0 0 50 87Z" fill="${flesh}"/>${seeds}<rect x="48" y="6" width="4" height="88" fill="rgba(0,0,0,.08)"/></g>`;
+  const seeds =
+    kind === 'orange'
+      ? `<path d="M50 50L22 26M50 50L14 50M50 50L22 74M50 50V14M50 50V86" stroke="${seed}" stroke-width="2.5"/>`
+      : kind === 'kiwi'
+        ? `<ellipse cx="44" cy="50" rx="8" ry="16" fill="#f4f1d0"/>${Array.from({ length: 10 }, (_, i) => {
+            const a = (i / 10) * Math.PI - Math.PI / 2;
+            return `<ellipse cx="${46 - Math.cos(a) * 18}" cy="${50 + Math.sin(a) * 24}" rx="2" ry="3" fill="${seed}"/>`;
+          }).join('')}`
+        : Array.from(
+            { length: 5 },
+            (_, i) => `<ellipse cx="${34 + (i % 2) * 8}" cy="${28 + i * 11}" rx="2.6" ry="4" fill="${seed}"/>`
+          ).join('');
+  return `<g ${half === 'R' ? 'transform="translate(100 0) scale(-1 1)"' : ''}><path d="M50 6A44 44 0 0 0 50 94Z" fill="${rind}"/><path d="M50 13A37 37 0 0 0 50 87Z" fill="${flesh}"/>${seeds}<rect x="48" y="6" width="4" height="88" fill="rgba(0,0,0,.08)"/></g>`;
 }
-function rbItem(svg,size,x,y,vx,vy,vr,g){
-  const el=document.createElement('div');el.className='rbItem';el.style.width=el.style.height=size+'px';el.innerHTML=`<svg viewBox="0 0 100 100">${svg}</svg>`;rbFx.appendChild(el);
-  const it={el,size,x,y,vx,vy,r:0,vr:vr||0,g:g===undefined?1:g};RB.items.push(it);rbRun();return it;
+function rbItem(svg, size, x, y, vx, vy, vr, g) {
+  const el = document.createElement('div');
+  el.className = 'rbItem';
+  el.style.width = el.style.height = size + 'px';
+  el.innerHTML = `<svg viewBox="0 0 100 100">${svg}</svg>`;
+  rbFx.appendChild(el);
+  const it = { el, size, x, y, vx, vy, r: 0, vr: vr || 0, g: g === undefined ? 1 : g };
+  RB.items.push(it);
+  rbRun();
+  return it;
 }
-function rbRun(){if(RB.raf)return;let last=performance.now();const step=now=>{
-  const dt=Math.min(.04,(now-last)/1000);last=now;const H=rbWorld.clientHeight,G2=H*2.2;
-  RB.items=RB.items.filter(it=>{if(it.hold){it.el.style.transform=`translate(${it.x-it.size/2}px,${it.y-it.size/2+Math.sin(performance.now()/260)*it.size*.02}px) rotate(${it.r}deg)`;return true}it.vy+=G2*it.g*dt;it.x+=it.vx*dt;it.y+=it.vy*dt;it.r+=it.vr*dt;
-    it.el.style.transform=`translate(${it.x-it.size/2}px,${it.y-it.size/2}px) rotate(${it.r}deg)`;
-    if(it.y>H+it.size){it.el.remove();return false}return true});
-  RB.raf=RB.items.length?requestAnimationFrame(step):0;};RB.raf=requestAnimationFrame(step)}
+function rbRun() {
+  if (RB.raf) return;
+  let last = performance.now();
+  const step = now => {
+    const dt = Math.min(0.04, (now - last) / 1000);
+    last = now;
+    const H = rbWorld.clientHeight,
+      G2 = H * 2.2;
+    RB.items = RB.items.filter(it => {
+      if (it.hold) {
+        it.el.style.transform = `translate(${it.x - it.size / 2}px,${it.y - it.size / 2 + Math.sin(performance.now() / 260) * it.size * 0.02}px) rotate(${it.r}deg)`;
+        return true;
+      }
+      it.vy += G2 * it.g * dt;
+      it.x += it.vx * dt;
+      it.y += it.vy * dt;
+      it.r += it.vr * dt;
+      it.el.style.transform = `translate(${it.x - it.size / 2}px,${it.y - it.size / 2}px) rotate(${it.r}deg)`;
+      if (it.y > H + it.size) {
+        it.el.remove();
+        return false;
+      }
+      return true;
+    });
+    RB.raf = RB.items.length ? requestAnimationFrame(step) : 0;
+  };
+  RB.raf = requestAnimationFrame(step);
+}
 // ---------- poses: real shoulders and elbows, animated in JS ----------
 // Angles in degrees, clockwise positive; 0 = arm hanging down.
-const RBJ={shR:$('#rbArmR .shR'),elR:$('#rbArmR .elR'),shL:$('#rbArmL .shL'),elL:$('#rbArmL .elL'),head:$('#rbHead .headG')};
-const POSE={
-  rest:  {s:0,   e:0,   ls:0, le:0,   lean:0, head:0},
-  hero:  {s:-100,e:-25, ls:30,le:-55, lean:-2,head:-6},   // sword up and out at ignition
-  guard: {s:-60, e:-80, ls:20,le:-110,lean:0, head:0},    // elbow out, blade up across the body
-  wind:  {s:-150,e:-100,ls:40,le:-70, lean:-4,head:-8},   // blade cocked back over the shoulder
-  strike:{s:-80, e:-10, ls:10,le:-95, lean:5, head:4},    // arm extended, blade level
-  follow:{s:-45, e:5,   ls:0, le:-80, lean:3, head:6}     // carry through, down and out
+const RBJ = {
+  shR: $('#rbArmR .shR'),
+  elR: $('#rbArmR .elR'),
+  shL: $('#rbArmL .shL'),
+  elL: $('#rbArmL .elL'),
+  head: $('#rbHead .headG'),
 };
-const RBP={...POSE.rest};let rbTw=0;
-function rbApply(){
-  RBJ.shR.setAttribute('transform',`rotate(${RBP.s} 234 130)`);RBJ.elR.setAttribute('transform',`rotate(${RBP.e} 233 207)`);
-  RBJ.shL.setAttribute('transform',`rotate(${RBP.ls} 66 130)`);RBJ.elL.setAttribute('transform',`rotate(${RBP.le} 67 207)`);
-  RBJ.head.setAttribute('transform',`rotate(${RBP.head} 150 116)`);rbEl.style.transform=RBP.lean?`rotate(${RBP.lean}deg)`:'';
+const POSE = {
+  rest: { s: 0, e: 0, ls: 0, le: 0, lean: 0, head: 0 },
+  hero: { s: -100, e: -25, ls: 30, le: -55, lean: -2, head: -6 }, // sword up and out at ignition
+  guard: { s: -60, e: -80, ls: 20, le: -110, lean: 0, head: 0 }, // elbow out, blade up across the body
+  wind: { s: -150, e: -100, ls: 40, le: -70, lean: -4, head: -8 }, // blade cocked back over the shoulder
+  strike: { s: -80, e: -10, ls: 10, le: -95, lean: 5, head: 4 }, // arm extended, blade level
+  follow: { s: -45, e: 5, ls: 0, le: -80, lean: 3, head: 6 }, // carry through, down and out
+};
+const RBP = { ...POSE.rest };
+let rbTw = 0;
+function rbApply() {
+  RBJ.shR.setAttribute('transform', `rotate(${RBP.s} 234 130)`);
+  RBJ.elR.setAttribute('transform', `rotate(${RBP.e} 233 207)`);
+  RBJ.shL.setAttribute('transform', `rotate(${RBP.ls} 66 130)`);
+  RBJ.elL.setAttribute('transform', `rotate(${RBP.le} 67 207)`);
+  RBJ.head.setAttribute('transform', `rotate(${RBP.head} 150 116)`);
+  rbEl.style.transform = RBP.lean ? `rotate(${RBP.lean}deg)` : '';
 }
-const EASE={out:k=>1-(1-k)**3,in:k=>k*k*k,back:k=>{const c=1.7;return 1+(c+1)*(k-1)**3+c*(k-1)**2},inout:k=>k<.5?4*k*k*k:1-(-2*k+2)**3/2};
-function rbPose(target,ms,ease){
+const EASE = {
+  out: k => 1 - (1 - k) ** 3,
+  in: k => k * k * k,
+  back: k => {
+    const c = 1.7;
+    return 1 + (c + 1) * (k - 1) ** 3 + c * (k - 1) ** 2;
+  },
+  inout: k => (k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2),
+};
+function rbPose(target, ms, ease) {
   cancelAnimationFrame(rbTw);
-  const from={...RBP},to={...RBP,...(typeof target==='string'?POSE[target]:target)},f=EASE[ease||'out'],t0=performance.now();
-  const step=now=>{const k=Math.min(1,(now-t0)/ms),e=f(k);for(const key in to)RBP[key]=from[key]+(to[key]-from[key])*e;rbApply();if(k<1)rbTw=requestAnimationFrame(step)};
-  rbTw=requestAnimationFrame(step);
+  const from = { ...RBP },
+    to = { ...RBP, ...(typeof target === 'string' ? POSE[target] : target) },
+    f = EASE[ease || 'out'],
+    t0 = performance.now();
+  const step = now => {
+    const k = Math.min(1, (now - t0) / ms),
+      e = f(k);
+    for (const key in to) RBP[key] = from[key] + (to[key] - from[key]) * e;
+    rbApply();
+    if (k < 1) rbTw = requestAnimationFrame(step);
+  };
+  rbTw = requestAnimationFrame(step);
 }
-const RAD=Math.PI/180;
+const RAD = Math.PI / 180;
 // A point on the sword arm, `along` units from the elbow (viewBox coords).
-function rbArmPt(p,along){const s=p.s*RAD,t=(p.s+p.e)*RAD,ex=234-77*Math.sin(s),ey=130+77*Math.cos(s);return {x:ex-along*Math.sin(t),y:ey+along*Math.cos(t)}}
-function rbToPx(pt){const k=rbEl.offsetWidth/300;return {x:rbEl.offsetLeft+pt.x*k,y:rbEl.offsetTop+pt.y*k}}
-function rbSlicePoint(){const p=rbToPx(rbArmPt(POSE.strike,210)),W=rbWorld.clientWidth,H=rbWorld.clientHeight;return {x:Math.min(W*.9,p.x),y:Math.max(H*.15,p.y)}}
-function rbTrail(fromP,toP,big){
-  const c=rbToPx({x:234,y:130}),b=rbToPx(rbArmPt(toP,240)),a0=rbToPx(rbArmPt(fromP,240)),R=Math.hypot(b.x-c.x,b.y-c.y);
-  const aa=Math.atan2(a0.y-c.y,a0.x-c.x),ab=Math.atan2(b.y-c.y,b.x-c.x);let d=(ab-aa)*180/Math.PI;while(d<0)d+=360;
-  const a={x:c.x+R*Math.cos(aa),y:c.y+R*Math.sin(aa)},path=document.createElementNS('http://www.w3.org/2000/svg','path');
-  path.setAttribute('d',`M${a.x} ${a.y}A${R} ${R} 0 ${d>180?1:0} 1 ${b.x} ${b.y}`);path.setAttribute('pathLength','100');path.setAttribute('class','rbArc');
-  path.setAttribute('stroke-width',Math.max(7,R*(big?.12:.07)));$('#rbTrail').appendChild(path);setTimeout(()=>path.remove(),500);
+function rbArmPt(p, along) {
+  const s = p.s * RAD,
+    t = (p.s + p.e) * RAD,
+    ex = 234 - 77 * Math.sin(s),
+    ey = 130 + 77 * Math.cos(s);
+  return { x: ex - along * Math.sin(t), y: ey + along * Math.cos(t) };
 }
-function launchFruit(kind,size){
-  const W=rbWorld.clientWidth,H=rbWorld.clientHeight,sp=rbSlicePoint(),x0=W*.97,y0=H*.98,G2=H*2.2;
-  const vy=-Math.sqrt(2*G2*(y0-sp.y)),T=-vy/G2,vx=(sp.x-x0)/T;
-  sweep(160,420,.25,'square',.06);noiseBurst(.12,.12);
-  rbPose({head:-10},400,'out');
-  return {it:rbItem(fruitSVG(kind),size,x0,y0,vx,vy,(Math.random()-.5)*200),T,kind};
+function rbToPx(pt) {
+  const k = rbEl.offsetWidth / 300;
+  return { x: rbEl.offsetLeft + pt.x * k, y: rbEl.offsetTop + pt.y * k };
 }
-function sliceFruit(f,pieces){
-  const it=f.it;if(!it.el.isConnected)return;
-  const sp={x:it.x,y:it.y},kind=f.kind,size=it.size;
-  it.el.remove();RB.items=RB.items.filter(x=>x!==it);
-  noiseBurst(.18,.2);sweep(2400,500,.18,'sawtooth',.05);tone(1760,.02,.35,'sine',.1);tone(2637,.04,.25,'sine',.05);
-  const spread=size*3;
-  rbItem(fruitSVG(kind,'L'),size,sp.x-size*.15,sp.y,-spread*.6,-spread*.9,-220,.9);
-  rbItem(fruitSVG(kind,'R'),size,sp.x+size*.15,sp.y,spread*.6,-spread*.8,220,.9);
-  for(let i=0;i<(pieces||0);i++){const a=Math.random()*Math.PI-Math.PI;rbItem(fruitSVG(kind,i%2?'L':'R'),size*.35,sp.x,sp.y,Math.cos(a)*spread*(.6+Math.random()),Math.sin(a)*spread*1.2,(Math.random()-.5)*720,.8)}
-  const [,flesh]=FRUITS[kind];for(let i=0;i<10;i++){const a=Math.random()*6.28;rbItem(`<circle cx="50" cy="50" r="40" fill="${flesh}"/>`,size*.12,sp.x,sp.y,Math.cos(a)*spread,Math.sin(a)*spread-spread*.5,0,.7)}
+function rbSlicePoint() {
+  const p = rbToPx(rbArmPt(POSE.strike, 210)),
+    W = rbWorld.clientWidth,
+    H = rbWorld.clientHeight;
+  return { x: Math.min(W * 0.9, p.x), y: Math.max(H * 0.15, p.y) };
+}
+function rbTrail(fromP, toP, big) {
+  const c = rbToPx({ x: 234, y: 130 }),
+    b = rbToPx(rbArmPt(toP, 240)),
+    a0 = rbToPx(rbArmPt(fromP, 240)),
+    R = Math.hypot(b.x - c.x, b.y - c.y);
+  const aa = Math.atan2(a0.y - c.y, a0.x - c.x),
+    ab = Math.atan2(b.y - c.y, b.x - c.x);
+  let d = ((ab - aa) * 180) / Math.PI;
+  while (d < 0) d += 360;
+  const a = { x: c.x + R * Math.cos(aa), y: c.y + R * Math.sin(aa) },
+    path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  path.setAttribute('d', `M${a.x} ${a.y}A${R} ${R} 0 ${d > 180 ? 1 : 0} 1 ${b.x} ${b.y}`);
+  path.setAttribute('pathLength', '100');
+  path.setAttribute('class', 'rbArc');
+  path.setAttribute('stroke-width', Math.max(7, R * (big ? 0.12 : 0.07)));
+  $('#rbTrail').appendChild(path);
+  setTimeout(() => path.remove(), 500);
+}
+function launchFruit(kind, size) {
+  const W = rbWorld.clientWidth,
+    H = rbWorld.clientHeight,
+    sp = rbSlicePoint(),
+    x0 = W * 0.97,
+    y0 = H * 0.98,
+    G2 = H * 2.2;
+  const vy = -Math.sqrt(2 * G2 * (y0 - sp.y)),
+    T = -vy / G2,
+    vx = (sp.x - x0) / T;
+  sweep(160, 420, 0.25, 'square', 0.06);
+  noiseBurst(0.12, 0.12);
+  rbPose({ head: -10 }, 400, 'out');
+  return { it: rbItem(fruitSVG(kind), size, x0, y0, vx, vy, (Math.random() - 0.5) * 200), T, kind };
+}
+function sliceFruit(f, pieces) {
+  const it = f.it;
+  if (!it.el.isConnected) return;
+  const sp = { x: it.x, y: it.y },
+    kind = f.kind,
+    size = it.size;
+  it.el.remove();
+  RB.items = RB.items.filter(x => x !== it);
+  noiseBurst(0.18, 0.2);
+  sweep(2400, 500, 0.18, 'sawtooth', 0.05);
+  tone(1760, 0.02, 0.35, 'sine', 0.1);
+  tone(2637, 0.04, 0.25, 'sine', 0.05);
+  const spread = size * 3;
+  rbItem(fruitSVG(kind, 'L'), size, sp.x - size * 0.15, sp.y, -spread * 0.6, -spread * 0.9, -220, 0.9);
+  rbItem(fruitSVG(kind, 'R'), size, sp.x + size * 0.15, sp.y, spread * 0.6, -spread * 0.8, 220, 0.9);
+  for (let i = 0; i < (pieces || 0); i++) {
+    const a = Math.random() * Math.PI - Math.PI;
+    rbItem(
+      fruitSVG(kind, i % 2 ? 'L' : 'R'),
+      size * 0.35,
+      sp.x,
+      sp.y,
+      Math.cos(a) * spread * (0.6 + Math.random()),
+      Math.sin(a) * spread * 1.2,
+      (Math.random() - 0.5) * 720,
+      0.8
+    );
+  }
+  const [, flesh] = FRUITS[kind];
+  for (let i = 0; i < 10; i++) {
+    const a = Math.random() * 6.28;
+    rbItem(
+      `<circle cx="50" cy="50" r="40" fill="${flesh}"/>`,
+      size * 0.12,
+      sp.x,
+      sp.y,
+      Math.cos(a) * spread,
+      Math.sin(a) * spread - spread * 0.5,
+      0,
+      0.7
+    );
+  }
 }
 // Wind up, strike as the fruit reaches its peak, carry through, back to guard.
-function rbSlash(f,big){
-  const hit=f.T*1000,wind=big?{...POSE.wind,s:-160,e:-115,lean:-7}:POSE.wind,windMs=big?560:300;
-  RB.timers.push(setTimeout(()=>{rbPose(wind,windMs,'out');sweep(big?140:280,big?1500:900,windMs/1000+.1,'sawtooth',.035)},Math.max(0,hit-110-windMs-(big?180:90))));
-  RB.timers.push(setTimeout(()=>rbPose('strike',110,'in'),hit-110));
-  RB.timers.push(setTimeout(()=>{rbTrail({s:-110,e:-50},POSE.follow,big);sliceFruit(f,big?10:0);if(big)retrigger(rbWorld,'shake',300);rbPose('follow',160,'out')},hit));
-  RB.timers.push(setTimeout(()=>rbPose('guard',480,'back'),hit+280));
+function rbSlash(f, big) {
+  const hit = f.T * 1000,
+    wind = big ? { ...POSE.wind, s: -160, e: -115, lean: -7 } : POSE.wind,
+    windMs = big ? 560 : 300;
+  RB.timers.push(
+    setTimeout(
+      () => {
+        rbPose(wind, windMs, 'out');
+        sweep(big ? 140 : 280, big ? 1500 : 900, windMs / 1000 + 0.1, 'sawtooth', 0.035);
+      },
+      Math.max(0, hit - 110 - windMs - (big ? 180 : 90))
+    )
+  );
+  RB.timers.push(setTimeout(() => rbPose('strike', 110, 'in'), hit - 110));
+  RB.timers.push(
+    setTimeout(() => {
+      rbTrail({ s: -110, e: -50 }, POSE.follow, big);
+      sliceFruit(f, big ? 10 : 0);
+      if (big) retrigger(rbWorld, 'shake', 300);
+      rbPose('follow', 160, 'out');
+    }, hit)
+  );
+  RB.timers.push(setTimeout(() => rbPose('guard', 480, 'back'), hit + 280));
 }
 
 // ---------- fanfare with aura (original): riser, wide brass, strings, timpani, sub boom, bells, hall ----------
-function noiseBuf(a){if(!a._nb){const b=a.createBuffer(1,a.sampleRate,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;a._nb=b}return a._nb}
-function fanfare(){
-  const a=ac();if(!a||!S.sfx)return;
-  const T=a.currentTime+.05,bus=a.createGain(),comp=a.createDynamicsCompressor(),send=a.createGain(),rv=reverb();
-  bus.gain.value=.72;send.gain.value=.55;bus.connect(comp);comp.connect(a.destination);if(rv){bus.connect(send);send.connect(rv)}
-  const m=n=>midi(n);
-  const brass=(f,t,d,vol,pan)=>{const t0=T+t,g=a.createGain(),lp=a.createBiquadFilter(),p=a.createStereoPanner?a.createStereoPanner():null;
-    lp.type='lowpass';lp.Q.value=1.5;lp.frequency.setValueAtTime(500,t0);lp.frequency.linearRampToValueAtTime(3200,t0+.07);lp.frequency.linearRampToValueAtTime(1600,t0+d);
-    [-9,0,9].forEach(c=>{const o=a.createOscillator();o.type='sawtooth';o.frequency.value=f;o.detune.value=c;o.connect(lp);o.start(t0);o.stop(t0+d+.2)});
-    g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+.05);g.gain.setValueAtTime(vol*.85,t0+d*.7);g.gain.exponentialRampToValueAtTime(.0001,t0+d+.15);
-    lp.connect(g);if(p){p.pan.value=pan||0;g.connect(p);p.connect(bus)}else g.connect(bus)};
-  const pad=(notes,t,d,vol)=>notes.forEach(n=>{const t0=T+t,g=a.createGain(),lp=a.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1800;
-    [-14,14].forEach(c=>{const o=a.createOscillator();o.type='sawtooth';o.frequency.value=m(n);o.detune.value=c;o.connect(lp);o.start(t0);o.stop(t0+d+1)});
-    g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+.5);g.gain.setValueAtTime(vol,t0+d);g.gain.exponentialRampToValueAtTime(.0001,t0+d+.9);lp.connect(g);g.connect(bus)});
-  const timp=(t,big)=>{const t0=T+t,o=a.createOscillator(),g=a.createGain();o.frequency.setValueAtTime(big?70:82,t0);o.frequency.exponentialRampToValueAtTime(big?48:62,t0+.4);g.gain.setValueAtTime(big?.55:.3,t0);g.gain.exponentialRampToValueAtTime(.001,t0+(big?.9:.4));o.connect(g);g.connect(bus);o.start(t0);o.stop(t0+1)};
-  const noise=(t,d,type,f0,f1,vol,attack)=>{const t0=T+t,src=a.createBufferSource(),bp=a.createBiquadFilter(),g=a.createGain();src.buffer=noiseBuf(a);src.loop=true;bp.type=type;bp.frequency.setValueAtTime(f0,t0);bp.frequency.exponentialRampToValueAtTime(f1,t0+d);
-    g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+(attack||.01));g.gain.exponentialRampToValueAtTime(.0001,t0+d);src.connect(bp);bp.connect(g);g.connect(bus);src.start(t0);src.stop(t0+d+.05)};
-  const bell=(n,t)=>{const t0=T+t;[[1,.06],[2.76,.025],[5.4,.01]].forEach(([r,v])=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=m(n)*r;g.gain.setValueAtTime(v,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+1.4);o.connect(g);g.connect(bus);o.start(t0);o.stop(t0+1.5)})};
+function noiseBuf(a) {
+  if (!a._nb) {
+    const b = a.createBuffer(1, a.sampleRate, a.sampleRate),
+      d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    a._nb = b;
+  }
+  return a._nb;
+}
+function fanfare() {
+  const a = ac();
+  if (!a || !S.sfx) return;
+  const T = a.currentTime + 0.05,
+    bus = a.createGain(),
+    comp = a.createDynamicsCompressor(),
+    send = a.createGain(),
+    rv = reverb();
+  bus.gain.value = 0.72;
+  send.gain.value = 0.55;
+  bus.connect(comp);
+  comp.connect(a.destination);
+  if (rv) {
+    bus.connect(send);
+    send.connect(rv);
+  }
+  const m = n => midi(n);
+  const brass = (f, t, d, vol, pan) => {
+    const t0 = T + t,
+      g = a.createGain(),
+      lp = a.createBiquadFilter(),
+      p = a.createStereoPanner ? a.createStereoPanner() : null;
+    lp.type = 'lowpass';
+    lp.Q.value = 1.5;
+    lp.frequency.setValueAtTime(500, t0);
+    lp.frequency.linearRampToValueAtTime(3200, t0 + 0.07);
+    lp.frequency.linearRampToValueAtTime(1600, t0 + d);
+    [-9, 0, 9].forEach(c => {
+      const o = a.createOscillator();
+      o.type = 'sawtooth';
+      o.frequency.value = f;
+      o.detune.value = c;
+      o.connect(lp);
+      o.start(t0);
+      o.stop(t0 + d + 0.2);
+    });
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol, t0 + 0.05);
+    g.gain.setValueAtTime(vol * 0.85, t0 + d * 0.7);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + 0.15);
+    lp.connect(g);
+    if (p) {
+      p.pan.value = pan || 0;
+      g.connect(p);
+      p.connect(bus);
+    } else g.connect(bus);
+  };
+  const pad = (notes, t, d, vol) =>
+    notes.forEach(n => {
+      const t0 = T + t,
+        g = a.createGain(),
+        lp = a.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 1800;
+      [-14, 14].forEach(c => {
+        const o = a.createOscillator();
+        o.type = 'sawtooth';
+        o.frequency.value = m(n);
+        o.detune.value = c;
+        o.connect(lp);
+        o.start(t0);
+        o.stop(t0 + d + 1);
+      });
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(vol, t0 + 0.5);
+      g.gain.setValueAtTime(vol, t0 + d);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + 0.9);
+      lp.connect(g);
+      g.connect(bus);
+    });
+  const timp = (t, big) => {
+    const t0 = T + t,
+      o = a.createOscillator(),
+      g = a.createGain();
+    o.frequency.setValueAtTime(big ? 70 : 82, t0);
+    o.frequency.exponentialRampToValueAtTime(big ? 48 : 62, t0 + 0.4);
+    g.gain.setValueAtTime(big ? 0.55 : 0.3, t0);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + (big ? 0.9 : 0.4));
+    o.connect(g);
+    g.connect(bus);
+    o.start(t0);
+    o.stop(t0 + 1);
+  };
+  const noise = (t, d, type, f0, f1, vol, attack) => {
+    const t0 = T + t,
+      src = a.createBufferSource(),
+      bp = a.createBiquadFilter(),
+      g = a.createGain();
+    src.buffer = noiseBuf(a);
+    src.loop = true;
+    bp.type = type;
+    bp.frequency.setValueAtTime(f0, t0);
+    bp.frequency.exponentialRampToValueAtTime(f1, t0 + d);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol, t0 + (attack || 0.01));
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
+    src.connect(bp);
+    bp.connect(g);
+    g.connect(bus);
+    src.start(t0);
+    src.stop(t0 + d + 0.05);
+  };
+  const bell = (n, t) => {
+    const t0 = T + t;
+    [
+      [1, 0.06],
+      [2.76, 0.025],
+      [5.4, 0.01],
+    ].forEach(([r, v]) => {
+      const o = a.createOscillator(),
+        g = a.createGain();
+      o.frequency.value = m(n) * r;
+      g.gain.setValueAtTime(v, t0);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.4);
+      o.connect(g);
+      g.connect(bus);
+      o.start(t0);
+      o.stop(t0 + 1.5);
+    });
+  };
   // riser into the ignition (brass enters at 1.0 s)
-  noise(0,1.05,'bandpass',300,7000,.18,1);
-  const B=1.0;
-  [[67,0,.13],[67,.15,.13],[67,.3,.13],[72,.45,.7],[76,1.2,.18],[74,1.4,.18],[72,1.6,.18],[79,1.8,1],[81,2.9,.22],[79,3.15,.22],[76,3.4,.22],[84,3.7,2.3]]
-    .forEach(([n,t,d])=>{brass(m(n),B+t,d,.07,0);brass(m(n-12),B+t,d,.045,-.35)});
-  [[.45,[48,55,64],1.3],[1.8,[47,55,62],1.1],[2.9,[45,53,57],.8],[3.7,[48,55,60,64],2.4]].forEach(([t,ch,d])=>{ch.forEach(n=>brass(m(n),B+t,d,.03,.35));pad(ch.map(n=>n+12),B+t,d,.02)});
-  [.45,1.8].forEach(t=>timp(B+t,true));for(let i=0;i<9;i++)timp(B+3.18+i*.055,false);timp(B+3.7,true);
+  noise(0, 1.05, 'bandpass', 300, 7000, 0.18, 1);
+  const B = 1.0;
+  [
+    [67, 0, 0.13],
+    [67, 0.15, 0.13],
+    [67, 0.3, 0.13],
+    [72, 0.45, 0.7],
+    [76, 1.2, 0.18],
+    [74, 1.4, 0.18],
+    [72, 1.6, 0.18],
+    [79, 1.8, 1],
+    [81, 2.9, 0.22],
+    [79, 3.15, 0.22],
+    [76, 3.4, 0.22],
+    [84, 3.7, 2.3],
+  ].forEach(([n, t, d]) => {
+    brass(m(n), B + t, d, 0.07, 0);
+    brass(m(n - 12), B + t, d, 0.045, -0.35);
+  });
+  [
+    [0.45, [48, 55, 64], 1.3],
+    [1.8, [47, 55, 62], 1.1],
+    [2.9, [45, 53, 57], 0.8],
+    [3.7, [48, 55, 60, 64], 2.4],
+  ].forEach(([t, ch, d]) => {
+    ch.forEach(n => brass(m(n), B + t, d, 0.03, 0.35));
+    pad(
+      ch.map(n => n + 12),
+      B + t,
+      d,
+      0.02
+    );
+  });
+  [0.45, 1.8].forEach(t => timp(B + t, true));
+  for (let i = 0; i < 9; i++) timp(B + 3.18 + i * 0.055, false);
+  timp(B + 3.7, true);
   // the big chord: sub boom, cymbal, bells
-  const t3=T+B+3.7,sb=a.createOscillator(),sg=a.createGain();sb.frequency.setValueAtTime(70,t3);sb.frequency.exponentialRampToValueAtTime(32,t3+1.4);sg.gain.setValueAtTime(.6,t3);sg.gain.exponentialRampToValueAtTime(.001,t3+1.6);sb.connect(sg);sg.connect(bus);sb.start(t3);sb.stop(t3+1.7);
-  noise(B+3.68,2.6,'highpass',5000,9000,.12,.02);
-  [84,88,91,96,91,88,84,88,91,96,100].forEach((n,i)=>bell(n,B+3.85+i*.13));
+  const t3 = T + B + 3.7,
+    sb = a.createOscillator(),
+    sg = a.createGain();
+  sb.frequency.setValueAtTime(70, t3);
+  sb.frequency.exponentialRampToValueAtTime(32, t3 + 1.4);
+  sg.gain.setValueAtTime(0.6, t3);
+  sg.gain.exponentialRampToValueAtTime(0.001, t3 + 1.6);
+  sb.connect(sg);
+  sg.connect(bus);
+  sb.start(t3);
+  sb.stop(t3 + 1.7);
+  noise(B + 3.68, 2.6, 'highpass', 5000, 9000, 0.12, 0.02);
+  [84, 88, 91, 96, 91, 88, 84, 88, 91, 96, 100].forEach((n, i) => bell(n, B + 3.85 + i * 0.13));
 }
 
 // ---------- factory drum and bass for the trials (original), 172 bpm ----------
-function distCurve(k){const n=1024,c=new Float32Array(n);for(let i=0;i<n;i++){const x=i*2/n-1;c[i]=(3+k)*x*20*RAD/(Math.PI+k*Math.abs(x))}return c}
-function playFactoryDnB(){
-  const bus=musicBus(.13);if(!bus)return ()=>{};
-  const a=bus.a,out=bus.out,s16=60/172/4;
+function distCurve(k) {
+  const n = 1024,
+    c = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const x = (i * 2) / n - 1;
+    c[i] = ((3 + k) * x * 20 * RAD) / (Math.PI + k * Math.abs(x));
+  }
+  return c;
+}
+function playFactoryDnB() {
+  const bus = musicBus(0.13);
+  if (!bus) return () => {};
+  const a = bus.a,
+    out = bus.out,
+    s16 = 60 / 172 / 4;
   // reese bass: detuned saws + sub, grit, wobbling filter
-  const bf=a.createBiquadFilter(),sh=a.createWaveShaper(),bg=a.createGain(),lfo=a.createOscillator(),lg=a.createGain();
-  bf.type='lowpass';bf.frequency.value=480;bf.Q.value=5;sh.curve=distCurve(28);bg.gain.value=.0001;
-  lfo.frequency.value=172/60/2;lg.gain.value=300;lfo.connect(lg);lg.connect(bf.frequency);
-  const o1=a.createOscillator(),o2=a.createOscillator(),sub=a.createOscillator(),sg=a.createGain();o1.type=o2.type='sawtooth';o2.detune.value=22;sg.gain.value=.55;
-  o1.connect(sh);o2.connect(sh);sh.connect(bf);bf.connect(bg);sub.connect(sg);sg.connect(bg);bg.connect(out);
-  [o1,o2,sub,lfo].forEach(o=>o.start());
-  const hit=(t,dur,type,f0,f1,vol)=>{const src=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();src.buffer=noiseBuf(a);src.loop=true;f.type=type;f.frequency.setValueAtTime(f0,t);if(f1)f.frequency.exponentialRampToValueAtTime(f1,t+dur);
-    g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);src.connect(f);f.connect(g);g.connect(out);src.start(t);src.stop(t+dur+.02)};
-  const kick=t=>{const o=a.createOscillator(),g=a.createGain();o.frequency.setValueAtTime(170,t);o.frequency.exponentialRampToValueAtTime(44,t+.11);g.gain.setValueAtTime(1.3,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g);g.connect(out);o.start(t);o.stop(t+.32);hit(t,.015,'highpass',3000,0,.5)};
-  const snare=(t,v)=>{hit(t,.17,'bandpass',1900,1400,1.1*v);hit(t,.13,'highpass',1200,0,.9*v);const o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.setValueAtTime(210,t);o.frequency.exponentialRampToValueAtTime(150,t+.08);g.gain.setValueAtTime(.45*v,t);g.gain.exponentialRampToValueAtTime(.001,t+.1);o.connect(g);g.connect(out);o.start(t);o.stop(t+.12)};
-  const hat=(t,v,open)=>hit(t,open?.16:.035,'highpass',8000,0,v);
-  const clankAt=t=>{[[523,.18],[1312,.12],[2087,.08],[3150,.05]].forEach(([f,v])=>{const o=a.createOscillator(),g=a.createGain();o.type='square';o.frequency.value=f*(.97+Math.random()*.06);g.gain.setValueAtTime(v*.5,t);g.gain.exponentialRampToValueAtTime(.001,t+.28);o.connect(g);g.connect(out);o.start(t);o.stop(t+.3)});hit(t,.08,'bandpass',2500,0,.35)};
-  const hiss=t=>{const src=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();src.buffer=noiseBuf(a);src.loop=true;f.type='highpass';f.frequency.value=3500;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.12,t+.5);g.gain.exponentialRampToValueAtTime(.0001,t+1.1);src.connect(f);f.connect(g);g.connect(out);src.start(t);src.stop(t+1.2)};
-  const K=[0,10,16,26],SN=[4,12,20,28],GH=[7,15,18,23,31],OPEN=[14,30];
-  const BASS=[[0,6],[8,2],[10,6],[16,6],[24,2],[26,5]],ROOTS=[40,40,36,38];   // E E C D, two bars each
-  let t0=a.currentTime+.12,step=0,alive=true;
-  const iv=setInterval(()=>{
-    if(!alive)return;
-    while(t0+step*s16<a.currentTime+.2){
-      const t=t0+step*s16,i=step%32,phrase=Math.floor(step/32),intro=step<64,root=ROOTS[phrase%4];
-      if(i===0){o1.frequency.setValueAtTime(midi(root),t);o2.frequency.setValueAtTime(midi(root),t);sub.frequency.setValueAtTime(midi(root-12),t);if(phrase%4===0)hiss(t)}
-      BASS.forEach(([st,len])=>{if(st===i){bg.gain.setValueAtTime(.0001,t);bg.gain.exponentialRampToValueAtTime(.2,t+.01);bg.gain.setValueAtTime(.18,t+len*s16*.85);bg.gain.exponentialRampToValueAtTime(.0001,t+len*s16)}});
-      if(i%2===0)hat(t,i%4===2?.22:.12);
-      if(OPEN.includes(i))hat(t,.18,true);
-      if(!intro){if(K.includes(i))kick(t);if(SN.includes(i))snare(t,1);if(GH.includes(i))snare(t,.22);if(i===22&&phrase%2===1)clankAt(t)}
+  const bf = a.createBiquadFilter(),
+    sh = a.createWaveShaper(),
+    bg = a.createGain(),
+    lfo = a.createOscillator(),
+    lg = a.createGain();
+  bf.type = 'lowpass';
+  bf.frequency.value = 480;
+  bf.Q.value = 5;
+  sh.curve = distCurve(28);
+  bg.gain.value = 0.0001;
+  lfo.frequency.value = 172 / 60 / 2;
+  lg.gain.value = 300;
+  lfo.connect(lg);
+  lg.connect(bf.frequency);
+  const o1 = a.createOscillator(),
+    o2 = a.createOscillator(),
+    sub = a.createOscillator(),
+    sg = a.createGain();
+  o1.type = o2.type = 'sawtooth';
+  o2.detune.value = 22;
+  sg.gain.value = 0.55;
+  o1.connect(sh);
+  o2.connect(sh);
+  sh.connect(bf);
+  bf.connect(bg);
+  sub.connect(sg);
+  sg.connect(bg);
+  bg.connect(out);
+  [o1, o2, sub, lfo].forEach(o => o.start());
+  const hit = (t, dur, type, f0, f1, vol) => {
+    const src = a.createBufferSource(),
+      f = a.createBiquadFilter(),
+      g = a.createGain();
+    src.buffer = noiseBuf(a);
+    src.loop = true;
+    f.type = type;
+    f.frequency.setValueAtTime(f0, t);
+    if (f1) f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    src.connect(f);
+    f.connect(g);
+    g.connect(out);
+    src.start(t);
+    src.stop(t + dur + 0.02);
+  };
+  const kick = t => {
+    const o = a.createOscillator(),
+      g = a.createGain();
+    o.frequency.setValueAtTime(170, t);
+    o.frequency.exponentialRampToValueAtTime(44, t + 0.11);
+    g.gain.setValueAtTime(1.3, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+    o.connect(g);
+    g.connect(out);
+    o.start(t);
+    o.stop(t + 0.32);
+    hit(t, 0.015, 'highpass', 3000, 0, 0.5);
+  };
+  const snare = (t, v) => {
+    hit(t, 0.17, 'bandpass', 1900, 1400, 1.1 * v);
+    hit(t, 0.13, 'highpass', 1200, 0, 0.9 * v);
+    const o = a.createOscillator(),
+      g = a.createGain();
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(210, t);
+    o.frequency.exponentialRampToValueAtTime(150, t + 0.08);
+    g.gain.setValueAtTime(0.45 * v, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+    o.connect(g);
+    g.connect(out);
+    o.start(t);
+    o.stop(t + 0.12);
+  };
+  const hat = (t, v, open) => hit(t, open ? 0.16 : 0.035, 'highpass', 8000, 0, v);
+  const clankAt = t => {
+    [
+      [523, 0.18],
+      [1312, 0.12],
+      [2087, 0.08],
+      [3150, 0.05],
+    ].forEach(([f, v]) => {
+      const o = a.createOscillator(),
+        g = a.createGain();
+      o.type = 'square';
+      o.frequency.value = f * (0.97 + Math.random() * 0.06);
+      g.gain.setValueAtTime(v * 0.5, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+      o.connect(g);
+      g.connect(out);
+      o.start(t);
+      o.stop(t + 0.3);
+    });
+    hit(t, 0.08, 'bandpass', 2500, 0, 0.35);
+  };
+  const hiss = t => {
+    const src = a.createBufferSource(),
+      f = a.createBiquadFilter(),
+      g = a.createGain();
+    src.buffer = noiseBuf(a);
+    src.loop = true;
+    f.type = 'highpass';
+    f.frequency.value = 3500;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.12, t + 0.5);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 1.1);
+    src.connect(f);
+    f.connect(g);
+    g.connect(out);
+    src.start(t);
+    src.stop(t + 1.2);
+  };
+  const K = [0, 10, 16, 26],
+    SN = [4, 12, 20, 28],
+    GH = [7, 15, 18, 23, 31],
+    OPEN = [14, 30];
+  const BASS = [
+      [0, 6],
+      [8, 2],
+      [10, 6],
+      [16, 6],
+      [24, 2],
+      [26, 5],
+    ],
+    ROOTS = [40, 40, 36, 38]; // E E C D, two bars each
+  let t0 = a.currentTime + 0.12,
+    step = 0,
+    alive = true;
+  const iv = setInterval(() => {
+    if (!alive) return;
+    while (t0 + step * s16 < a.currentTime + 0.2) {
+      const t = t0 + step * s16,
+        i = step % 32,
+        phrase = Math.floor(step / 32),
+        intro = step < 64,
+        root = ROOTS[phrase % 4];
+      if (i === 0) {
+        o1.frequency.setValueAtTime(midi(root), t);
+        o2.frequency.setValueAtTime(midi(root), t);
+        sub.frequency.setValueAtTime(midi(root - 12), t);
+        if (phrase % 4 === 0) hiss(t);
+      }
+      BASS.forEach(([st, len]) => {
+        if (st === i) {
+          bg.gain.setValueAtTime(0.0001, t);
+          bg.gain.exponentialRampToValueAtTime(0.2, t + 0.01);
+          bg.gain.setValueAtTime(0.18, t + len * s16 * 0.85);
+          bg.gain.exponentialRampToValueAtTime(0.0001, t + len * s16);
+        }
+      });
+      if (i % 2 === 0) hat(t, i % 4 === 2 ? 0.22 : 0.12);
+      if (OPEN.includes(i)) hat(t, 0.18, true);
+      if (!intro) {
+        if (K.includes(i)) kick(t);
+        if (SN.includes(i)) snare(t, 1);
+        if (GH.includes(i)) snare(t, 0.22);
+        if (i === 22 && phrase % 2 === 1) clankAt(t);
+      }
       step++;
     }
-  },25);
-  return ()=>{alive=false;clearInterval(iv);bus.stop();setTimeout(()=>{[o1,o2,sub,lfo].forEach(o=>{try{o.stop()}catch(e){}})},1000)};
+  }, 25);
+  return () => {
+    alive = false;
+    clearInterval(iv);
+    bus.stop();
+    setTimeout(() => {
+      [o1, o2, sub, lfo].forEach(o => {
+        try {
+          o.stop();
+        } catch (e) {}
+      });
+    }, 1000);
+  };
 }
 
 // ---------- giant watermelon: time stops, six-cut flurry, sheathe, delayed split ----------
-const FLURRY=[{s:-150,e:-105,lean:-6},{s:-55,e:10,lean:6},{s:-172,e:-35,lean:-4},{s:-35,e:-55,lean:7},{s:-125,e:-125,lean:-5},{s:-70,e:-5,lean:8}];
-const CUT_ANG=[-20,70,25,115,-60,160];
-function rbCutLine(cx,cy,len,ang,k){
-  const a=ang*RAD,dx=Math.cos(a)*len,dy=Math.sin(a)*len,ln=document.createElementNS('http://www.w3.org/2000/svg','line');
-  [['x1',cx-dx],['y1',cy-dy],['x2',cx+dx],['y2',cy+dy],['pathLength',100],['class','rbCut'],['stroke-width',Math.max(4,len*.05)]].forEach(([n,v])=>ln.setAttribute(n,v));
-  $('#rbTrail').appendChild(ln);RB.cuts=(RB.cuts||[]);RB.cuts.push(ln);
-  noiseBurst(.07,.16);sweep(3200+k*260,900,.12,'sawtooth',.04);tone(1760+k*140,.01,.25,'sine',.07);
+const FLURRY = [
+  { s: -150, e: -105, lean: -6 },
+  { s: -55, e: 10, lean: 6 },
+  { s: -172, e: -35, lean: -4 },
+  { s: -35, e: -55, lean: 7 },
+  { s: -125, e: -125, lean: -5 },
+  { s: -70, e: -5, lean: 8 },
+];
+const CUT_ANG = [-20, 70, 25, 115, -60, 160];
+function rbCutLine(cx, cy, len, ang, k) {
+  const a = ang * RAD,
+    dx = Math.cos(a) * len,
+    dy = Math.sin(a) * len,
+    ln = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+  [
+    ['x1', cx - dx],
+    ['y1', cy - dy],
+    ['x2', cx + dx],
+    ['y2', cy + dy],
+    ['pathLength', 100],
+    ['class', 'rbCut'],
+    ['stroke-width', Math.max(4, len * 0.05)],
+  ].forEach(([n, v]) => ln.setAttribute(n, v));
+  $('#rbTrail').appendChild(ln);
+  RB.cuts = RB.cuts || [];
+  RB.cuts.push(ln);
+  noiseBurst(0.07, 0.16);
+  sweep(3200 + k * 260, 900, 0.12, 'sawtooth', 0.04);
+  tone(1760 + k * 140, 0.01, 0.25, 'sine', 0.07);
 }
-function wedgeSVG(a0,a1){
-  const P=(a,r)=>`${(50+r*Math.cos(a*RAD)).toFixed(1)} ${(50+r*Math.sin(a*RAD)).toFixed(1)}`;
-  const mid=(a0+a1)/2,seeds=[.45,.68].map(r=>`<ellipse cx="${(50+38*r*Math.cos(mid*RAD)).toFixed(1)}" cy="${(50+38*r*Math.sin(mid*RAD)).toFixed(1)}" rx="2" ry="3.2" fill="#1d1d1d" transform="rotate(${mid+90} ${(50+38*r*Math.cos(mid*RAD)).toFixed(1)} ${(50+38*r*Math.sin(mid*RAD)).toFixed(1)})"/>`).join('');
-  return `<path d="M50 50L${P(a0,46)}A46 46 0 0 1 ${P(a1,46)}Z" fill="#2e9e4f"/><path d="M50 50L${P(a0,40)}A40 40 0 0 1 ${P(a1,40)}Z" fill="#c9f2b0"/><path d="M50 50L${P(a0,37)}A37 37 0 0 1 ${P(a1,37)}Z" fill="#ff4d6d"/>${seeds}`;
+function wedgeSVG(a0, a1) {
+  const P = (a, r) => `${(50 + r * Math.cos(a * RAD)).toFixed(1)} ${(50 + r * Math.sin(a * RAD)).toFixed(1)}`;
+  const mid = (a0 + a1) / 2,
+    seeds = [0.45, 0.68]
+      .map(
+        r =>
+          `<ellipse cx="${(50 + 38 * r * Math.cos(mid * RAD)).toFixed(1)}" cy="${(50 + 38 * r * Math.sin(mid * RAD)).toFixed(1)}" rx="2" ry="3.2" fill="#1d1d1d" transform="rotate(${mid + 90} ${(50 + 38 * r * Math.cos(mid * RAD)).toFixed(1)} ${(50 + 38 * r * Math.sin(mid * RAD)).toFixed(1)})"/>`
+      )
+      .join('');
+  return `<path d="M50 50L${P(a0, 46)}A46 46 0 0 1 ${P(a1, 46)}Z" fill="#2e9e4f"/><path d="M50 50L${P(a0, 40)}A40 40 0 0 1 ${P(a1, 40)}Z" fill="#c9f2b0"/><path d="M50 50L${P(a0, 37)}A37 37 0 0 1 ${P(a1, 37)}Z" fill="#ff4d6d"/>${seeds}`;
 }
-function rbGiantFlurry(){
-  const size=Math.min(rbWorld.clientWidth,rbWorld.clientHeight)*.36;let f;
-  rbAt(2650,()=>{f=launchFruit('watermelon',size);RB.timers.push(setTimeout(()=>{f.it.hold=true;f.it.vx=f.it.vy=0;sweep(900,300,.5,'sine',.05)},f.T*1000))});
-  rbAt(3000,()=>{rbWorld.classList.add('cine');rbPose({...POSE.wind,s:-160,e:-120,lean:-9,head:-10},420,'out');sweep(120,900,.7,'sawtooth',.035)});
-  FLURRY.forEach((p,i)=>rbAt(3600+i*125,()=>{rbPose({...p,head:-6},85,'in');setTimeout(()=>{if(f)rbCutLine(f.it.x,f.it.y,size*.78,CUT_ANG[i],i)},75)}));
-  rbAt(4370,()=>{rbPose({...POSE.follow,lean:4,head:-4},220,'out')});
-  rbAt(4550,()=>{rbEl.classList.remove('armed','giant');tone(2400,0,.05,'square',.06);tone(1200,.06,.08,'square',.05);(RB.cuts||[]).forEach(c=>c.classList.add('fade'))});
-  rbAt(5150,()=>{
-    if(!f)return;const it=f.it,cx=it.x,cy=it.y;it.el.remove();RB.items=RB.items.filter(x=>x!==it);(RB.cuts||[]).forEach(c=>c.remove());RB.cuts=[];
-    retrigger(rbWorld,'shake',300);retrigger(rbWorld,'flash',500);noiseBurst(.5,.25);sweep(200,60,.6,'sine',.3);
-    for(let k=0;k<8;k++){const a0=k*45,mid=(a0+22.5)*RAD,sp=size*(1.1+Math.random()*.4);
-      const piece=rbItem(wedgeSVG(a0,a0+45),size,cx,cy,Math.cos(mid)*sp,Math.sin(mid)*sp-size*1.2,(Math.random()-.5)*160,.55);piece.r=0}
-    const [,flesh]=FRUITS.watermelon;for(let i=0;i<16;i++){const a=Math.random()*6.28,sp=size*(1.5+Math.random()*1.5);rbItem(`<circle cx="50" cy="50" r="40" fill="${flesh}"/>`,size*.07,cx,cy,Math.cos(a)*sp,Math.sin(a)*sp-size,0,.6)}
+function rbGiantFlurry() {
+  const size = Math.min(rbWorld.clientWidth, rbWorld.clientHeight) * 0.36;
+  let f;
+  rbAt(2650, () => {
+    f = launchFruit('watermelon', size);
+    RB.timers.push(
+      setTimeout(() => {
+        f.it.hold = true;
+        f.it.vx = f.it.vy = 0;
+        sweep(900, 300, 0.5, 'sine', 0.05);
+      }, f.T * 1000)
+    );
+  });
+  rbAt(3000, () => {
+    rbWorld.classList.add('cine');
+    rbPose({ ...POSE.wind, s: -160, e: -120, lean: -9, head: -10 }, 420, 'out');
+    sweep(120, 900, 0.7, 'sawtooth', 0.035);
+  });
+  FLURRY.forEach((p, i) =>
+    rbAt(3600 + i * 125, () => {
+      rbPose({ ...p, head: -6 }, 85, 'in');
+      setTimeout(() => {
+        if (f) rbCutLine(f.it.x, f.it.y, size * 0.78, CUT_ANG[i], i);
+      }, 75);
+    })
+  );
+  rbAt(4370, () => {
+    rbPose({ ...POSE.follow, lean: 4, head: -4 }, 220, 'out');
+  });
+  rbAt(4550, () => {
+    rbEl.classList.remove('armed', 'giant');
+    tone(2400, 0, 0.05, 'square', 0.06);
+    tone(1200, 0.06, 0.08, 'square', 0.05);
+    (RB.cuts || []).forEach(c => c.classList.add('fade'));
+  });
+  rbAt(5150, () => {
+    if (!f) return;
+    const it = f.it,
+      cx = it.x,
+      cy = it.y;
+    it.el.remove();
+    RB.items = RB.items.filter(x => x !== it);
+    (RB.cuts || []).forEach(c => c.remove());
+    RB.cuts = [];
+    retrigger(rbWorld, 'shake', 300);
+    retrigger(rbWorld, 'flash', 500);
+    noiseBurst(0.5, 0.25);
+    sweep(200, 60, 0.6, 'sine', 0.3);
+    for (let k = 0; k < 8; k++) {
+      const a0 = k * 45,
+        mid = (a0 + 22.5) * RAD,
+        sp = size * (1.1 + Math.random() * 0.4);
+      const piece = rbItem(
+        wedgeSVG(a0, a0 + 45),
+        size,
+        cx,
+        cy,
+        Math.cos(mid) * sp,
+        Math.sin(mid) * sp - size * 1.2,
+        (Math.random() - 0.5) * 160,
+        0.55
+      );
+      piece.r = 0;
+    }
+    const [, flesh] = FRUITS.watermelon;
+    for (let i = 0; i < 16; i++) {
+      const a = Math.random() * 6.28,
+        sp = size * (1.5 + Math.random() * 1.5);
+      rbItem(
+        `<circle cx="50" cy="50" r="40" fill="${flesh}"/>`,
+        size * 0.07,
+        cx,
+        cy,
+        Math.cos(a) * sp,
+        Math.sin(a) * sp - size,
+        0,
+        0.6
+      );
+    }
   });
 }
 
 // ---------- endings ----------
-function robotFinish(perfect,mode){
-  RB.ending=true;RB.timers.forEach(clearTimeout);RB.timers=[];
-  if(!perfect){retrigger(rbEl,'bop',600);rbPose({head:-14,ls:-25,le:-40,s:25,e:40},250,'out');setTimeout(()=>rbPose('rest',500,'back'),650);[659,523,784].forEach((f,i)=>tone(f,i*.12,.15,'square',.06));return 900}
-  app.classList.add('biting');rbSet(RB_STEPS);
-  rbAt(300,()=>{retrigger(rbWorld,'flicker',950);fanfare();retrigger(rbEl,'bop',600);rbPose({head:-8},500,'out')});
-  rbAt(1300,()=>{rbEl.classList.add('armed');if(mode==='giant')rbEl.classList.add('giant');rbPose('hero',520,'back');sweep(90,180,1.2,'sawtooth',.04,0,7,25)});
-  rbAt(2300,()=>rbPose('guard',520,'inout'));
-  if(mode==='giant')rbGiantFlurry();
-  else{
-    shuffle(Object.keys(FRUITS)).slice(0,3).forEach((k,i)=>rbAt(3000+i*1150,()=>{const f=launchFruit(k,Math.min(rbWorld.clientWidth,rbWorld.clientHeight)*.15);rbSlash(f,false)}));
+function robotFinish(perfect, mode) {
+  RB.ending = true;
+  RB.timers.forEach(clearTimeout);
+  RB.timers = [];
+  if (!perfect) {
+    retrigger(rbEl, 'bop', 600);
+    rbPose({ head: -14, ls: -25, le: -40, s: 25, e: 40 }, 250, 'out');
+    setTimeout(() => rbPose('rest', 500, 'back'), 650);
+    [659, 523, 784].forEach((f, i) => tone(f, i * 0.12, 0.15, 'square', 0.06));
+    return 900;
   }
-  rbAt(6800,()=>{$('#rbBowl').classList.add('up');[523,659,784,1047,1319].forEach((f,i)=>tone(f,i*.08,.4,'triangle',.12))});
-  if(mode==='giant'){rbAt(7300,()=>{rbEl.classList.add('happy');rbPose({...POSE.rest,head:16,lean:4,ls:-30,le:-100},600,'inout');setTimeout(()=>rbPose('rest',600,'inout'),1100);setTimeout(()=>rbWorld.classList.remove('cine'),300)});return 8800}
-  rbAt(7300,()=>{rbPose('rest',650,'inout');setTimeout(()=>rbEl.classList.remove('armed','giant'),500);rbEl.classList.add('happy');retrigger(rbEl,'bop',600);[988,1319].forEach((f,i)=>tone(f,i*.12,.12,'square',.06))});
+  app.classList.add('biting');
+  rbSet(RB_STEPS);
+  rbAt(300, () => {
+    retrigger(rbWorld, 'flicker', 950);
+    fanfare();
+    retrigger(rbEl, 'bop', 600);
+    rbPose({ head: -8 }, 500, 'out');
+  });
+  rbAt(1300, () => {
+    rbEl.classList.add('armed');
+    if (mode === 'giant') rbEl.classList.add('giant');
+    rbPose('hero', 520, 'back');
+    sweep(90, 180, 1.2, 'sawtooth', 0.04, 0, 7, 25);
+  });
+  rbAt(2300, () => rbPose('guard', 520, 'inout'));
+  if (mode === 'giant') rbGiantFlurry();
+  else {
+    shuffle(Object.keys(FRUITS))
+      .slice(0, 3)
+      .forEach((k, i) =>
+        rbAt(3000 + i * 1150, () => {
+          const f = launchFruit(k, Math.min(rbWorld.clientWidth, rbWorld.clientHeight) * 0.15);
+          rbSlash(f, false);
+        })
+      );
+  }
+  rbAt(6800, () => {
+    $('#rbBowl').classList.add('up');
+    [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * 0.08, 0.4, 'triangle', 0.12));
+  });
+  if (mode === 'giant') {
+    rbAt(7300, () => {
+      rbEl.classList.add('happy');
+      rbPose({ ...POSE.rest, head: 16, lean: 4, ls: -30, le: -100 }, 600, 'inout');
+      setTimeout(() => rbPose('rest', 600, 'inout'), 1100);
+      setTimeout(() => rbWorld.classList.remove('cine'), 300);
+    });
+    return 8800;
+  }
+  rbAt(7300, () => {
+    rbPose('rest', 650, 'inout');
+    setTimeout(() => rbEl.classList.remove('armed', 'giant'), 500);
+    rbEl.classList.add('happy');
+    retrigger(rbEl, 'bop', 600);
+    [988, 1319].forEach((f, i) => tone(f, i * 0.12, 0.12, 'square', 0.06));
+  });
   return 8800;
 }
-function robotReset(){
-  RB.timers.forEach(clearTimeout);RB.timers=[];RB.ending=false;cancelAnimationFrame(rbTw);
-  RB.items.forEach(it=>it.el.remove());RB.items=[];$('#rbTrail').innerHTML='';rbFx.querySelectorAll('.rbSpark').forEach(e=>e.remove());
-  rbEl.classList.remove('armed','giant','happy','bop');rbWorld.classList.remove('cine','flash');RB.cuts=[];rbDoorReset();Object.assign(RBP,POSE.rest);rbApply();$('#rbBowl').classList.remove('up');
+function robotReset() {
+  RB.timers.forEach(clearTimeout);
+  RB.timers = [];
+  RB.ending = false;
+  cancelAnimationFrame(rbTw);
+  RB.items.forEach(it => it.el.remove());
+  RB.items = [];
+  $('#rbTrail').innerHTML = '';
+  rbFx.querySelectorAll('.rbSpark').forEach(e => e.remove());
+  rbEl.classList.remove('armed', 'giant', 'happy', 'bop');
+  rbWorld.classList.remove('cine', 'flash');
+  RB.cuts = [];
+  rbDoorReset();
+  Object.assign(RBP, POSE.rest);
+  rbApply();
+  $('#rbBowl').classList.remove('up');
   rbSet(0);
 }
-function robotSync(){rbSet(G?rbTarget(G.good):0)}
-
+function robotSync() {
+  rbSet(GAME.playing() ? rbTarget(GAME.good()) : 0);
+}
 
 // ---------- garage door: a surprise behind it, once per break ----------
-const RB_SCENES=[
-  {name:'robot friend',svg:`<rect width="200" height="160" fill="#3b2f4a"/><rect y="124" width="200" height="36" fill="#2b2238"/><g class="hop"><rect x="86" y="120" width="10" height="16" rx="3" fill="#c94f7c"/><rect x="104" y="120" width="10" height="16" rx="3" fill="#c94f7c"/><rect x="80" y="80" width="40" height="44" rx="8" fill="#ff7aa8"/><circle cx="100" cy="100" r="7" fill="#ffd23f"/><rect x="62" y="86" width="20" height="10" rx="5" fill="#ff7aa8"/><g class="wave"><rect x="118" y="64" width="10" height="28" rx="5" fill="#ff7aa8"/></g><rect x="76" y="48" width="48" height="36" rx="10" fill="#ffd1e1"/><rect x="84" y="58" width="32" height="14" rx="6" fill="#2b2238"/><circle cx="94" cy="65" r="4" fill="#4cf2ff"/><circle cx="106" cy="65" r="4" fill="#4cf2ff"/><path d="M93 76q7 5 14 0" stroke="#c94f7c" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M100 48V38" stroke="#9aa3b5" stroke-width="3"/><circle class="tw" cx="100" cy="35" r="5" fill="#ffd23f"/></g><path class="heart" d="M100 24c-4-6-12-2-8 4l8 8 8-8c4-6-4-10-8-4z" fill="#ff4d6d"/>`,
-    snd(){[988,1319,1175,1568].forEach((f,i)=>tone(f,i*.13,.1,'square',.05));setTimeout(()=>[1568,2093].forEach((f,i)=>tone(f,i*.1,.12,'square',.04)),900)}},
-  {name:'broom closet',svg:`<rect width="200" height="160" fill="#7a5532"/><path d="M25 0V140M50 0V140M75 0V140M100 0V140M125 0V140M150 0V140M175 0V140" stroke="#6a4728" stroke-width="2"/><rect x="14" y="40" width="72" height="6" fill="#5a3a1e"/><rect x="20" y="20" width="12" height="20" rx="3" fill="#4cc9f0"/><rect x="38" y="25" width="10" height="15" rx="3" fill="#ffd23f"/><rect x="54" y="18" width="14" height="22" rx="3" fill="#7bd389"/><rect y="140" width="200" height="20" fill="#4a3220"/><path d="M20 112h40l-4 30H24z" fill="#9aa3b5"/><path d="M20 112q20-18 40 0" stroke="#666" stroke-width="2" fill="none"/><rect x="176" y="40" width="5" height="96" fill="#9aa3b5"/><path d="M168 132h21l4 10h-29z" fill="#cfd6e4"/><ellipse class="dust" cx="140" cy="138" rx="34" ry="9" fill="#d8c3a5"/><g class="topple"><rect x="84" y="28" width="6" height="92" fill="#c98a4b"/><rect x="76" y="114" width="22" height="6" fill="#e63946"/><path d="M75 120h24l6 20H69z" fill="#ffd23f"/></g>`,
-    snd(){setTimeout(()=>{noiseBurst(.35,.2);[300,260,210].forEach((f,i)=>tone(f,i*.07,.12,'square',.06))},1500)}},
-  {name:'penguins',svg:`<defs><linearGradient id="rbSky" x2="0" y2="1"><stop offset="0" stop-color="#bfe7ff"/><stop offset="1" stop-color="#eef9ff"/></linearGradient></defs><rect width="200" height="160" fill="url(#rbSky)"/><circle cx="40" cy="34" r="14" fill="#fff6c8"/><path d="M0 96L30 70L52 88L86 60L120 92L150 72L200 98V160H0Z" fill="#dff1fb"/><rect y="112" width="200" height="48" fill="#fff"/><path d="M0 116q50 8 100 0t100 0" stroke="#cfe6f5" stroke-width="3" fill="none"/><g class="waddle" style="animation-delay:0s"><g transform="translate(205 108)"><g class="rock"><ellipse cx="10" cy="18" rx="10" ry="13" fill="#1d1d2e"/><ellipse cx="10" cy="20" rx="6.5" ry="9.5" fill="#fff"/><circle cx="7" cy="9" r="1.7" fill="#fff"/><circle cx="13" cy="9" r="1.7" fill="#fff"/><circle cx="7.3" cy="9.2" r=".9" fill="#000"/><circle cx="13.3" cy="9.2" r=".9" fill="#000"/><path d="M8 12l2 3 2-3z" fill="#ff8c42"/><path d="M0 18q-3 5 1 8M20 18q3 5-1 8" stroke="#1d1d2e" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M4 31h5M11 31h5" stroke="#ff8c42" stroke-width="2.5" stroke-linecap="round"/></g></g></g><g class="waddle" style="animation-delay:0.35s"><g transform="translate(232 112)"><g class="rock"><ellipse cx="10" cy="18" rx="10" ry="13" fill="#1d1d2e"/><ellipse cx="10" cy="20" rx="6.5" ry="9.5" fill="#fff"/><circle cx="7" cy="9" r="1.7" fill="#fff"/><circle cx="13" cy="9" r="1.7" fill="#fff"/><circle cx="7.3" cy="9.2" r=".9" fill="#000"/><circle cx="13.3" cy="9.2" r=".9" fill="#000"/><path d="M8 12l2 3 2-3z" fill="#ff8c42"/><path d="M0 18q-3 5 1 8M20 18q3 5-1 8" stroke="#1d1d2e" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M4 31h5M11 31h5" stroke="#ff8c42" stroke-width="2.5" stroke-linecap="round"/></g></g></g><g class="waddle" style="animation-delay:0.7s"><g transform="translate(259 106)"><g class="rock"><ellipse cx="10" cy="18" rx="10" ry="13" fill="#1d1d2e"/><ellipse cx="10" cy="20" rx="6.5" ry="9.5" fill="#fff"/><circle cx="7" cy="9" r="1.7" fill="#fff"/><circle cx="13" cy="9" r="1.7" fill="#fff"/><circle cx="7.3" cy="9.2" r=".9" fill="#000"/><circle cx="13.3" cy="9.2" r=".9" fill="#000"/><path d="M8 12l2 3 2-3z" fill="#ff8c42"/><path d="M0 18q-3 5 1 8M20 18q3 5-1 8" stroke="#1d1d2e" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M4 31h5M11 31h5" stroke="#ff8c42" stroke-width="2.5" stroke-linecap="round"/></g></g></g><g class="slide"><g transform="translate(215 118)"><ellipse cx="10" cy="18" rx="10" ry="13" fill="#1d1d2e"/><ellipse cx="10" cy="20" rx="6.5" ry="9.5" fill="#fff"/><circle cx="7" cy="9" r="1.7" fill="#fff"/><circle cx="13" cy="9" r="1.7" fill="#fff"/><path d="M8 12l2 3 2-3z" fill="#ff8c42"/></g></g><circle class="flake" cx="0" cy="0" r="1.2" fill="#fff" style="animation-duration:3s;animation-delay:-0.0s"/><circle class="flake" cx="37" cy="0" r="1.7999999999999998" fill="#fff" style="animation-duration:4s;animation-delay:-0.7s"/><circle class="flake" cx="74" cy="0" r="2.4" fill="#fff" style="animation-duration:5s;animation-delay:-1.4s"/><circle class="flake" cx="111" cy="0" r="1.2" fill="#fff" style="animation-duration:6s;animation-delay:-2.1s"/><circle class="flake" cx="148" cy="0" r="1.7999999999999998" fill="#fff" style="animation-duration:3s;animation-delay:-2.8s"/><circle class="flake" cx="185" cy="0" r="2.4" fill="#fff" style="animation-duration:4s;animation-delay:-3.5s"/><circle class="flake" cx="22" cy="0" r="1.2" fill="#fff" style="animation-duration:5s;animation-delay:-0.2s"/><circle class="flake" cx="59" cy="0" r="1.7999999999999998" fill="#fff" style="animation-duration:6s;animation-delay:-0.9s"/><circle class="flake" cx="96" cy="0" r="2.4" fill="#fff" style="animation-duration:3s;animation-delay:-1.6s"/><circle class="flake" cx="133" cy="0" r="1.2" fill="#fff" style="animation-duration:4s;animation-delay:-2.3s"/><circle class="flake" cx="170" cy="0" r="1.7999999999999998" fill="#fff" style="animation-duration:5s;animation-delay:-3.0s"/><circle class="flake" cx="7" cy="0" r="2.4" fill="#fff" style="animation-duration:6s;animation-delay:-3.7s"/><circle class="flake" cx="44" cy="0" r="1.2" fill="#fff" style="animation-duration:3s;animation-delay:-0.4s"/><circle class="flake" cx="81" cy="0" r="1.7999999999999998" fill="#fff" style="animation-duration:4s;animation-delay:-1.1s"/><circle class="flake" cx="118" cy="0" r="2.4" fill="#fff" style="animation-duration:5s;animation-delay:-1.8s"/><circle class="flake" cx="155" cy="0" r="1.2" fill="#fff" style="animation-duration:6s;animation-delay:-2.5s"/><circle class="flake" cx="192" cy="0" r="1.7999999999999998" fill="#fff" style="animation-duration:3s;animation-delay:-3.2s"/><circle class="flake" cx="29" cy="0" r="2.4" fill="#fff" style="animation-duration:4s;animation-delay:-3.9s"/><circle class="flake" cx="66" cy="0" r="1.2" fill="#fff" style="animation-duration:5s;animation-delay:-0.6s"/><circle class="flake" cx="103" cy="0" r="1.7999999999999998" fill="#fff" style="animation-duration:6s;animation-delay:-1.3s"/><circle class="flake" cx="140" cy="0" r="2.4" fill="#fff" style="animation-duration:3s;animation-delay:-2.0s"/><circle class="flake" cx="177" cy="0" r="1.2" fill="#fff" style="animation-duration:4s;animation-delay:-2.7s"/>`,
-    snd(){noiseBurst(1.6,.03);[0,.6,1.3,2.1].forEach((t,i)=>{tone(640-i*30,t+.4,.12,'square',.04,520);tone(600-i*30,t+.55,.12,'square',.035,480)});setTimeout(()=>sweep(900,500,.8,'sine',.05),1300)}},
-  {name:'disco',svg:`<rect width="200" height="160" fill="#1a0f2e"/><rect class="tw" x="0" y="120" width="25" height="20" fill="#ff4fd8" opacity=".85" style="animation-delay:-0.0s"/><rect class="tw" x="0" y="140" width="25" height="20" fill="#7bff8a" opacity=".85" style="animation-delay:-0.3s"/><rect class="tw" x="25" y="120" width="25" height="20" fill="#4cf2ff" opacity=".85" style="animation-delay:-0.7s"/><rect class="tw" x="25" y="140" width="25" height="20" fill="#b17cf0" opacity=".85" style="animation-delay:-0.0s"/><rect class="tw" x="50" y="120" width="25" height="20" fill="#ffd23f" opacity=".85" style="animation-delay:-0.4s"/><rect class="tw" x="50" y="140" width="25" height="20" fill="#ff4fd8" opacity=".85" style="animation-delay:-0.7s"/><rect class="tw" x="75" y="120" width="25" height="20" fill="#7bff8a" opacity=".85" style="animation-delay:-0.1s"/><rect class="tw" x="75" y="140" width="25" height="20" fill="#4cf2ff" opacity=".85" style="animation-delay:-0.4s"/><rect class="tw" x="100" y="120" width="25" height="20" fill="#b17cf0" opacity=".85" style="animation-delay:-0.8s"/><rect class="tw" x="100" y="140" width="25" height="20" fill="#ffd23f" opacity=".85" style="animation-delay:-0.1s"/><rect class="tw" x="125" y="120" width="25" height="20" fill="#ff4fd8" opacity=".85" style="animation-delay:-0.5s"/><rect class="tw" x="125" y="140" width="25" height="20" fill="#7bff8a" opacity=".85" style="animation-delay:-0.8s"/><rect class="tw" x="150" y="120" width="25" height="20" fill="#4cf2ff" opacity=".85" style="animation-delay:-0.2s"/><rect class="tw" x="150" y="140" width="25" height="20" fill="#b17cf0" opacity=".85" style="animation-delay:-0.5s"/><rect class="tw" x="175" y="120" width="25" height="20" fill="#ffd23f" opacity=".85" style="animation-delay:-0.9s"/><rect class="tw" x="175" y="140" width="25" height="20" fill="#ff4fd8" opacity=".85" style="animation-delay:-0.2s"/><g opacity=".55" style="mix-blend-mode:screen"><path class="beam" d="M100 30L60 160H80Z" fill="#ff4fd8"/><path class="beam" style="animation-delay:-.4s" d="M100 30L130 160H150Z" fill="#4cf2ff"/><path class="beam" style="animation-delay:-.8s" d="M100 30L95 160H115Z" fill="#ffd23f"/></g><path d="M100 0V14" stroke="#9aa3b5" stroke-width="2"/><circle cx="100" cy="30" r="16" fill="#cfd6e4"/><g class="spin"><path d="M84 30h32M100 14v32M88 19l24 22M112 19l-24 22" stroke="#9aa3b5" stroke-width="1.5"/><circle cx="94" cy="24" r="2" fill="#fff"/><circle cx="108" cy="36" r="1.6" fill="#fff"/></g>`,
-    snd(){const n=[45,45,52,45,48,45,52,55];n.forEach((m,i)=>{tone(midi(m+12),i*.18,.14,'square',.05);if(i%2)noiseBurst(.03,.08,i*.18)});setTimeout(()=>[76,79,83].forEach((m,i)=>tone(midi(m),i*.09,.2,'triangle',.06)),1450)}},
-  {name:'space',svg:`<rect width="200" height="160" fill="#0b1030"/><circle class="tw" cx="0" cy="0" r="0.8" fill="#fff" style="animation-delay:-0.00s"/><circle class="tw" cx="53" cy="29" r="1.3" fill="#fff" style="animation-delay:-0.37s"/><circle class="tw" cx="106" cy="58" r="1.8" fill="#fff" style="animation-delay:-0.74s"/><circle class="tw" cx="159" cy="87" r="0.8" fill="#fff" style="animation-delay:-1.11s"/><circle class="tw" cx="12" cy="116" r="1.3" fill="#fff" style="animation-delay:-0.28s"/><circle class="tw" cx="65" cy="145" r="1.8" fill="#fff" style="animation-delay:-0.65s"/><circle class="tw" cx="118" cy="24" r="0.8" fill="#fff" style="animation-delay:-1.02s"/><circle class="tw" cx="171" cy="53" r="1.3" fill="#fff" style="animation-delay:-0.19s"/><circle class="tw" cx="24" cy="82" r="1.8" fill="#fff" style="animation-delay:-0.56s"/><circle class="tw" cx="77" cy="111" r="0.8" fill="#fff" style="animation-delay:-0.93s"/><circle class="tw" cx="130" cy="140" r="1.3" fill="#fff" style="animation-delay:-0.10s"/><circle class="tw" cx="183" cy="19" r="1.8" fill="#fff" style="animation-delay:-0.47s"/><circle class="tw" cx="36" cy="48" r="0.8" fill="#fff" style="animation-delay:-0.84s"/><circle class="tw" cx="89" cy="77" r="1.3" fill="#fff" style="animation-delay:-0.01s"/><circle class="tw" cx="142" cy="106" r="1.8" fill="#fff" style="animation-delay:-0.38s"/><circle class="tw" cx="195" cy="135" r="0.8" fill="#fff" style="animation-delay:-0.75s"/><circle class="tw" cx="48" cy="14" r="1.3" fill="#fff" style="animation-delay:-1.12s"/><circle class="tw" cx="101" cy="43" r="1.8" fill="#fff" style="animation-delay:-0.29s"/><circle class="tw" cx="154" cy="72" r="0.8" fill="#fff" style="animation-delay:-0.66s"/><circle class="tw" cx="7" cy="101" r="1.3" fill="#fff" style="animation-delay:-1.03s"/><circle class="tw" cx="60" cy="130" r="1.8" fill="#fff" style="animation-delay:-0.20s"/><circle class="tw" cx="113" cy="9" r="0.8" fill="#fff" style="animation-delay:-0.57s"/><circle class="tw" cx="166" cy="38" r="1.3" fill="#fff" style="animation-delay:-0.94s"/><circle class="tw" cx="19" cy="67" r="1.8" fill="#fff" style="animation-delay:-0.11s"/><circle class="tw" cx="72" cy="96" r="0.8" fill="#fff" style="animation-delay:-0.48s"/><circle class="tw" cx="125" cy="125" r="1.3" fill="#fff" style="animation-delay:-0.85s"/><circle class="tw" cx="178" cy="4" r="1.8" fill="#fff" style="animation-delay:-0.02s"/><circle class="tw" cx="31" cy="33" r="0.8" fill="#fff" style="animation-delay:-0.39s"/><circle class="tw" cx="84" cy="62" r="1.3" fill="#fff" style="animation-delay:-0.76s"/><circle class="tw" cx="137" cy="91" r="1.8" fill="#fff" style="animation-delay:-1.13s"/><circle cx="40" cy="120" r="26" fill="#b17cf0"/><path d="M22 108q20 6 36 0" stroke="#d6b8ff" stroke-width="3" fill="none" opacity=".7"/><ellipse cx="40" cy="120" rx="44" ry="9" fill="none" stroke="#ffd23f" stroke-width="3" transform="rotate(-15 40 120)"/><g class="ufo"><g transform="translate(30 50)"><ellipse cx="0" cy="0" rx="26" ry="8" fill="#9aa3b5"/><path d="M-12 -3q12-16 24 0z" fill="#4cf2ff" opacity=".85"/><circle cx="-14" cy="2" r="2" fill="#ffd23f" class="tw"/><circle cx="0" cy="4" r="2" fill="#ff4d6d" class="tw" style="animation-delay:-.4s"/><circle cx="14" cy="2" r="2" fill="#7bff8a" class="tw" style="animation-delay:-.8s"/></g></g>`,
-    snd(){const a=ac();if(!a||!S.sfx)return;const o=a.createOscillator(),g=a.createGain(),l=a.createOscillator(),lg=a.createGain(),t=a.currentTime+.3;o.type='sine';o.frequency.setValueAtTime(500,t);o.frequency.linearRampToValueAtTime(1100,t+1.5);o.frequency.linearRampToValueAtTime(700,t+3);l.frequency.value=6;lg.gain.value=25;l.connect(lg);lg.connect(o.frequency);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.06,t+.3);g.gain.setValueAtTime(.06,t+2.6);g.gain.exponentialRampToValueAtTime(.0001,t+3.2);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+3.3);l.start(t);l.stop(t+3.3)}}
+const RB_SCENES = [
+  {
+    name: 'robot friend',
+    svg: `<rect width="200" height="160" fill="#3b2f4a"/><rect y="124" width="200" height="36" fill="#2b2238"/><g class="hop"><rect x="86" y="120" width="10" height="16" rx="3" fill="#c94f7c"/><rect x="104" y="120" width="10" height="16" rx="3" fill="#c94f7c"/><rect x="80" y="80" width="40" height="44" rx="8" fill="#ff7aa8"/><circle cx="100" cy="100" r="7" fill="#ffd23f"/><rect x="62" y="86" width="20" height="10" rx="5" fill="#ff7aa8"/><g class="wave"><rect x="118" y="64" width="10" height="28" rx="5" fill="#ff7aa8"/></g><rect x="76" y="48" width="48" height="36" rx="10" fill="#ffd1e1"/><rect x="84" y="58" width="32" height="14" rx="6" fill="#2b2238"/><circle cx="94" cy="65" r="4" fill="#4cf2ff"/><circle cx="106" cy="65" r="4" fill="#4cf2ff"/><path d="M93 76q7 5 14 0" stroke="#c94f7c" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M100 48V38" stroke="#9aa3b5" stroke-width="3"/><circle class="tw" cx="100" cy="35" r="5" fill="#ffd23f"/></g><path class="heart" d="M100 24c-4-6-12-2-8 4l8 8 8-8c4-6-4-10-8-4z" fill="#ff4d6d"/>`,
+    snd() {
+      [988, 1319, 1175, 1568].forEach((f, i) => tone(f, i * 0.13, 0.1, 'square', 0.05));
+      setTimeout(() => [1568, 2093].forEach((f, i) => tone(f, i * 0.1, 0.12, 'square', 0.04)), 900);
+    },
+  },
+  {
+    name: 'broom closet',
+    svg: `<rect width="200" height="160" fill="#7a5532"/><path d="M25 0V140M50 0V140M75 0V140M100 0V140M125 0V140M150 0V140M175 0V140" stroke="#6a4728" stroke-width="2"/><rect x="14" y="40" width="72" height="6" fill="#5a3a1e"/><rect x="20" y="20" width="12" height="20" rx="3" fill="#4cc9f0"/><rect x="38" y="25" width="10" height="15" rx="3" fill="#ffd23f"/><rect x="54" y="18" width="14" height="22" rx="3" fill="#7bd389"/><rect y="140" width="200" height="20" fill="#4a3220"/><path d="M20 112h40l-4 30H24z" fill="#9aa3b5"/><path d="M20 112q20-18 40 0" stroke="#666" stroke-width="2" fill="none"/><rect x="176" y="40" width="5" height="96" fill="#9aa3b5"/><path d="M168 132h21l4 10h-29z" fill="#cfd6e4"/><ellipse class="dust" cx="140" cy="138" rx="34" ry="9" fill="#d8c3a5"/><g class="topple"><rect x="84" y="28" width="6" height="92" fill="#c98a4b"/><rect x="76" y="114" width="22" height="6" fill="#e63946"/><path d="M75 120h24l6 20H69z" fill="#ffd23f"/></g>`,
+    snd() {
+      setTimeout(() => {
+        noiseBurst(0.35, 0.2);
+        [300, 260, 210].forEach((f, i) => tone(f, i * 0.07, 0.12, 'square', 0.06));
+      }, 1500);
+    },
+  },
+  {
+    name: 'penguins',
+    svg: `<defs><linearGradient id="rbSky" x2="0" y2="1"><stop offset="0" stop-color="#bfe7ff"/><stop offset="1" stop-color="#eef9ff"/></linearGradient></defs><rect width="200" height="160" fill="url(#rbSky)"/><circle cx="40" cy="34" r="14" fill="#fff6c8"/><path d="M0 96L30 70L52 88L86 60L120 92L150 72L200 98V160H0Z" fill="#dff1fb"/><rect y="112" width="200" height="48" fill="#fff"/><path d="M0 116q50 8 100 0t100 0" stroke="#cfe6f5" stroke-width="3" fill="none"/><g class="waddle" style="animation-delay:0s"><g transform="translate(205 108)"><g class="rock"><ellipse cx="10" cy="18" rx="10" ry="13" fill="#1d1d2e"/><ellipse cx="10" cy="20" rx="6.5" ry="9.5" fill="#fff"/><circle cx="7" cy="9" r="1.7" fill="#fff"/><circle cx="13" cy="9" r="1.7" fill="#fff"/><circle cx="7.3" cy="9.2" r=".9" fill="#000"/><circle cx="13.3" cy="9.2" r=".9" fill="#000"/><path d="M8 12l2 3 2-3z" fill="#ff8c42"/><path d="M0 18q-3 5 1 8M20 18q3 5-1 8" stroke="#1d1d2e" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M4 31h5M11 31h5" stroke="#ff8c42" stroke-width="2.5" stroke-linecap="round"/></g></g></g><g class="waddle" style="animation-delay:0.35s"><g transform="translate(232 112)"><g class="rock"><ellipse cx="10" cy="18" rx="10" ry="13" fill="#1d1d2e"/><ellipse cx="10" cy="20" rx="6.5" ry="9.5" fill="#fff"/><circle cx="7" cy="9" r="1.7" fill="#fff"/><circle cx="13" cy="9" r="1.7" fill="#fff"/><circle cx="7.3" cy="9.2" r=".9" fill="#000"/><circle cx="13.3" cy="9.2" r=".9" fill="#000"/><path d="M8 12l2 3 2-3z" fill="#ff8c42"/><path d="M0 18q-3 5 1 8M20 18q3 5-1 8" stroke="#1d1d2e" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M4 31h5M11 31h5" stroke="#ff8c42" stroke-width="2.5" stroke-linecap="round"/></g></g></g><g class="waddle" style="animation-delay:0.7s"><g transform="translate(259 106)"><g class="rock"><ellipse cx="10" cy="18" rx="10" ry="13" fill="#1d1d2e"/><ellipse cx="10" cy="20" rx="6.5" ry="9.5" fill="#fff"/><circle cx="7" cy="9" r="1.7" fill="#fff"/><circle cx="13" cy="9" r="1.7" fill="#fff"/><circle cx="7.3" cy="9.2" r=".9" fill="#000"/><circle cx="13.3" cy="9.2" r=".9" fill="#000"/><path d="M8 12l2 3 2-3z" fill="#ff8c42"/><path d="M0 18q-3 5 1 8M20 18q3 5-1 8" stroke="#1d1d2e" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M4 31h5M11 31h5" stroke="#ff8c42" stroke-width="2.5" stroke-linecap="round"/></g></g></g><g class="slide"><g transform="translate(215 118)"><ellipse cx="10" cy="18" rx="10" ry="13" fill="#1d1d2e"/><ellipse cx="10" cy="20" rx="6.5" ry="9.5" fill="#fff"/><circle cx="7" cy="9" r="1.7" fill="#fff"/><circle cx="13" cy="9" r="1.7" fill="#fff"/><path d="M8 12l2 3 2-3z" fill="#ff8c42"/></g></g><circle class="flake" cx="0" cy="0" r="1.2" fill="#fff" style="animation-duration:3s;animation-delay:-0.0s"/><circle class="flake" cx="37" cy="0" r="1.7999999999999998" fill="#fff" style="animation-duration:4s;animation-delay:-0.7s"/><circle class="flake" cx="74" cy="0" r="2.4" fill="#fff" style="animation-duration:5s;animation-delay:-1.4s"/><circle class="flake" cx="111" cy="0" r="1.2" fill="#fff" style="animation-duration:6s;animation-delay:-2.1s"/><circle class="flake" cx="148" cy="0" r="1.7999999999999998" fill="#fff" style="animation-duration:3s;animation-delay:-2.8s"/><circle class="flake" cx="185" cy="0" r="2.4" fill="#fff" style="animation-duration:4s;animation-delay:-3.5s"/><circle class="flake" cx="22" cy="0" r="1.2" fill="#fff" style="animation-duration:5s;animation-delay:-0.2s"/><circle class="flake" cx="59" cy="0" r="1.7999999999999998" fill="#fff" style="animation-duration:6s;animation-delay:-0.9s"/><circle class="flake" cx="96" cy="0" r="2.4" fill="#fff" style="animation-duration:3s;animation-delay:-1.6s"/><circle class="flake" cx="133" cy="0" r="1.2" fill="#fff" style="animation-duration:4s;animation-delay:-2.3s"/><circle class="flake" cx="170" cy="0" r="1.7999999999999998" fill="#fff" style="animation-duration:5s;animation-delay:-3.0s"/><circle class="flake" cx="7" cy="0" r="2.4" fill="#fff" style="animation-duration:6s;animation-delay:-3.7s"/><circle class="flake" cx="44" cy="0" r="1.2" fill="#fff" style="animation-duration:3s;animation-delay:-0.4s"/><circle class="flake" cx="81" cy="0" r="1.7999999999999998" fill="#fff" style="animation-duration:4s;animation-delay:-1.1s"/><circle class="flake" cx="118" cy="0" r="2.4" fill="#fff" style="animation-duration:5s;animation-delay:-1.8s"/><circle class="flake" cx="155" cy="0" r="1.2" fill="#fff" style="animation-duration:6s;animation-delay:-2.5s"/><circle class="flake" cx="192" cy="0" r="1.7999999999999998" fill="#fff" style="animation-duration:3s;animation-delay:-3.2s"/><circle class="flake" cx="29" cy="0" r="2.4" fill="#fff" style="animation-duration:4s;animation-delay:-3.9s"/><circle class="flake" cx="66" cy="0" r="1.2" fill="#fff" style="animation-duration:5s;animation-delay:-0.6s"/><circle class="flake" cx="103" cy="0" r="1.7999999999999998" fill="#fff" style="animation-duration:6s;animation-delay:-1.3s"/><circle class="flake" cx="140" cy="0" r="2.4" fill="#fff" style="animation-duration:3s;animation-delay:-2.0s"/><circle class="flake" cx="177" cy="0" r="1.2" fill="#fff" style="animation-duration:4s;animation-delay:-2.7s"/>`,
+    snd() {
+      noiseBurst(1.6, 0.03);
+      [0, 0.6, 1.3, 2.1].forEach((t, i) => {
+        tone(640 - i * 30, t + 0.4, 0.12, 'square', 0.04, 520);
+        tone(600 - i * 30, t + 0.55, 0.12, 'square', 0.035, 480);
+      });
+      setTimeout(() => sweep(900, 500, 0.8, 'sine', 0.05), 1300);
+    },
+  },
+  {
+    name: 'disco',
+    svg: `<rect width="200" height="160" fill="#1a0f2e"/><rect class="tw" x="0" y="120" width="25" height="20" fill="#ff4fd8" opacity=".85" style="animation-delay:-0.0s"/><rect class="tw" x="0" y="140" width="25" height="20" fill="#7bff8a" opacity=".85" style="animation-delay:-0.3s"/><rect class="tw" x="25" y="120" width="25" height="20" fill="#4cf2ff" opacity=".85" style="animation-delay:-0.7s"/><rect class="tw" x="25" y="140" width="25" height="20" fill="#b17cf0" opacity=".85" style="animation-delay:-0.0s"/><rect class="tw" x="50" y="120" width="25" height="20" fill="#ffd23f" opacity=".85" style="animation-delay:-0.4s"/><rect class="tw" x="50" y="140" width="25" height="20" fill="#ff4fd8" opacity=".85" style="animation-delay:-0.7s"/><rect class="tw" x="75" y="120" width="25" height="20" fill="#7bff8a" opacity=".85" style="animation-delay:-0.1s"/><rect class="tw" x="75" y="140" width="25" height="20" fill="#4cf2ff" opacity=".85" style="animation-delay:-0.4s"/><rect class="tw" x="100" y="120" width="25" height="20" fill="#b17cf0" opacity=".85" style="animation-delay:-0.8s"/><rect class="tw" x="100" y="140" width="25" height="20" fill="#ffd23f" opacity=".85" style="animation-delay:-0.1s"/><rect class="tw" x="125" y="120" width="25" height="20" fill="#ff4fd8" opacity=".85" style="animation-delay:-0.5s"/><rect class="tw" x="125" y="140" width="25" height="20" fill="#7bff8a" opacity=".85" style="animation-delay:-0.8s"/><rect class="tw" x="150" y="120" width="25" height="20" fill="#4cf2ff" opacity=".85" style="animation-delay:-0.2s"/><rect class="tw" x="150" y="140" width="25" height="20" fill="#b17cf0" opacity=".85" style="animation-delay:-0.5s"/><rect class="tw" x="175" y="120" width="25" height="20" fill="#ffd23f" opacity=".85" style="animation-delay:-0.9s"/><rect class="tw" x="175" y="140" width="25" height="20" fill="#ff4fd8" opacity=".85" style="animation-delay:-0.2s"/><g opacity=".55" style="mix-blend-mode:screen"><path class="beam" d="M100 30L60 160H80Z" fill="#ff4fd8"/><path class="beam" style="animation-delay:-.4s" d="M100 30L130 160H150Z" fill="#4cf2ff"/><path class="beam" style="animation-delay:-.8s" d="M100 30L95 160H115Z" fill="#ffd23f"/></g><path d="M100 0V14" stroke="#9aa3b5" stroke-width="2"/><circle cx="100" cy="30" r="16" fill="#cfd6e4"/><g class="spin"><path d="M84 30h32M100 14v32M88 19l24 22M112 19l-24 22" stroke="#9aa3b5" stroke-width="1.5"/><circle cx="94" cy="24" r="2" fill="#fff"/><circle cx="108" cy="36" r="1.6" fill="#fff"/></g>`,
+    snd() {
+      const n = [45, 45, 52, 45, 48, 45, 52, 55];
+      n.forEach((m, i) => {
+        tone(midi(m + 12), i * 0.18, 0.14, 'square', 0.05);
+        if (i % 2) noiseBurst(0.03, 0.08, i * 0.18);
+      });
+      setTimeout(() => [76, 79, 83].forEach((m, i) => tone(midi(m), i * 0.09, 0.2, 'triangle', 0.06)), 1450);
+    },
+  },
+  {
+    name: 'space',
+    svg: `<rect width="200" height="160" fill="#0b1030"/><circle class="tw" cx="0" cy="0" r="0.8" fill="#fff" style="animation-delay:-0.00s"/><circle class="tw" cx="53" cy="29" r="1.3" fill="#fff" style="animation-delay:-0.37s"/><circle class="tw" cx="106" cy="58" r="1.8" fill="#fff" style="animation-delay:-0.74s"/><circle class="tw" cx="159" cy="87" r="0.8" fill="#fff" style="animation-delay:-1.11s"/><circle class="tw" cx="12" cy="116" r="1.3" fill="#fff" style="animation-delay:-0.28s"/><circle class="tw" cx="65" cy="145" r="1.8" fill="#fff" style="animation-delay:-0.65s"/><circle class="tw" cx="118" cy="24" r="0.8" fill="#fff" style="animation-delay:-1.02s"/><circle class="tw" cx="171" cy="53" r="1.3" fill="#fff" style="animation-delay:-0.19s"/><circle class="tw" cx="24" cy="82" r="1.8" fill="#fff" style="animation-delay:-0.56s"/><circle class="tw" cx="77" cy="111" r="0.8" fill="#fff" style="animation-delay:-0.93s"/><circle class="tw" cx="130" cy="140" r="1.3" fill="#fff" style="animation-delay:-0.10s"/><circle class="tw" cx="183" cy="19" r="1.8" fill="#fff" style="animation-delay:-0.47s"/><circle class="tw" cx="36" cy="48" r="0.8" fill="#fff" style="animation-delay:-0.84s"/><circle class="tw" cx="89" cy="77" r="1.3" fill="#fff" style="animation-delay:-0.01s"/><circle class="tw" cx="142" cy="106" r="1.8" fill="#fff" style="animation-delay:-0.38s"/><circle class="tw" cx="195" cy="135" r="0.8" fill="#fff" style="animation-delay:-0.75s"/><circle class="tw" cx="48" cy="14" r="1.3" fill="#fff" style="animation-delay:-1.12s"/><circle class="tw" cx="101" cy="43" r="1.8" fill="#fff" style="animation-delay:-0.29s"/><circle class="tw" cx="154" cy="72" r="0.8" fill="#fff" style="animation-delay:-0.66s"/><circle class="tw" cx="7" cy="101" r="1.3" fill="#fff" style="animation-delay:-1.03s"/><circle class="tw" cx="60" cy="130" r="1.8" fill="#fff" style="animation-delay:-0.20s"/><circle class="tw" cx="113" cy="9" r="0.8" fill="#fff" style="animation-delay:-0.57s"/><circle class="tw" cx="166" cy="38" r="1.3" fill="#fff" style="animation-delay:-0.94s"/><circle class="tw" cx="19" cy="67" r="1.8" fill="#fff" style="animation-delay:-0.11s"/><circle class="tw" cx="72" cy="96" r="0.8" fill="#fff" style="animation-delay:-0.48s"/><circle class="tw" cx="125" cy="125" r="1.3" fill="#fff" style="animation-delay:-0.85s"/><circle class="tw" cx="178" cy="4" r="1.8" fill="#fff" style="animation-delay:-0.02s"/><circle class="tw" cx="31" cy="33" r="0.8" fill="#fff" style="animation-delay:-0.39s"/><circle class="tw" cx="84" cy="62" r="1.3" fill="#fff" style="animation-delay:-0.76s"/><circle class="tw" cx="137" cy="91" r="1.8" fill="#fff" style="animation-delay:-1.13s"/><circle cx="40" cy="120" r="26" fill="#b17cf0"/><path d="M22 108q20 6 36 0" stroke="#d6b8ff" stroke-width="3" fill="none" opacity=".7"/><ellipse cx="40" cy="120" rx="44" ry="9" fill="none" stroke="#ffd23f" stroke-width="3" transform="rotate(-15 40 120)"/><g class="ufo"><g transform="translate(30 50)"><ellipse cx="0" cy="0" rx="26" ry="8" fill="#9aa3b5"/><path d="M-12 -3q12-16 24 0z" fill="#4cf2ff" opacity=".85"/><circle cx="-14" cy="2" r="2" fill="#ffd23f" class="tw"/><circle cx="0" cy="4" r="2" fill="#ff4d6d" class="tw" style="animation-delay:-.4s"/><circle cx="14" cy="2" r="2" fill="#7bff8a" class="tw" style="animation-delay:-.8s"/></g></g>`,
+    snd() {
+      const a = ac();
+      if (!a || !S.sfx) return;
+      const o = a.createOscillator(),
+        g = a.createGain(),
+        l = a.createOscillator(),
+        lg = a.createGain(),
+        t = a.currentTime + 0.3;
+      o.type = 'sine';
+      o.frequency.setValueAtTime(500, t);
+      o.frequency.linearRampToValueAtTime(1100, t + 1.5);
+      o.frequency.linearRampToValueAtTime(700, t + 3);
+      l.frequency.value = 6;
+      lg.gain.value = 25;
+      l.connect(lg);
+      lg.connect(o.frequency);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.06, t + 0.3);
+      g.gain.setValueAtTime(0.06, t + 2.6);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 3.2);
+      o.connect(g);
+      g.connect(a.destination);
+      o.start(t);
+      o.stop(t + 3.3);
+      l.start(t);
+      l.stop(t + 3.3);
+    },
+  },
 ];
-const rbDoor=$('#rbDoor');
-const rbDoorKey=()=>G?G.i:-1;
-const rbDoorReady=()=>!RB.ending&&!RB.doorBusy&&RB.doorAt!==rbDoorKey();
-function rbDoorLight(){rbDoor.classList.toggle('ready',rbDoorReady())}
-function rattle(){for(let i=0;i<10;i++)noiseBurst(.03,.07,i*.08);sweep(180,140,.9,'sawtooth',.025)}
-rbDoor.addEventListener('pointerdown',()=>{
+const rbDoor = $('#rbDoor');
+const rbDoorKey = () => GAME.trialNumber();
+const rbDoorReady = () => !RB.ending && !RB.doorBusy && RB.doorAt !== rbDoorKey();
+function rbDoorLight() {
+  rbDoor.classList.toggle('ready', rbDoorReady());
+}
+function rattle() {
+  for (let i = 0; i < 10; i++) noiseBurst(0.03, 0.07, i * 0.08);
+  sweep(180, 140, 0.9, 'sawtooth', 0.025);
+}
+rbDoor.addEventListener('pointerdown', () => {
   ac();
-  if(!rbDoorReady()){retrigger(rbDoor,'nope',320);tone(160,0,.12,'square',.05);return}
-  RB.doorAt=rbDoorKey();RB.doorBusy=true;
-  let k;do{k=Math.floor(Math.random()*RB_SCENES.length)}while(k===RB.lastScene&&RB_SCENES.length>1);RB.lastScene=k;
-  const sc=RB_SCENES[k];
-  $('#rbBehind').innerHTML=`<svg viewBox="0 0 200 160" preserveAspectRatio="xMidYMid slice">${sc.svg}</svg>`;
-  rbDoor.classList.add('open');rattle();setTimeout(()=>sc.snd(),700);logTap('garage door: '+sc.name);rbDoorLight();
-  RB.doorT=[setTimeout(()=>{rbDoor.classList.remove('open');rattle()},5600),setTimeout(()=>{RB.doorBusy=false;$('#rbBehind').innerHTML='';rbDoorLight()},6700)];
+  if (!rbDoorReady()) {
+    retrigger(rbDoor, 'nope', 320);
+    tone(160, 0, 0.12, 'square', 0.05);
+    return;
+  }
+  RB.doorAt = rbDoorKey();
+  RB.doorBusy = true;
+  let k;
+  do {
+    k = Math.floor(Math.random() * RB_SCENES.length);
+  } while (k === RB.lastScene && RB_SCENES.length > 1);
+  RB.lastScene = k;
+  const sc = RB_SCENES[k];
+  $('#rbBehind').innerHTML =
+    `<svg viewBox="0 0 200 160" preserveAspectRatio="xMidYMid slice">${sc.svg}</svg>`;
+  rbDoor.classList.add('open');
+  rattle();
+  setTimeout(() => sc.snd(), 700);
+  logTap('garage door: ' + sc.name);
+  rbDoorLight();
+  RB.doorT = [
+    setTimeout(() => {
+      rbDoor.classList.remove('open');
+      rattle();
+    }, 5600),
+    setTimeout(() => {
+      RB.doorBusy = false;
+      $('#rbBehind').innerHTML = '';
+      rbDoorLight();
+    }, 6700),
+  ];
 });
-function rbDoorReset(){(RB.doorT||[]).forEach(clearTimeout);RB.doorBusy=false;RB.doorAt=null;rbDoor.classList.remove('open');$('#rbBehind').innerHTML=''}
-setInterval(()=>{if(theme==='robot')rbDoorLight()},400);
+function rbDoorReset() {
+  (RB.doorT || []).forEach(clearTimeout);
+  RB.doorBusy = false;
+  RB.doorAt = null;
+  rbDoor.classList.remove('open');
+  $('#rbBehind').innerHTML = '';
+}
+setInterval(() => {
+  if (theme === 'robot') rbDoorLight();
+}, 400);
 
 // ---------- robot colourways (paint station by the garage) ----------
-const RB_COLORS={blue:['#3a86ff','#2f6fd6','#ffd23f','#ffb020'],pink:['#ff7aa8','#e0558a','#c9a7ff','#a67ee8'],green:['#2ec27e','#1f9a62','#ff9f3a','#e9803a']};
-function rbColor(name,animate){if(!RB_COLORS[name])name='blue';const c=RB_COLORS[name],w=$('#robotWorld');
-  ['--rbA','--rbB','--rbC','--rbD'].forEach((v,i)=>w.style.setProperty(v,c[i]));
-  $$('#rbPaint button').forEach(b=>b.classList.toggle('on',b.dataset.c===name));
-  try{localStorage.setItem('rbColor',name)}catch(e){}
-  if(!animate)return;
-  w.classList.add('painting');setTimeout(()=>w.classList.remove('painting'),700);
-  noiseBurst(.45,.08);sweep(900,1500,.35,'sine',.04);[784,988,1319].forEach((f,i)=>tone(f,.2+i*.08,.12,'square',.04));
-  rbSparks(rbEl,14);retrigger(rbEl,'bop',600);rbPose({head:-14,ls:-20,le:-30},160,'out');setTimeout(()=>rbPose('rest',420,'back'),360)}
-$('#rbPaint').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b||RB.ending)return;ac();rbColor(b.dataset.c,true);logTap('robot colour: '+b.dataset.c)});
-rbColor((()=>{try{return localStorage.getItem('rbColor')}catch(e){return null}})()||'blue',false);
+const RB_COLORS = {
+  blue: ['#3a86ff', '#2f6fd6', '#ffd23f', '#ffb020'],
+  pink: ['#ff7aa8', '#e0558a', '#c9a7ff', '#a67ee8'],
+  green: ['#2ec27e', '#1f9a62', '#ff9f3a', '#e9803a'],
+};
+function rbColor(name, animate) {
+  if (!RB_COLORS[name]) name = 'blue';
+  const c = RB_COLORS[name],
+    w = $('#robotWorld');
+  ['--rbA', '--rbB', '--rbC', '--rbD'].forEach((v, i) => w.style.setProperty(v, c[i]));
+  $$('#rbPaint button').forEach(b => b.classList.toggle('on', b.dataset.c === name));
+  try {
+    localStorage.setItem('rbColor', name);
+  } catch (e) {}
+  if (!animate) return;
+  w.classList.add('painting');
+  setTimeout(() => w.classList.remove('painting'), 700);
+  noiseBurst(0.45, 0.08);
+  sweep(900, 1500, 0.35, 'sine', 0.04);
+  [784, 988, 1319].forEach((f, i) => tone(f, 0.2 + i * 0.08, 0.12, 'square', 0.04));
+  rbSparks(rbEl, 14);
+  retrigger(rbEl, 'bop', 600);
+  rbPose({ head: -14, ls: -20, le: -30 }, 160, 'out');
+  setTimeout(() => rbPose('rest', 420, 'back'), 360);
+}
+$('#rbPaint').addEventListener('pointerdown', e => {
+  const b = e.target.closest('button');
+  if (!b || RB.ending) return;
+  ac();
+  rbColor(b.dataset.c, true);
+  logTap('robot colour: ' + b.dataset.c);
+});
+rbColor(
+  (() => {
+    try {
+      return localStorage.getItem('rbColor');
+    } catch (e) {
+      return null;
+    }
+  })() || 'blue',
+  false
+);
 // the garage peeks open a little now and then between trials (a hint that it can be tapped)
-let rbPeekAt=performance.now()+5000;
-setInterval(()=>{const now=performance.now();if(theme!=='robot'||now<rbPeekAt)return;
-  rbPeekAt=now+6500+Math.random()*4000;
-  if(!rbDoorReady()||rbDoor.classList.contains('open')||app.classList.contains('cardsUp'))return;
-  const bh=$('#rbBehind');if(!bh.innerHTML)bh.innerHTML='<svg viewBox="0 0 200 160" preserveAspectRatio="xMidYMax slice"><rect width="200" height="160" fill="#0d1018"/><g class="rbPeekEyes" fill="#ffe66b"><circle cx="88" cy="150" r="4"/><circle cx="112" cy="150" r="4"/></g></svg>';
-  rbDoor.classList.add('peek');for(let i=0;i<3;i++)noiseBurst(.02,.025,i*.06);
-  setTimeout(()=>{rbDoor.classList.remove('peek');setTimeout(()=>{if(!RB.doorBusy&&!rbDoor.classList.contains('open'))bh.innerHTML=''},500)},1300)},500);
+let rbPeekAt = performance.now() + 5000;
+setInterval(() => {
+  const now = performance.now();
+  if (theme !== 'robot' || now < rbPeekAt) return;
+  rbPeekAt = now + 6500 + Math.random() * 4000;
+  if (!rbDoorReady() || rbDoor.classList.contains('open') || app.classList.contains('cardsUp')) return;
+  const bh = $('#rbBehind');
+  if (!bh.innerHTML)
+    bh.innerHTML =
+      '<svg viewBox="0 0 200 160" preserveAspectRatio="xMidYMax slice"><rect width="200" height="160" fill="#0d1018"/><g class="rbPeekEyes" fill="#ffe66b"><circle cx="88" cy="150" r="4"/><circle cx="112" cy="150" r="4"/></g></svg>';
+  rbDoor.classList.add('peek');
+  for (let i = 0; i < 3; i++) noiseBurst(0.02, 0.025, i * 0.06);
+  setTimeout(() => {
+    rbDoor.classList.remove('peek');
+    setTimeout(() => {
+      if (!RB.doorBusy && !rbDoor.classList.contains('open')) bh.innerHTML = '';
+    }, 500);
+  }, 1300);
+}, 500);
 
 // ---------- taps ----------
-rbEl.addEventListener('pointerdown',()=>{if(RB.ending)return;ac();retrigger(rbEl,'bop',600);rbPose({head:-14,ls:-20,le:-30},160,'out');setTimeout(()=>rbPose('rest',420,'back'),360);tone(880,0,.08,'square',.06);tone(660,.1,.08,'square',.06);tone(1175,.2,.1,'square',.05);logTap('robot')});
-$('#rbBeacon').addEventListener('pointerdown',()=>{ac();retrigger($('#rbBeacon'),'on',1600);[0,.4,.8].forEach(t=>{sweep(600,1100,.2,'square',.04,t);sweep(1100,600,.2,'square',.04,t+.2)});logTap('alarm light')});
-$('#rbDrone').addEventListener('pointerdown',()=>{ac();retrigger($('#rbDrone'),'flip',750);sweep(500,1500,.3,'square',.04);tone(1568,.3,.1,'square',.04);logTap('drone')});
+rbEl.addEventListener('pointerdown', () => {
+  if (RB.ending) return;
+  ac();
+  retrigger(rbEl, 'bop', 600);
+  rbPose({ head: -14, ls: -20, le: -30 }, 160, 'out');
+  setTimeout(() => rbPose('rest', 420, 'back'), 360);
+  tone(880, 0, 0.08, 'square', 0.06);
+  tone(660, 0.1, 0.08, 'square', 0.06);
+  tone(1175, 0.2, 0.1, 'square', 0.05);
+  logTap('robot');
+});
+$('#rbBeacon').addEventListener('pointerdown', () => {
+  ac();
+  retrigger($('#rbBeacon'), 'on', 1600);
+  [0, 0.4, 0.8].forEach(t => {
+    sweep(600, 1100, 0.2, 'square', 0.04, t);
+    sweep(1100, 600, 0.2, 'square', 0.04, t + 0.2);
+  });
+  logTap('alarm light');
+});
+$('#rbDrone').addEventListener('pointerdown', () => {
+  ac();
+  retrigger($('#rbDrone'), 'flip', 750);
+  sweep(500, 1500, 0.3, 'square', 0.04);
+  tone(1568, 0.3, 0.1, 'square', 0.04);
+  logTap('drone');
+});
 
-registerChannel('robot',{name:'Robot',
-  thumb:`<rect width="160" height="100" fill="#3a4258"/><rect x="120" y="16" width="36" height="56" fill="#434b64"/><path d="M120 24h36M120 32h36M120 40h36M120 48h36M120 56h36M120 64h36" stroke="#4b5470" stroke-width="4"/><rect x="118" y="10" width="40" height="6" fill="#ffd23f"/><path d="M122 10l-4 6M130 10l-4 6M138 10l-4 6M146 10l-4 6M154 10l-4 6" stroke="#1d2230" stroke-width="2.5"/><circle cx="160" cy="20" r="2.5" fill="#43e06a"/><rect y="70" width="160" height="30" fill="#2c3243"/><path d="M0 74h160" stroke="#ffd23f" stroke-width="5" stroke-dasharray="10 10"/><rect x="62" y="44" width="36" height="34" rx="6" fill="#eef2f7"/><path d="M68 48h24l-3 18H71z" fill="#e63946"/><circle cx="80" cy="57" r="5" fill="#ffd23f"/><rect x="46" y="44" width="16" height="30" rx="6" fill="#3a86ff"/><rect x="98" y="44" width="16" height="30" rx="6" fill="#3a86ff"/><rect x="66" y="76" width="12" height="20" rx="4" fill="#2b3a67"/><rect x="82" y="76" width="12" height="20" rx="4" fill="#2b3a67"/><path d="M80 22L68 10h4l8 8 8-8h4z" fill="#ffd23f"/><rect x="66" y="18" width="28" height="24" rx="8" fill="#eef2f7"/><rect x="70" y="24" width="20" height="9" rx="4" fill="#12304a"/><circle cx="76" cy="28.5" r="2.5" fill="#4cf2ff"/><circle cx="84" cy="28.5" r="2.5" fill="#4cf2ff"/><rect x="108" y="6" width="5" height="46" rx="2.5" fill="#9ff7ff" transform="rotate(20 110 52)"/>`,
-  label:'Robot cam 4',lead:'Listen carefully and build the robot!',
-  win:'Robot power! Fruit salad!',soso:'Great robot building!',again:'Build again',
-  endings:[['plain','Power up + fruit slice'],['giant','Giant watermelon']],
-  reset(){robotReset()},
-  sync(){robotSync()},
-  idle(){robotSync()},
-  reward(tile){robotReward(tile)},
-  music(){return playFactoryDnB()},
-  pickEnding(perfect){if(!perfect)return '';return Math.random()<.15?'giant':'plain'},
-  finish(perfect,mode){return robotFinish(perfect,mode)}});
+registerChannel('robot', {
+  name: 'Robot',
+  thumb: `<rect width="160" height="100" fill="#3a4258"/><rect x="120" y="16" width="36" height="56" fill="#434b64"/><path d="M120 24h36M120 32h36M120 40h36M120 48h36M120 56h36M120 64h36" stroke="#4b5470" stroke-width="4"/><rect x="118" y="10" width="40" height="6" fill="#ffd23f"/><path d="M122 10l-4 6M130 10l-4 6M138 10l-4 6M146 10l-4 6M154 10l-4 6" stroke="#1d2230" stroke-width="2.5"/><circle cx="160" cy="20" r="2.5" fill="#43e06a"/><rect y="70" width="160" height="30" fill="#2c3243"/><path d="M0 74h160" stroke="#ffd23f" stroke-width="5" stroke-dasharray="10 10"/><rect x="62" y="44" width="36" height="34" rx="6" fill="#eef2f7"/><path d="M68 48h24l-3 18H71z" fill="#e63946"/><circle cx="80" cy="57" r="5" fill="#ffd23f"/><rect x="46" y="44" width="16" height="30" rx="6" fill="#3a86ff"/><rect x="98" y="44" width="16" height="30" rx="6" fill="#3a86ff"/><rect x="66" y="76" width="12" height="20" rx="4" fill="#2b3a67"/><rect x="82" y="76" width="12" height="20" rx="4" fill="#2b3a67"/><path d="M80 22L68 10h4l8 8 8-8h4z" fill="#ffd23f"/><rect x="66" y="18" width="28" height="24" rx="8" fill="#eef2f7"/><rect x="70" y="24" width="20" height="9" rx="4" fill="#12304a"/><circle cx="76" cy="28.5" r="2.5" fill="#4cf2ff"/><circle cx="84" cy="28.5" r="2.5" fill="#4cf2ff"/><rect x="108" y="6" width="5" height="46" rx="2.5" fill="#9ff7ff" transform="rotate(20 110 52)"/>`,
+  label: 'Robot cam 4',
+  lead: 'Listen carefully and build the robot!',
+  win: 'Robot power! Fruit salad!',
+  soso: 'Great robot building!',
+  again: 'Build again',
+  endings: [
+    ['plain', 'Power up + fruit slice'],
+    ['giant', 'Giant watermelon'],
+  ],
+  reset() {
+    robotReset();
+  },
+  sync() {
+    robotSync();
+  },
+  idle() {
+    robotSync();
+  },
+  reward(tile) {
+    robotReward(tile);
+  },
+  music() {
+    return playFactoryDnB();
+  },
+  pickEnding(perfect) {
+    if (!perfect) return '';
+    return Math.random() < 0.15 ? 'giant' : 'plain';
+  },
+  finish(perfect, mode) {
+    return robotFinish(perfect, mode);
+  },
+});

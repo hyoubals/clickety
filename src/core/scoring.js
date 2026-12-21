@@ -106,7 +106,16 @@
 
   // Categories rewind, trial still showing: take back the errors on it.
   function catUndoAttempts(c, g) {
-    Object.assign(c, { attempts: 0, first: null, firstDesc: null, ok: null, err: null, latency: null, boost: false, promptOp: undefined });
+    Object.assign(c, {
+      attempts: 0,
+      first: null,
+      firstDesc: null,
+      ok: null,
+      err: null,
+      latency: null,
+      boost: false,
+      promptOp: undefined,
+    });
     g.rewinds = (g.rewinds || 0) + 1;
   }
 
@@ -155,7 +164,7 @@
       }
       s.last = today;
     });
-    P.maint.forEach((m) => {
+    P.maint.forEach(m => {
       const s = ws[m.word];
       s.missed = m.ok ? 0 : (s.missed || 0) + 1;
       if (!m.ok) changes.push(`${m.word}: missed a maintenance probe (${s.missed} in a row)`);
@@ -165,11 +174,24 @@
 
   // The headline score: reinforced (non-probe) trials, and how many were right on the first try.
   function firstTry(trials) {
-    const rt = trials.filter((t) => !t.probe);
-    return { n: rt.length, ok: rt.filter((t) => t.ok).length };
+    const rt = trials.filter(t => !t.probe);
+    return { n: rt.length, ok: rt.filter(t => t.ok).length };
   }
 
-  const api = { EARLY_GRACE_MS, record, respond, afterError, earlyTap, takeHeld, catRespond, catUndoAttempts, catUndoTrial, probeResult, applyProbes, firstTry };
+  const api = {
+    EARLY_GRACE_MS,
+    record,
+    respond,
+    afterError,
+    earlyTap,
+    takeHeld,
+    catRespond,
+    catUndoAttempts,
+    catUndoTrial,
+    probeResult,
+    applyProbes,
+    firstTry,
+  };
   root.ClicketyScoring = api;
   if (typeof module === 'object' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

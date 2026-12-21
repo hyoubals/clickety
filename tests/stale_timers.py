@@ -29,9 +29,11 @@ FAKE_SPEECH = r"""
 
 def page_file():
     src = open(os.path.join(ROOT, 'index.html')).read()
-    assert src.count('function boot(data){') == 1
+    import re
+    BOOT = re.compile(r'function boot\s*\(data\)\s*\{')
+    assert len(BOOT.findall(src)) == 1
     path = os.path.join(tempfile.gettempdir(), 'clickety_stale.html')
-    open(path, 'w').write(src.replace('function boot(data){', HOOK + 'function boot(data){'))
+    open(path, 'w').write(BOOT.sub(lambda m: HOOK + m.group(0), src))
     return 'file://' + path
 
 def settings(**kw):
