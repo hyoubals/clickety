@@ -1,4 +1,6 @@
 *.mp3
 *.wav
+# the website needs this one: it lets sounds play on iPhones and iPads with the silent switch on
+!docs/silent.wav
 __pycache__/
 HANDOFF.md
