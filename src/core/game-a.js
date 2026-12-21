@@ -951,15 +951,30 @@ function tap(b) {
     if (t) t.classList.add('hint');
   });
 }
+// The next trial (or play time) starts when the reward is over: 2.9s, or as long as the channel's
+// reward() says (ms, or a promise of ms). A promise that hasn't settled by REWARD_MAX moves on anyway.
+const REWARD_MS = 2900,
+  REWARD_MAX = 20000;
 function feed(b) {
   G.lock = true;
   b.classList.add('served');
-  CH().reward(b);
+  const said = CH().reward(b);
   cardsDown(380);
-  const g = G;
-  setTimeout(() => {
-    if (G === g) freePlay();
-  }, 2900);
+  const g = G,
+    next = ms =>
+      setTimeout(() => {
+        if (G === g) freePlay();
+      }, ms);
+  if (said && typeof said.then === 'function') {
+    let gone = false;
+    const once = ms => {
+      if (gone) return;
+      gone = true;
+      next(ms);
+    };
+    said.then(ms => once(typeof ms === 'number' ? ms : 0), () => once(0));
+    setTimeout(() => once(0), REWARD_MAX);
+  } else next(typeof said === 'number' ? said : REWARD_MS);
 }
 
 // ---------- play time between trials ----------
@@ -1215,7 +1230,8 @@ function tween(ms, fn, done) {
 //   thumb               SVG markup (viewBox 0 0 160 100) for the channel guide card
 //   reset()             new game: clear progress art and any ending in progress
 //   sync()              draw progress from GAME (switching mid-game, ending previews)
-//   reward(tile)        correct answer; the next trial starts 2.9s later
+//   reward(tile)        correct answer; the next trial starts 2.9s later, or return how long the
+//                       reward needs (ms, or a promise of ms; a promise is given up on after 20s)
 //   pickEnding(perfect) mode string; '' when the goal wasn't reached
 //   finish(perfect,m)   play the ending; return ms until the end screen shows (or a promise of that)
 //   init()              optional: one-time setup at boot

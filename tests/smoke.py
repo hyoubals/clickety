@@ -305,21 +305,35 @@ async def device_photos(b, url):
     await pg.close()
 
 async def train_jobs(b, url):
-    print('\n[train] a job at a stop can be done in play time')
+    print('\n[train] each correct answer rides to the next stop; its job can be done in play time')
     pg = await fresh(b, url, 'train')
     await pg.evaluate("localStorage.setItem('sharkSnack',JSON.stringify({theme:'train',freePlay:30,perGame:8,flip:false}))")
     await pg.reload(); await pg.wait_for_timeout(400)
+    check(await pg.evaluate("__train.stops().join()") == 'board,load,off,unload,switch,board,load,off', 'a goal of 8 makes 8 stops, the track change halfway')
     await pg.click('#play')
     for _ in range(2):
         await wait_ready(pg)
         w = await pg.evaluate("__t.G().cur.word")
-        await pg.click(f'#tiles .tile[data-w="{w}"]'); await pg.wait_for_timeout(3600)
+        await pg.click(f'#tiles .tile[data-w="{w}"]')
+        for _ in range(80):  # the ride is over when play time starts (the Go! button)
+            if await pg.evaluate("!!__t.G().free"): break
+            await pg.wait_for_timeout(100)
+        check(await pg.evaluate("__train.at()") == await pg.evaluate("__t.G().good") - 1, 'play time starts once the train is at the next stop')
         if await pg.evaluate("__t.G().good") >= 2: break
         await pg.click('#goNext', force=True)
-    check(await pg.evaluate("document.getElementById('trCargo').classList.contains('ready')"), 'train stopped at the crate: the crate is ready to tap')
-    await pg.click('#trCargo', force=True); await pg.wait_for_timeout(1200)
-    check(await pg.evaluate("document.getElementById('trCar1').classList.contains('loaded')"), 'tapping the crate loads it on the train')
-    check('train job: load the crate' in await pg.evaluate("JSON.stringify(__t.G().taps)"), 'the job is logged with scene taps')
+    check(await pg.evaluate("__train.job()") == 'load' and await pg.is_visible('#trRing'), 'train stopped at the cargo stop: the job glows, ready to tap')
+    check(await pg.evaluate("__train.loaded()") == 0, 'nothing is on the flatcar before the cargo stop')
+    await pg.click('#trRing', force=True)
+    for _ in range(60):
+        if await pg.evaluate("__train.loaded()") == 4: break
+        await pg.wait_for_timeout(100)
+    check(await pg.evaluate("__train.loaded()") == 4, 'tapping it loads the pallet of crates onto the train')
+    check('train job: load the crates' in await pg.evaluate("JSON.stringify(__t.G().taps)"), 'the job is logged with scene taps')
+    # a wrong answer: the train waits
+    await pg.click('#goNext', force=True); await wait_ready(pg)
+    w = await pg.evaluate("__t.G().cur.word")
+    await pg.click(f'#tiles .tile:not([data-w="{w}"])'); await pg.wait_for_timeout(1500)
+    check(await pg.evaluate("__train.at()") == 1, 'a wrong answer leaves the train waiting at the platform')
     check(not pg.errs, f'no page errors {pg.errs}')
     await pg.close()
 

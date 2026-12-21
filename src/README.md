@@ -69,6 +69,10 @@ game's internal state `G`; `build.py` refuses a channel that uses `G`.
 Per-game state belongs to the channel: set it up in `newGame()`, which runs as each game
 starts, before its first trial.
 
+The next trial starts 2.9 s after `reward(tile)`. A reward that needs longer can say so: return
+its length in ms, or a promise that settles when it's done (Train does this: the next trial waits
+until the train is at the next stop). The game gives up waiting on a promise after 20 s.
+
 Conventions that keep channels independent:
 - Show the scene only under `#app.theme-<id>`; hidden channels are `display:none`, so their
   CSS animations pause. Stop any requestAnimationFrame loop when `theme !== '<id>'`.
