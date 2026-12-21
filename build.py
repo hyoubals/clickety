@@ -19,14 +19,46 @@ def channel_ids():
     return ids
 
 # Channels learn about the game only through GAME (game-a.js), never through the game's
-# internal state G, so the core can change without breaking a channel. A chord named 'G'
-# or an object key G: is fine; G.good, G ?, G && ... and !G are not.
-USES_G = re.compile(r"""(?<![\w.'"$])G(?=\s*(?:\.|\?|&&|\|\||\)|\[|=(?![=>])))|!G\b""")
+# internal state G, so the core can change without breaking a channel. Any use of the bare
+# name G is refused (G.good, !G, f(G), return G, x = G, G == null, `${G}` ...). Allowed: G in
+# a string or comment, and G as an object key ({ G: ... }, e.g. a chord table).
+KEY_G = re.compile(r"(^|[{,])(\s*)G(\s*:)")
+BARE_G = re.compile(r"(?<![\w$.])G(?![\w$])")
+
+def code_only(src):
+    """src with strings, template text and comments blanked (newlines kept), so only code is left.
+    Code inside a template's ${...} is kept. (A regex literal is read as code: fine here.)"""
+    out, stack, i, n = [], [], 0, len(src)   # stack: open templates (`) and ${ } braces inside them
+    while i < n:
+        c = src[i]
+        if stack and stack[-1] == '`':                       # template text
+            if c == '\\': out.append('  '); i += 2; continue
+            if c == '`': stack.pop(); out.append(' '); i += 1; continue
+            if src.startswith('${', i): stack.append('{'); out.append('  '); i += 2; continue
+            out.append('\n' if c == '\n' else ' '); i += 1; continue
+        if c in '\'"':                                       # a quoted string, on one line
+            j = i + 1
+            while j < n and src[j] != c and src[j] != '\n': j += 2 if src[j] == '\\' else 1
+            out.append(' ' * (j + 1 - i)); i = j + 1; continue
+        if src.startswith('//', i):
+            j = src.find('\n', i); j = n if j < 0 else j; out.append(' ' * (j - i)); i = j; continue
+        if src.startswith('/*', i):
+            j = src.find('*/', i + 2); j = n if j < 0 else j + 2
+            out.append(''.join('\n' if ch == '\n' else ' ' for ch in src[i:j])); i = j; continue
+        if c == '`': stack.append('`'); out.append(' '); i += 1; continue
+        if stack and c == '{': stack.append('{')
+        if stack and c == '}':
+            stack.pop(); out.append(' '); i += 1; continue  # closes a ${ (or a { inside one)
+        out.append(c); i += 1
+    return ''.join(out)
+
+def uses_g(line):
+    return bool(BARE_G.search(KEY_G.sub(r"\1\2_\3", line)))
 
 def check_channel(ch, code):
-    for n, line in enumerate(code.splitlines(), 1):
-        if USES_G.search(line.split('//')[0]):
-            sys.exit(f'build: src/channels/{ch}/channel.js:{n} uses G; use GAME instead (see game-a.js)\n  {line.strip()}')
+    for n, line in enumerate(code_only(code).splitlines(), 1):
+        if uses_g(line):
+            sys.exit(f'build: src/channels/{ch}/channel.js:{n} uses G; use GAME instead (see game-a.js)\n  {code.splitlines()[n-1].strip()}')
 
 def part(ch, name):
     p = os.path.join(SRC, 'channels', ch, name)
