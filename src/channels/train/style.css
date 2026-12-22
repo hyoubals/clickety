@@ -37,8 +37,9 @@
    fading it would flatten it onto the ground */
 .trScene .trWalk svg{animation:trBob .32s ease-in-out infinite alternate}
 @keyframes trBob{to{transform:translateY(-6px)}}
-.trScene .trWave .arm{animation:trWv .3s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:10% 90%}
-@keyframes trWv{from{transform:rotate(-20deg)}to{transform:rotate(30deg)}}
+/* a wave: the arm goes up from the shoulder (its top) and swings side to side; bags are in the other hand */
+.trScene .trWave .arm{animation:trWv .42s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 12%}
+@keyframes trWv{from{transform:rotate(-168deg)}to{transform:rotate(-126deg)}}
 .trScene .trMoo svg{animation:trMooA .9s ease-in-out}
 @keyframes trMooA{30%,70%{transform:translateY(-8px) rotate(-4deg)}}
 .trScene .trSheep{cursor:pointer;-webkit-tap-highlight-color:transparent}
