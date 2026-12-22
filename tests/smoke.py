@@ -100,14 +100,19 @@ async def full_game(b, url, start, order):
         if i == 1:
             ws = await pg.evaluate("[...document.querySelectorAll('.tile')].map(x=>x.dataset.w)")
             await pg.click(f'.tile[data-w="{[x for x in ws if x != w][0]}"]'); await pg.wait_for_timeout(800)
-        await pg.click(f'.tile[data-w="{w}"]'); await pg.wait_for_timeout(3300)
+        n0 = await pg.evaluate("__t.G().i")
+        await pg.click(f'.tile[data-w="{w}"]'); await pg.wait_for_timeout(3000)
+        for _ in range(120):  # the next trial starts when the reward is over (Train's rides are longer)
+            if await pg.evaluate(f"__t.G().i > {n0}"): break
+            await pg.wait_for_timeout(100)
+        await pg.wait_for_timeout(300)
         if i == 4 and len(order) > 1:  # finish the game on a different channel
             await next_chan(pg); switches += 1
     end_theme = await pg.evaluate("__t.theme()")
     g = await pg.evaluate("({good:__t.G().good,n:__t.G().n,trials:__t.G().trials.length,chan:__t.G().chan.length})")
     check(g['good'] >= g['n'], f"goal reached ({g['good']}/{g['n']} in {g['trials']} trials)")
     check(g['chan'] == switches, f"{switches} channel switches logged")
-    t = await wait_end(pg, 16000)
+    t = await wait_end(pg, 24000)
     check(t is not None, f'end screen appears after the {end_theme} ending')
     title = await pg.evaluate("document.getElementById('endTitle').textContent")
     check(title == (await pg.evaluate(f"__t.ch('{end_theme}').win")), f'end title is the {end_theme} win title: {title!r}')
@@ -127,7 +132,7 @@ async def previews(b, url, theme):
     win, soso = await pg.evaluate(f"__t.ch('{theme}').win"), await pg.evaluate(f"__t.ch('{theme}').soso")
     for m in modes:
         await pg.evaluate(f"document.querySelector('#endPreview [data-end=\"{m}\"]').click()")
-        t = await wait_end(pg, 17000)
+        t = await wait_end(pg, 26000)
         title = await pg.evaluate("document.getElementById('endTitle').textContent")
         win = await pg.evaluate(f"__t.ch('{theme}').win")   # can depend on the game (the garden's vegetable)
         check(t is not None and title == (soso if m == 'miss' else win), f'{m}: end screen after {t}ms, title {title!r}')
@@ -321,9 +326,9 @@ async def train_jobs(b, url):
         check(await pg.evaluate("__train.at()") == await pg.evaluate("__t.G().good") - 1, 'play time starts once the train is at the next stop')
         if await pg.evaluate("__t.G().good") >= 2: break
         await pg.click('#goNext', force=True)
-    check(await pg.evaluate("__train.job()") == 'load' and await pg.is_visible('#trRing'), 'train stopped at the cargo stop: the job glows, ready to tap')
+    check(await pg.evaluate("__train.job()") == 'load' and await pg.is_visible('#trJob') and await pg.evaluate("document.querySelectorAll('#trW .trHint').length") == 4, 'train stopped at the cargo stop: the pallet and crates wiggle, ready to tap')
     check(await pg.evaluate("__train.loaded()") == 0, 'nothing is on the flatcar before the cargo stop')
-    await pg.click('#trRing', force=True)
+    await pg.click('#trJob', force=True)
     for _ in range(60):
         if await pg.evaluate("__train.loaded()") == 4: break
         await pg.wait_for_timeout(100)
@@ -331,6 +336,7 @@ async def train_jobs(b, url):
     check('train job: load the crates' in await pg.evaluate("JSON.stringify(__t.G().taps)"), 'the job is logged with scene taps')
     # a wrong answer: the train waits
     await pg.click('#goNext', force=True); await wait_ready(pg)
+    check(not await pg.is_visible('#trJob') and await pg.evaluate("document.querySelectorAll('#trW .trHint').length") == 0, 'no job hint shows during a trial')
     w = await pg.evaluate("__t.G().cur.word")
     await pg.click(f'#tiles .tile:not([data-w="{w}"])'); await pg.wait_for_timeout(1500)
     check(await pg.evaluate("__train.at()") == 1, 'a wrong answer leaves the train waiting at the platform')

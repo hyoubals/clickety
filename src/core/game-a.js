@@ -1255,6 +1255,7 @@ const GAME = {
   lastWasCorrect: () => !!(G && G.cur && G.cur.ok), // the current trial was right on the first try
   trialNumber: () => (G ? G.i : -1), // changes when a new trial starts
   trialKey: () => (G ? +G.started + ':' + G.trials.length : null), // changes per game and per answer recorded
+  playTime: () => !!(G && G.free), // the field is open between trials (Settings > play time)
   // A note about this game for the session data (dinoDesign is written there), and reading one back.
   note: (k, v) => {
     if (G) (G.notes || (G.notes = {}))[k] = v;
