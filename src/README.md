@@ -63,6 +63,7 @@ game's internal state `G`; `build.py` refuses a channel that uses `G`.
     GAME.lastWasCorrect()   the current trial was right on the first try
     GAME.trialNumber()      changes when a new trial starts (-1 with no game)
     GAME.trialKey()         changes per game and per answer recorded (null with no game)
+    GAME.playTime()         the field is open between trials
     GAME.note(k, v)         a note about this game; GAME.noted(k) reads it back
     logTap('thing')         count a tap on a scene object (session data)
 
