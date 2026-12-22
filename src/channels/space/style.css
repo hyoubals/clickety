@@ -4,15 +4,18 @@
 #app.theme-space{background:#070a1c}
 #app.theme-space.biting{background:#04060f}
 #app.theme-space .tile{box-shadow:0 7px 0 #1a2048}
-#sbScene{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#sbScene{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;-webkit-tap-highlight-color:transparent}
 .sb-ctl{cursor:pointer}
 .sb-ctl.sb-locked{pointer-events:none}
-.sb-hatch{transform-box:fill-box;transform-origin:50% 0;transition:transform .55s cubic-bezier(.5,0,.3,1),opacity .55s;pointer-events:none}
+.sb-hatch{transform-box:fill-box;transform-origin:50% 0;transition:transform .35s cubic-bezier(.5,0,.3,1),opacity .35s;pointer-events:none}
 .sb-open .sb-hatch{transform:scaleY(.04);opacity:0}
 .sb-ctlBody{transform-box:fill-box;transform-origin:50% 50%;transform:scale(.6);opacity:.25;transition:transform .5s cubic-bezier(.34,1.56,.64,1),opacity .4s}
 .sb-open .sb-ctlBody{transform:none;opacity:1}
 .sb-stat{transition:fill .4s}
-.sb-stat.sb-on{fill:#43e06a}
+.sb-stat.sb-on{fill:#43e06a}.sb-stat.sb-used{fill:#ffd23f}
+#sbFrame{transition:fill .25s}
+#sbNight{opacity:0;transition:opacity .3s;pointer-events:none}.sb-dark #sbNight{opacity:1}
+#sbFx{pointer-events:none}
 .sb-beam{opacity:0;transform-box:fill-box;transform-origin:0 100%}
 .sb-unfold .sb-beam{animation:sbBeam 1.2s ease-out infinite}
 .sb-unfold .sb-beam.sb-b2{animation-delay:.4s}.sb-unfold .sb-beam.sb-b3{animation-delay:.8s}
