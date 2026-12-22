@@ -9,10 +9,12 @@
   perspective:var(--persp,700px);perspective-origin:50% var(--po,15%);overflow:hidden;background:linear-gradient(#7cc4ff 0%,#bfe6ff 30%,#e3f4ff 40%)}
 #trainWorld.city #trView{background:linear-gradient(#ff9a6b 0%,#ffc58f 22%,#ffe7c6 40%)}
 #trainWorld.under #trView{background:#241f2a}
-#trainWorld.under #trHills{visibility:hidden}
+#trSky{position:absolute;left:0;right:0;top:0;width:100%;height:250px;pointer-events:none}
+#trainWorld.city #trSky{opacity:.45}
+#trainWorld.under #trSky,#trainWorld.under #trHills{visibility:hidden}
 #trHills{position:absolute;left:0;right:0;top:var(--hz,17%);width:100%;height:14%;transform:translateY(-92%);pointer-events:none}
 /* #trSlab is the ground, a long strip tilted away from us from its near edge */
-/* five of these stacked, back to front: see inScene() in channel.js */
+/* six of these stacked, back to front: see inScene() in channel.js */
 .trScene{position:absolute;left:50%;bottom:var(--gb,-60px);width:4000px;height:3400px;margin-left:-2000px;transform-style:preserve-3d;
   transform:scale3d(var(--k,4.4),var(--k,4.4),var(--k,4.4));transform-origin:50% 100%}
 #trSlab{position:absolute;inset:0;transform-style:preserve-3d;transform:rotateX(var(--tilt,73deg));transform-origin:50% 100%}
@@ -39,6 +41,7 @@
 @keyframes trWv{from{transform:rotate(-20deg)}to{transform:rotate(30deg)}}
 .trScene .trMoo svg{animation:trMooA .9s ease-in-out}
 @keyframes trMooA{30%,70%{transform:translateY(-8px) rotate(-4deg)}}
+.trScene .trSheep{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .trScene .trPuff{position:absolute;width:40px;height:40px;border-radius:50%;background:radial-gradient(circle,#fff,#e9eef5 60%,rgba(233,238,245,0) 72%);pointer-events:none}
 #trW [data-tap]{cursor:pointer;-webkit-tap-highlight-color:transparent}
 /* the ends of the tower blocks, square across the track */

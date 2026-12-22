@@ -326,6 +326,9 @@ async def train_jobs(b, url):
         check(await pg.evaluate("__train.at()") == await pg.evaluate("__t.G().good") - 1, 'play time starts once the train is at the next stop')
         if await pg.evaluate("__t.G().good") >= 2: break
         await pg.click('#goNext', force=True)
+    for _ in range(30):  # the hint shows on the next frame drawn
+        if await pg.is_visible('#trJob'): break
+        await pg.wait_for_timeout(100)
     check(await pg.evaluate("__train.job()") == 'load' and await pg.is_visible('#trJob') and await pg.evaluate("document.querySelectorAll('#trW .trHint').length") == 4, 'train stopped at the cargo stop: the pallet and crates wiggle, ready to tap')
     check(await pg.evaluate("__train.loaded()") == 0, 'nothing is on the flatcar before the cargo stop')
     await pg.click('#trJob', force=True)
