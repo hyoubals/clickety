@@ -24,6 +24,7 @@ const TRAIN_RIDE = (() => {
     trFar = $('#trFar'),
     trTunnel = $('#trTunnel'),
     trFace = $('#trFace'),
+    trLand = $('#trLand'),
     trHills = $('#trHills'),
     trDark = $('#trDark'),
     trGlare = $('#trGlare'),
@@ -41,7 +42,7 @@ const TRAIN_RIDE = (() => {
     STOP_GAP = 1500,
     AFTER_TURN = 2100, // the stop after the junction is further: the curve comes first
     DOOR_DY = [-35, 35], // the passenger car's side doors, ahead of and behind its middle
-    CAM0 = [4.4, 73, 700, 15, -60, 17], // k, tilt, perspective, perspective origin, ground bottom, hills
+    CAM0 = [4.25, 79, 700, 31, -58, 26], // k, tilt, perspective, perspective origin, ground bottom, hills
     CAMF = [3.6, 82, 700, 45, -40, 44]; // the finale camera, tipped up to see the mountain and skyline
   // the finale's route: T is the mountain face, TUN the tunnel's length, BLOCK one city block and its cross street
   const TUN = 2400,
@@ -79,6 +80,7 @@ const TRAIN_RIDE = (() => {
     moving = null, // {to,ms,ease,done}
     speed = 0,
     lastT = 0,
+    tidied = 0, // where tidy() last ran
     raf = 0,
     dirty = true, // the world needs placing again (it moved)
     job = null, // the job at the stop the train is at: {st,done,running}
@@ -170,11 +172,11 @@ const TRAIN_RIDE = (() => {
       }
     }
   }
-  // Five scenes stacked back to front, each sorted by depth only within itself: the ground
-  // (#trSlab), far things (mountains, the city, a turn's tracks), the tunnel, the mountain's face
-  // (later the station's arches), and #trW with the train and everything near it. Big things are kept apart because, to sort by
-  // depth, Chrome cuts a drawing where another's plane passes through it, and a big one then loses
-  // pieces.
+  // Six scenes stacked back to front, each sorted by depth only within itself: the ground (#trSlab);
+  // far and flat things (fields, mountains, the city, a turn's tracks); the tunnel; the mountain's
+  // face (later the station's arches); the countryside's upright drawings; and #trW with the train
+  // and the stops. They are kept apart because, to sort by depth, Chrome cuts a drawing where
+  // another's plane passes through it, and one drawn big then loses pieces.
   let scene = trW; // where add() puts things
   function inScene(root, fn) {
     const was = scene;
@@ -206,13 +208,15 @@ const TRAIN_RIDE = (() => {
     const i = objs.indexOf(o);
     if (i >= 0) objs.splice(i, 1);
   }
-  const bb = (svg, w, h) =>
-    `<div class="trBb" style="width:${w}px;height:${h}px;left:${-w / 2}px"><svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${svg}</svg></div>`;
+  // sh: half the width of its shadow on the ground (the sun is behind us, to the left)
+  const bb = (svg, w, h, sh) =>
+    `<div class="trBb" style="width:${w}px;height:${h}px;left:${-w / 2}px"><svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${sh ? `<ellipse cx="${w / 2 + sh * 0.3}" cy="${h - 1}" rx="${sh}" ry="${sh * 0.24}" fill="#1d3a12" opacity=".26"/>` : ''}${svg}</svg></div>`;
   // a box: w across, l along the track, h tall; colours: top, side, end, other side
-  function box(w, l, h, c, extra) {
+  // extra: drawn on its top; near: an SVG drawn on the end facing us
+  function box(w, l, h, c, extra, near) {
     const [top, side, end, side2] = c;
     return `<div class="trBox" style="left:${-w / 2}px;top:${-l / 2}px;width:${w}px;height:${l}px">
-  <i style="width:${w}px;height:${h}px;top:${l}px;left:0;background:${end};transform-origin:0 0;transform:rotateX(90deg)"></i>
+  <i style="width:${w}px;height:${h}px;top:${l}px;left:0;background:${end};transform-origin:0 0;transform:rotateX(90deg)">${near ? `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="display:block;transform:scaleY(-1)">${near}</svg>` : ''}</i>
   <i style="width:${w}px;height:${h}px;top:0;left:0;background:${end};transform-origin:0 0;transform:rotateX(90deg)"></i>
   <i style="width:${h}px;height:${l}px;left:0;top:0;background:${side};transform-origin:0 0;transform:rotateY(-90deg)"></i>
   <i style="width:${h}px;height:${l}px;left:${w}px;top:0;background:${side2 || side};transform-origin:0 0;transform:rotateY(-90deg)"></i>
@@ -251,41 +255,96 @@ const TRAIN_RIDE = (() => {
     `<div style="transform:translate3d(${x}px,${y}px,${z}px);transform-style:preserve-3d">${html}</div>`;
 
   // ---------- art ----------
-  const TREE = s =>
-    bb(
-      `<rect x="${26 * s}" y="${70 * s}" width="${8 * s}" height="${22 * s}" fill="#7a5534"/><circle cx="${30 * s}" cy="${48 * s}" r="${28 * s}" fill="#3f9a3a"/><circle cx="${20 * s}" cy="${40 * s}" r="${12 * s}" fill="#5bb54a"/>`,
+  const TREE = s => {
+    const [dk, md, lt] = [
+      ['#2f8037', '#43a047', '#6cc060'],
+      ['#3b8a3a', '#57a83f', '#86c95c'],
+      ['#2b7a4b', '#3d9a5f', '#69bd7e'],
+    ][Math.floor(R() * 3)];
+    return bb(
+      `<g transform="scale(${s})"><path d="M27 92L28.5 62L20 52L23 50L30 57L37 48L40 50L32.5 62L34 92Z" fill="#7a5534"/><path d="M31 92L31 60L32.5 62L34 92Z" fill="#5f4026"/><g fill="${dk}"><circle cx="16" cy="46" r="15"/><circle cx="44" cy="46" r="15"/><circle cx="30" cy="52" r="15"/></g><g fill="${md}"><circle cx="30" cy="25" r="20"/><circle cx="15" cy="38" r="14"/><circle cx="43" cy="37" r="14"/><circle cx="29" cy="42" r="14"/></g><g fill="${lt}"><circle cx="23" cy="19" r="10"/><circle cx="12" cy="33" r="6"/><circle cx="37" cy="30" r="5"/></g></g>`,
       60 * s,
-      92 * s
+      92 * s,
+      25 * s
     );
+  };
   const PINE = s =>
     bb(
-      `<rect x="${20 * s}" y="${78 * s}" width="${8 * s}" height="${16 * s}" fill="#7a5534"/><path d="M${24 * s} 0L${46 * s} ${44 * s}H${36 * s}L${48 * s} ${80 * s}H0L${12 * s} ${44 * s}H${2 * s}Z" fill="#2f7d3a"/>`,
+      `<g transform="scale(${s})"><rect x="20" y="80" width="8" height="14" fill="#6b4a2d"/><path d="M24 34L48 82H0Z" fill="#23683a"/><path d="M24 18L43 58H5Z" fill="#2c7a43"/><path d="M24 0L38 34H10Z" fill="#378d4e"/><path d="M24 34L11 62L3 76L0 82H14L20 60ZM24 18L13 42L5 58H15L20 42ZM24 0L16 20L10 34H17Z" fill="#fff" opacity=".12"/></g>`,
       48 * s,
-      94 * s
+      94 * s,
+      21 * s
     );
   const HOUSE = c =>
     bb(
-      `<rect x="6" y="40" width="68" height="46" fill="${c}"/><path d="M0 44L40 6L80 44Z" fill="#c0392b"/><rect x="32" y="58" width="16" height="28" fill="#7a5534"/><rect x="12" y="52" width="14" height="12" fill="#bfe6ff"/><rect x="54" y="52" width="14" height="12" fill="#bfe6ff"/>`,
+      `<rect x="54" y="8" width="9" height="20" fill="#a34a3a"/><rect x="6" y="40" width="68" height="46" fill="${c}"/><rect x="50" y="40" width="24" height="46" fill="#000" opacity=".07"/><path d="M0 45L40 6L80 45L74 48L40 15L6 48Z" fill="#9c3227"/><path d="M6 46L40 13L74 46Z" fill="#c8483a"/><circle cx="40" cy="33" r="6" fill="#fff3c9"/><rect x="33" y="60" width="15" height="26" rx="1" fill="#6d4a30"/><circle cx="45" cy="74" r="1.3" fill="#ffd23f"/><g fill="#fff"><rect x="11" y="54" width="17" height="17"/><rect x="53" y="54" width="17" height="17"/></g><g fill="#8fd0f5"><path d="M13 56h5.5v6H13zM20.5 56H26v6h-5.5zM13 64h5.5v5H13zM20.5 64H26v5h-5.5zM55 56h5.5v6H55zM62.5 56H68v6h-5.5zM55 64h5.5v5H55zM62.5 64H68v5h-5.5z"/></g><g fill="#4fa547"><circle cx="13" cy="84" r="6"/><circle cx="22" cy="85" r="5"/><circle cx="60" cy="85" r="5"/><circle cx="68" cy="84" r="6"/></g><g fill="#ff7aa8"><circle cx="12" cy="82" r="1.8"/><circle cx="21" cy="84" r="1.8"/><circle cx="67" cy="82" r="1.8"/></g>`,
       80,
-      86
+      86,
+      42
+    );
+  const BARN = () =>
+    bb(
+      `<path d="M8 100V46L26 18L60 4L94 18L112 46V100Z" fill="#b8392f"/><path d="M76 11L94 18L112 46V100H76Z" fill="#000" opacity=".1"/><path d="M4 50L23 16L60 0L97 16L116 50L110 52L93 22L60 8L27 22L10 52Z" fill="#6e2b25"/><rect x="38" y="54" width="44" height="46" fill="#8f2b23"/><path d="M38 54H82V100H38ZM38 54L82 100M82 54L38 100M60 54V100" fill="none" stroke="#fff" stroke-width="3"/><rect x="50" y="24" width="20" height="18" fill="#5a2019"/><path d="M50 24H70V42H50Z" fill="none" stroke="#fff" stroke-width="2.5"/>`,
+      120,
+      100,
+      62
     );
   const COW = () =>
     bb(
-      `<ellipse cx="30" cy="30" rx="24" ry="14" fill="#fff"/><circle cx="20" cy="26" r="6" fill="#222"/><circle cx="38" cy="34" r="5" fill="#222"/><circle cx="54" cy="22" r="9" fill="#fff"/><ellipse cx="58" cy="26" rx="5" ry="4" fill="#f6b3c8"/><rect x="12" y="40" width="5" height="12" fill="#ddd"/><rect x="40" y="40" width="5" height="12" fill="#ddd"/>`,
+      `<g fill="#e9e4dc"><rect x="13" y="36" width="5" height="16" rx="2"/><rect x="39" y="36" width="5" height="16" rx="2"/></g><g fill="#fff"><rect x="19" y="36" width="5" height="16" rx="2"/><rect x="33" y="36" width="5" height="16" rx="2"/><path d="M8 27Q8 16 20 16H42Q52 16 51 28Q50 41 40 41H18Q8 41 8 27Z"/></g><path d="M8 24q-6 6-3 16" fill="none" stroke="#e9e4dc" stroke-width="2.5"/><g fill="#33302e"><path d="M16 17q10-2 11 6t-8 8q-9-1-3-14zM36 24q8-2 9 5t-7 8q-8-3-2-13z"/></g><path d="M22 41h9v3q-4.5 3-9 0z" fill="#f6b3c8"/><path d="M46 14Q48 8 55 9Q63 10 62 20Q61 30 53 29Q45 27 46 14Z" fill="#fff"/><path d="M46 14l-6-2 5-3zM62 13l5-3-1 6z" fill="#33302e"/><ellipse cx="57" cy="25" rx="6.5" ry="4.5" fill="#f6b3c8"/><circle cx="52" cy="17" r="1.6" fill="#222"/><circle cx="59" cy="17" r="1.6" fill="#222"/>`,
       66,
-      52
+      52,
+      25
+    );
+  const SHEEP = () =>
+    bb(
+      `<g fill="#4a4542"><rect x="13" y="26" width="4" height="11" rx="1.5"/><rect x="28" y="26" width="4" height="11" rx="1.5"/></g><g fill="#fdfaf3"><circle cx="13" cy="19" r="9"/><circle cx="23" cy="15" r="10"/><circle cx="32" cy="20" r="9"/><circle cx="22" cy="23" r="9"/></g><ellipse cx="41" cy="15" rx="5.5" ry="7" fill="#4a4542"/><circle cx="40" cy="9" r="4" fill="#fdfaf3"/><circle cx="43" cy="14" r="1.2" fill="#fff"/>`,
+      48,
+      37,
+      17
     );
   const FLOWERS = () =>
     bb(
-      [0, 1, 2, 3, 4]
-        .map(
-          i =>
-            `<rect x="${6 + i * 9}" y="8" width="2" height="12" fill="#3f9a3a"/><circle cx="${7 + i * 9}" cy="7" r="4" fill="${['#ff6b8b', '#ffd23f', '#b17cf0', '#fff', '#ff8c42'][i]}"/>`
-        )
-        .join(''),
-      50,
-      20
+      `<ellipse cx="30" cy="22" rx="28" ry="5" fill="#6fb244"/>` +
+        [0, 1, 2, 3, 4, 5, 6]
+          .map(i => {
+            const x = 6 + i * 8,
+              y = 7 + ((i * 5) % 7);
+            return `<path d="M${x} ${y}V22" stroke="#3f8f38" stroke-width="1.8"/><circle cx="${x}" cy="${y}" r="4" fill="${['#ff6b8b', '#ffd23f', '#b17cf0', '#fff', '#ff8c42', '#ff6b8b', '#fff'][i]}"/><circle cx="${x}" cy="${y}" r="1.5" fill="#f2a51f"/>`;
+          })
+          .join(''),
+      60,
+      24
     );
+  const BUSH = () =>
+    bb(
+      '<g fill="#3c8f40"><circle cx="13" cy="19" r="11"/><circle cx="40" cy="19" r="11"/><circle cx="27" cy="15" r="14"/></g><g fill="#5bb053"><circle cx="11" cy="15" r="7"/><circle cx="24" cy="9" r="8"/><circle cx="38" cy="15" r="6"/></g>',
+      52,
+      30,
+      25
+    );
+  const TUFT = () => bb('<path d="M2 14Q6 6 3 1Q9 5 9 11Q11 4 15 2Q13 8 15 12Q19 6 23 6Q19 10 21 14Z" fill="#5fa73c"/>', 24, 14);
+  const DAISIES = () =>
+    bb('<g fill="#5fa73c"><path d="M4 14L3 7L6 14ZM12 14L12 5L15 14ZM20 14L22 8L23 14Z"/></g><g fill="#fff"><circle cx="3" cy="6" r="3"/><circle cx="12" cy="4" r="3"/><circle cx="22" cy="7" r="3"/></g><g fill="#ffc93d"><circle cx="3" cy="6" r="1.2"/><circle cx="12" cy="4" r="1.2"/><circle cx="22" cy="7" r="1.2"/></g>', 26, 14);
+  const ROCKS = () =>
+    bb('<path d="M2 20L7 7L18 3L27 10L30 20Z" fill="#a9adb0"/><path d="M18 3L27 10L30 20H19Z" fill="#8b9094"/><path d="M24 20L30 11L39 12L43 20Z" fill="#b9bdbf"/>', 44, 20, 20);
+  const HAY = () =>
+    bb('<rect x="6" y="2" width="38" height="28" rx="5" fill="#d9b44a"/><ellipse cx="13" cy="16" rx="11" ry="14" fill="#efcf6a"/><path d="M13 16m-7 0a7 9 0 1 0 14 0a7 9 0 1 0-14 0M13 16m-3 0a3 4 0 1 0 6 0" fill="none" stroke="#c79d38" stroke-width="1.6"/><path d="M27 3V30M36 3V30" stroke="#c79d38" stroke-width="1.6"/>', 48, 31, 23);
+  const POLE = () =>
+    bb('<rect x="19" y="0" width="5" height="128" fill="#7d5c3c"/><rect x="22" y="0" width="2" height="128" fill="#5f452c"/><rect x="2" y="10" width="39" height="4" fill="#6b4d31"/><rect x="7" y="22" width="29" height="4" fill="#6b4d31"/><g fill="#cfe8ea"><rect x="4" y="5" width="4" height="6" rx="1"/><rect x="35" y="5" width="4" height="6" rx="1"/><rect x="9" y="17" width="4" height="6" rx="1"/><rect x="30" y="17" width="4" height="6" rx="1"/></g>', 43, 128, 9);
+  const FENCE = () =>
+    bb('<g fill="#fff"><rect x="0" y="8" width="120" height="4"/><rect x="0" y="18" width="120" height="4"/>' + [2, 31, 60, 89, 113].map(x => `<path d="M${x} 28V5L${x + 2.5} 1L${x + 5} 5V28Z"/>`).join('') + '</g><path d="M0 12h120M0 22h120" stroke="#cdd6cf" stroke-width="1"/>', 120, 28, 58);
+  const MILL = () =>
+    bb('<path d="M34 130L41 52H69L76 130Z" fill="#f4ead8"/><path d="M58 52H69L76 130H60Z" fill="#000" opacity=".08"/><path d="M38 54Q55 26 72 54Z" fill="#b5533f"/><rect x="48" y="104" width="14" height="26" rx="7" fill="#6d4a30"/><rect x="50" y="76" width="10" height="12" rx="5" fill="#8fd0f5"/><g transform="rotate(20 55 50)"><path d="M55 50V-4M55 50V104M55 50H1M55 50H109" stroke="#7d5c3c" stroke-width="3"/><g fill="#fffaf0" stroke="#cdbf9f"><path d="M57 0H68V40H57zM53 60V100H42V60zM5 48V37H45V48zM65 52H105V63H65z"/></g></g><circle cx="55" cy="50" r="5" fill="#5f452c"/>', 110, 130, 28);
+  // flat things on the ground (in the far scene, under everything that stands on it)
+  const PATCH = (w, l, css) => `<div class="trFl" style="left:${-w / 2}px;top:${-l / 2}px;width:${w}px;height:${l}px;${css}"></div>`;
+  const CROPS = [
+    'background:repeating-linear-gradient(90deg,#e9cf6b 0 14px,#d9ba4f 14px 22px)', // wheat
+    'background:repeating-linear-gradient(90deg,#9b6f47 0 13px,#83593a 13px 22px)', // ploughed
+    'background:repeating-linear-gradient(90deg,#a48ad8 0 13px,#8468bd 13px 24px)', // lavender
+    'background:repeating-linear-gradient(90deg,#5aa84c 0 13px,#3f8a3d 13px 24px)', // greens
+  ];
+  const POND = 'background:#59b4e8;border:7px solid #d8c48f;border-radius:50%;box-shadow:inset 0 14px 0 #7cc9f2';
   const PEAK = (w, h, c, snow) =>
     canvas(w, h, 1, `left:${-w / 2}px`, g => {
       fillP(g, `M0 ${h}L${w * 0.5} 0L${w} ${h}Z`, c);
@@ -474,22 +533,70 @@ const TRAIN_RIDE = (() => {
       40,
       40,
       36,
-      ['#d9a066', '#b07a42', '#c48a52'],
-      '<div style="position:absolute;inset:4px;border:3px solid #8a5a35"></div>'
+      ['#dba869', '#b07a42', '#c98f56'],
+      '<div style="position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 8px,rgba(110,65,30,.35) 8px 9.5px)"></div><div style="position:absolute;inset:0;border:5px solid #a56f3c;box-sizing:border-box"></div>',
+      '<path d="M8 0V36M16 0V36M24 0V36M32 0V36" stroke="#a9713d" stroke-width="1.2"/><path d="M5 31L35 5" stroke="#a56f3c" stroke-width="5"/><path d="M2.5 2.5H37.5V33.5H2.5Z" fill="none" stroke="#a56f3c" stroke-width="5"/><g fill="#6e4325"><circle cx="3" cy="3" r="1"/><circle cx="37" cy="3" r="1"/><circle cx="3" cy="33" r="1"/><circle cx="37" cy="33" r="1"/></g>'
     );
-  const PERSON = (c, bag) =>
-    bb(
-      `<g class="pp" transform="scale(1.25)"><rect x="8" y="20" width="16" height="22" rx="7" fill="${c}"/><circle cx="16" cy="12" r="8" fill="#f2c9a0"/><path d="M8 10q8-10 16 0" fill="#5b3a29"/>
-  <rect x="10" y="40" width="5" height="10" rx="2" fill="#333"/><rect x="17" y="40" width="5" height="10" rx="2" fill="#333"/><rect class="arm" x="22" y="22" width="4" height="13" rx="2" fill="${c}"/>${bag ? `<rect x="26" y="32" width="11" height="12" rx="2" fill="${bag}"/><rect x="29" y="29" width="5" height="4" rx="1" fill="none" stroke="${bag}" stroke-width="1.5"/>` : ''}</g>`,
+  const LOOKS = [
+    ['#f2c9a0', '#5b3a29'],
+    ['#8d5a3b', '#241a16'],
+    ['#d9a27a', '#2b1d17'],
+    ['#f6d5b5', '#c98a3a'],
+    ['#6b4430', '#1c1412'],
+    ['#e8b88f', '#7a3b22'],
+  ];
+  const PERSON = (c, bag) => {
+    const n = Math.floor(R() * 60),
+      [skin, hair] = LOOKS[n % 6],
+      long = n % 5 < 2,
+      hat = n % 7 === 3;
+    return bb(
+      `<g class="pp" transform="scale(1.25)">${long ? `<path d="M7 11Q7 3 16 3T25 11V20H7Z" fill="${hair}"/>` : ''}<path d="M10 38H15.5V48H10ZM17 38H22V48H17Z" fill="#3a4258"/><path d="M8 47.5h8v2.5H8zM16.5 47.5h8V50h-8z" fill="#2a2426"/><path d="M8 40V27Q8 20 16 20T24 27V40Z" fill="${c}"/><path d="M18 20.5Q24 21.5 24 27V40H19Z" fill="#000" opacity=".1"/><path d="M13 20L16 23L19 20Z" fill="${skin}"/><rect x="5" y="22" width="4" height="13" rx="2" fill="${c}"/><circle cx="7" cy="35.5" r="2" fill="${skin}"/>
+  <circle cx="16" cy="12" r="7.5" fill="${skin}"/><path d="M8.3 12Q7 3.5 16 3.5T23.7 12Q22 7.5 16 8T8.3 12Z" fill="${hair}"/>${hat ? `<path d="M9 7Q9 1 16 1T23 7Z" fill="${PCOL[n % 8]}"/><rect x="6.5" y="6" width="19" height="2.6" rx="1.3" fill="${PCOL[n % 8]}"/>` : ''}<circle cx="13.3" cy="12.5" r="1" fill="#2a2426"/><circle cx="18.7" cy="12.5" r="1" fill="#2a2426"/><path d="M13.5 15.5Q16 17.5 18.5 15.5" fill="none" stroke="#2a2426" stroke-width=".9" stroke-linecap="round"/>
+  <g class="arm"><rect x="23" y="22" width="4" height="13" rx="2" fill="${c}"/><circle cx="25" cy="35.5" r="2" fill="${skin}"/></g>${bag ? `<path d="M28.5 34v-2.5h4V34" fill="none" stroke="${bag}" stroke-width="1.5"/><rect x="25.5" y="34" width="10.5" height="10" rx="1.8" fill="${bag}"/><path d="M25.5 38h10.5" stroke="#000" opacity=".2"/>` : ''}</g>`,
       48,
-      63
+      63,
+      17
     );
+  };
   const SIGN = k =>
     bb(
-      `<rect x="22" y="30" width="6" height="40" fill="#555"/><rect x="0" y="6" width="50" height="26" rx="5" fill="#1d2230"/><text x="25" y="25" text-anchor="middle" font-size="15" font-weight="800" fill="#ffd23f" font-family="system-ui,sans-serif">${k < 26 ? 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[k] : k + 1}</text>`,
-      50,
-      70
+      `<rect x="9" y="28" width="4" height="46" fill="#5d6470"/><rect x="49" y="28" width="4" height="46" fill="#5d6470"/><rect x="0" y="2" width="62" height="32" rx="6" fill="#fff"/><rect x="3" y="5" width="56" height="26" rx="4" fill="#1f4f9c"/><text x="31" y="25" text-anchor="middle" font-size="20" font-weight="800" fill="#fff" font-family="system-ui,sans-serif">${k < 26 ? 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[k] : k + 1}</text>`,
+      62,
+      74,
+      24
     );
+  const BENCH = () =>
+    bb('<g fill="#3d4352"><rect x="5" y="14" width="3" height="14"/><rect x="44" y="14" width="3" height="14"/></g><g fill="#c98f56"><rect x="0" y="0" width="52" height="4" rx="1"/><rect x="0" y="6" width="52" height="4" rx="1"/><rect x="0" y="15" width="52" height="5" rx="1"/></g>', 52, 28, 25);
+  const TUB = () =>
+    bb('<path d="M4 16H32L29 30H7Z" fill="#b5533f"/><rect x="2" y="13" width="32" height="5" rx="2" fill="#c9654f"/><g fill="#4fa547"><circle cx="9" cy="10" r="6"/><circle cx="18" cy="7" r="7"/><circle cx="27" cy="10" r="6"/></g><g fill="#ff7aa8"><circle cx="8" cy="7" r="2.5"/><circle cx="17" cy="3" r="2.5"/><circle cx="27" cy="7" r="2.5"/></g><g fill="#ffd23f"><circle cx="13" cy="9" r="2"/><circle cx="22" cy="8" r="2"/></g>', 36, 30, 15);
+  const BARRELS = () => {
+    const b = (x, y, c, d) => `<rect x="${x}" y="${y}" width="24" height="32" rx="4" fill="${c}"/><rect x="${x + 16}" y="${y}" width="8" height="32" rx="4" fill="${d}"/><path d="M${x} ${y + 9}h24M${x} ${y + 22}h24" stroke="#000" opacity=".25" stroke-width="2"/>`;
+    return bb(b(0, 32, '#3a86ff', '#2c6fd6') + b(26, 32, '#e63946', '#c02c39') + b(52, 32, '#2a9d8f', '#1f7f74') + b(13, 0, '#ffb703', '#dd9b00') + b(39, 0, '#3a86ff', '#2c6fd6'), 76, 64, 38);
+  };
+  const PLAMP = () =>
+    bb('<rect x="13" y="20" width="4" height="82" fill="#3d4352"/><rect x="9" y="98" width="12" height="4" rx="1" fill="#3d4352"/><path d="M6 22L9 8H21L24 22Z" fill="#fff3c4"/><path d="M5 22H25V25H5ZM8 9L15 2L22 9Z" fill="#3d4352"/>', 30, 102, 9);
+  // a little station house beside a passenger platform, and a goods shed beside a cargo one
+  const roof = (w, l, z, c) => at3(0, 0, z, box(w, l, 6, c)) + at3(0, 0, z + 6, box(w * 0.55, l - 16, 9, c));
+  const DEPOT = sd => {
+    // the wall along the platform (its left edge is the ground): a brick foot, two windows, a door
+    const pane = y => `linear-gradient(#8fd0f5,#8fd0f5) 25px ${y + 3}px/18px 20px no-repeat,linear-gradient(#fff,#fff) 22px ${y}px/24px 26px no-repeat`,
+      long = `linear-gradient(#2f6f63,#2f6f63) 0 61px/44px 28px no-repeat,${pane(20)},${pane(104)},linear-gradient(90deg,#b5533f 0 12px,#ecd09a 12px)`,
+      wallC = ['#f6dfb0', long, '#f3d8a4', long];
+    return (
+      `<div class="trFl" style="left:${sd > 0 ? -40 : -60}px;top:-84px;width:100px;height:170px;background:rgba(29,58,18,.2);transform:translateZ(.2px)"></div>` +
+      box(84, 150, 62, wallC, '', '<rect width="84" height="62" fill="#f3d8a4"/><rect y="50" width="84" height="12" fill="#b5533f"/><rect x="31" y="22" width="22" height="40" rx="2" fill="#2f6f63"/><rect x="34" y="26" width="16" height="13" fill="#bfe6ff"/><g fill="#fff"><rect x="7" y="22" width="18" height="21"/><rect x="59" y="22" width="18" height="21"/></g><path d="M9 24h6v8H9zM17 24h6v8h-6zM9 34h6v7H9zM17 34h6v7h-6zM61 24h6v8h-6zM69 24h6v8h-6zM61 34h6v7h-6zM69 34h6v7h-6z" fill="#8fd0f5"/><circle cx="42" cy="11" r="8.5" fill="#fff" stroke="#2f6f63" stroke-width="2"/><path d="M42 11V6M42 11h3.5" stroke="#222" stroke-width="1.5"/>') +
+      roof(104, 168, 62, ['#2f8576', '#256b5f', '#2a786b'])
+    );
+  };
+  const SHED = () =>
+    `<div class="trFl" style="left:-60px;top:-104px;width:130px;height:212px;background:rgba(29,58,18,.2);transform:translateZ(.2px)"></div>` +
+    box(110, 200, 78, ['#9fb0c0', 'linear-gradient(90deg,transparent 0 60px,#ffb703 60px 65px,transparent 65px) 0 58px/100% 84px no-repeat,linear-gradient(90deg,#3f4a58 0 60px,transparent 60px) 0 62px/100% 76px no-repeat,repeating-linear-gradient(0deg,#93a5b6 0 9px,#8294a6 9px 12px)', '#97a9ba'], '', '<rect width="110" height="78" fill="#97a9ba"/><path d="M6 0V78M14 0V78M94 0V78M102 0V78M22 0V20M30 0V20M38 0V20M46 0V20M54 0V20M62 0V20M70 0V20M78 0V20M86 0V20" stroke="#8496a8" stroke-width="2"/><rect x="20" y="22" width="70" height="56" fill="#3f4a58"/><rect x="26" y="52" width="24" height="26" fill="#b98048"/><rect x="52" y="56" width="22" height="22" fill="#c98f56"/><rect x="34" y="32" width="22" height="20" fill="#a9713d"/><path d="M16 78V18H94V78" fill="none" stroke="#ffb703" stroke-width="4"/>') +
+    roof(122, 212, 78, ['#d9584a', '#b5443a', '#c64e42']);
+  // a road over the line: two halves, a crossing sign each side
+  const ROAD = 'background:linear-gradient(0deg,#e6dccb 0 5px,#7b7e88 5px 27px,#e9d36a 27px 30px,#7b7e88 30px 52px,#e6dccb 52px)';
+  const XSIGN = () =>
+    bb('<rect x="21" y="14" width="4" height="66" fill="#777"/><g transform="rotate(35 23 16)"><rect x="1" y="12" width="44" height="8" rx="2" fill="#fff" stroke="#c0392b" stroke-width="1.5"/></g><g transform="rotate(-35 23 16)"><rect x="1" y="12" width="44" height="8" rx="2" fill="#fff" stroke="#c0392b" stroke-width="1.5"/></g><rect x="7" y="36" width="32" height="12" rx="6" fill="#1d2230"/><circle cx="14" cy="42" r="4" fill="#8d2a2a"/><circle cx="32" cy="42" r="4" fill="#8d2a2a"/>', 46, 80, 9);
 
   // ---------- the train (it stays put; the world moves) ----------
   function car(y, html) {
@@ -504,45 +611,66 @@ const TRAIN_RIDE = (() => {
   }
   let PASS = null;
   function buildTrain() {
-    // engine: low frame, long boiler, tall cab at the back, chimney up front
+    // engine: low frame, long boiler with brass bands and a dome, tall cab at the back, chimney up front
+    const shade = l => `<div class="trFl" style="left:-40px;top:${-l / 2}px;width:92px;height:${l}px;background:rgba(40,28,14,.3);transform:translateZ(-1px)"></div>`,
+      coupler = l => at3(0, l / 2 + 7, 5, box(10, 16, 5, ['#4a4f5c', '#333845', '#3d4250']));
     car(
       ENG_Y,
-      box(74, 150, 14, ['#333', '#222', '#2a2a2a']) +
-        at3(0, 8, 14, box(56, 104, 40, ['#e63946', '#b5212e', '#c92c39', '#a51d29'])) +
+      shade(150) +
+        box(74, 150, 14, ['#3a3f4c', '#b3202c', '#2a2e39']) +
+        coupler(150) +
+        at3(0, -8, 14, box(56, 104, 40, ['#ea4a50', '#b5212e', '#c92c39', '#a51d29'], '<div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.12),rgba(255,255,255,.22) 40%,rgba(0,0,0,.12))"></div><div style="position:absolute;left:0;right:0;top:22px;height:5px;background:#ffd23f"></div><div style="position:absolute;left:0;right:0;top:66px;height:5px;background:#ffd23f"></div>')) +
+        at3(0, -4, 54, box(20, 20, 12, ['#ffe07a', '#d8a820', '#ffd23f'])) +
         at3(
           0,
-          62,
+          54,
           14,
-          box(
-            70,
-            44,
-            70,
-            ['#1d2230', '#2b4fae', '#22408c', '#1f3b80'],
-            '<div style="position:absolute;inset:6px;border:3px solid #ffd23f;border-radius:6px"></div>'
-          )
+          box(70, 44, 66, ['#1d2f63', '#2b4fae', '#2f58c2', '#1f3b80'], '', '<rect width="70" height="66" fill="#2f58c2"/><rect x="8" y="12" width="23" height="20" rx="4" fill="#ffd23f"/><rect x="39" y="12" width="23" height="20" rx="4" fill="#ffd23f"/><rect x="10.5" y="14.5" width="18" height="15" rx="3" fill="#bfe9ff"/><rect x="41.5" y="14.5" width="18" height="15" rx="3" fill="#bfe9ff"/>')
         ) +
-        at3(0, -40, 54, box(18, 18, 28, ['#111', '#333', '#2a2a2a'])) +
+        at3(0, 54, 80, box(80, 54, 5, ['#22397a', '#182a5c', '#ffd23f'], '<div style="position:absolute;inset:5px;border:2.5px solid #ffd23f;border-radius:5px"></div>')) +
+        at3(0, -48, 54, box(18, 18, 26, ['#111', '#333', '#2a2a2a'])) +
+        at3(0, -48, 80, box(24, 24, 6, ['#1a1a1a', '#ffd23f', '#ffd23f'])) +
         at3(0, -74, 30, box(30, 8, 14, ['#ffd23f', '#e0b51f', '#f0c42a']))
     );
     PASS = car(
       PASS_Y,
-      box(
-        78,
-        140,
-        62,
-        ['#3a86ff', '#2c6fd6', '#2a66c4', '#2560b8'],
-        '<div style="position:absolute;inset:10px 30px;background:#2b4fae;border-radius:8px"></div><div style="position:absolute;left:34px;right:34px;top:6px;bottom:6px;background:#ffd23f;opacity:.85;border-radius:4px"></div>'
-      )
+      shade(140) +
+        coupler(140) +
+        box(
+          78,
+          140,
+          62,
+          ['#3a86ff', '#2c6fd6', '#2f74e0', '#2560b8'],
+          '<div style="position:absolute;inset:0;border:4px solid #ffd23f;box-sizing:border-box"></div>',
+          '<rect width="78" height="62" fill="#3079ea"/><rect y="36" width="78" height="5" fill="#ffd23f"/><rect y="54" width="78" height="8" fill="#23324f"/><rect x="28" y="9" width="22" height="45" rx="3" fill="#2360c4"/><rect x="31.5" y="13" width="15" height="17" rx="2" fill="#c9ecff"/><rect x="6" y="11" width="17" height="19" rx="3" fill="#ffd23f"/><rect x="55" y="11" width="17" height="19" rx="3" fill="#ffd23f"/><rect x="8" y="13" width="13" height="15" rx="2" fill="#c9ecff"/><rect x="57" y="13" width="13" height="15" rx="2" fill="#c9ecff"/><path d="M8 24L17 13H21L10 28H8ZM57 24L66 13H70L59 28H57Z" fill="#fff" opacity=".6"/><circle cx="46" cy="36" r="1.6" fill="#ffd23f"/><circle cx="10" cy="48" r="4" fill="#ff4b45" stroke="#fff" stroke-width="1.5"/><circle cx="68" cy="48" r="4" fill="#ff4b45" stroke="#fff" stroke-width="1.5"/>'
+        ) +
+        // a raised roof with little windows along it, and two vents
+        at3(0, 0, 62, box(42, 124, 9, ['#eef4ff', '#9cc3ff', '#dbe8ff'], '<div style="position:absolute;left:4px;right:4px;top:6px;bottom:6px;background:repeating-linear-gradient(0deg,#d3e2fb 0 2px,transparent 2px 22px)"></div>')) +
+        at3(0, -34, 71, box(14, 14, 5, ['#8fa3c4', '#6d80a0', '#7b8eb0'])) +
+        at3(0, 34, 71, box(14, 14, 5, ['#8fa3c4', '#6d80a0', '#7b8eb0']))
     );
     // windows and two sliding doors on each side, painted on the side faces
     const winRow =
         '<div style="position:absolute;inset:14px 6px;background:repeating-linear-gradient(0deg,#bfe6ff 0 18px,#2b4fae 18px 28px)"></div>',
       sideDoor = c =>
         `<div class="sdoor" style="position:absolute;left:2px;width:48px;top:${c - 12}px;height:24px;background:#0d1226;border:3px solid #ffd23f;box-sizing:border-box;border-radius:3px;overflow:hidden"><i style="position:absolute;inset:0;background:#2a56c6;transition:transform .3s ease"></i></div>`;
-    PASS.querySelectorAll('.trBox>i').forEach((f, i) => {
+    PASS.querySelector(':scope > .trBox').querySelectorAll(':scope > i').forEach((f, i) => {
       if (i === 2 || i === 3) f.innerHTML = winRow + DOOR_DY.map(d => sideDoor(70 - d)).join('');
     });
-    car(FLAT_Y, box(76, 140, 16, ['#8a5a35', '#6e4628', '#7a5030']));
+    // flatcar: planks in a steel frame, striped buffer beam and tail lamps behind
+    car(
+      FLAT_Y,
+      shade(140) +
+        box(
+          76,
+          140,
+          16,
+          ['#a87245', '#4a5264', '#3d4456'],
+          '<div style="position:absolute;inset:0;background:repeating-linear-gradient(0deg,#a87245 0 12px,#7d5230 12px 13.5px,#b57f50 13.5px 25.5px,#7d5230 25.5px 27px)"></div><div style="position:absolute;inset:0;border:5px solid #566078;box-sizing:border-box"></div>' +
+            [10, 66, 122].map(y => `<b style="position:absolute;left:8px;top:${y}px;width:5px;height:8px;border-radius:3px;background:#2d3342"></b><b style="position:absolute;right:8px;top:${y}px;width:5px;height:8px;border-radius:3px;background:#2d3342"></b>`).join(''),
+          '<rect width="76" height="16" fill="#e9edf5"/><path d="M12 0h9l-9 16h-9zM30 0h9l-9 16h-9zM48 0h9l-9 16h-9zM66 0h9l-9 16h-9z" fill="#e63946"/><circle cx="7" cy="8" r="4.5" fill="#ff4b45" stroke="#fff" stroke-width="1.5"/><circle cx="69" cy="8" r="4.5" fill="#ff4b45" stroke="#fff" stroke-width="1.5"/>'
+        )
+    );
   }
   const doors = open =>
     PASS.querySelectorAll('.sdoor>i').forEach(p => (p.style.transform = open ? 'translateY(-100%)' : ''));
@@ -570,22 +698,94 @@ const TRAIN_RIDE = (() => {
   };
 
   // ---------- scenery, built ahead of the train on both sides ----------
-  function scen(x, y) {
-    const r = R();
-    if (r < 0.35) return add(TREE(0.9 + R() * 0.6), x, y);
-    if (r < 0.55) return add(PINE(0.9 + R() * 0.5), x, y);
-    if (r < 0.67) return add(HOUSE(['#ffe0a3', '#cde7ff', '#ffd1dc', '#d9f2c4'][Math.floor(R() * 4)]), x, y);
-    if (r < 0.77) return add(COW(), x, y, 0, 'trCow');
-    if (r < 0.9) return add(FLOWERS(), x, y);
+  // The country changes with each stretch of line: farms, then forest, then a village, then lakes and
+  // meadows. Each row is what stands there and how often.
+  const ZONES = [
+    [[TREE, 3], [COW, 3], [BARN, 1.2], [HAY, 2.5], [FENCE, 1.5], [BUSH, 1], [MILL, 0.5]],
+    [[PINE, 6], [TREE, 4], [ROCKS, 1.2], [BUSH, 1.5], [FLOWERS, 0.5]],
+    [[HOUSE, 4], [TREE, 3], [BUSH, 1.5], [FENCE, 1.5], [FLOWERS, 1.5]],
+    [[TREE, 3], [SHEEP, 3], [FLOWERS, 3], [ROCKS, 1], [BUSH, 1.5], [PINE, 1.5], [MILL, 0.4]],
+  ];
+  const zoneAt = y => Math.floor(Math.max(0, y) / STOP_GAP) % 4;
+  const BIG = new Set([BARN, MILL, HOUSE]),
+    SMALL = new Set([FLOWERS, HAY, ROCKS, BUSH, SHEEP]);
+  const landAdd = (...a) => inScene(trLand, () => add(...a));
+  // one thing beside the line. near: only small things (they'd block the view of the stops)
+  function scen(x, y, near) {
+    const z = ZONES[zoneAt(y)].filter(([f]) => !near || SMALL.has(f) || f === COW);
+    let r = R() * z.reduce((a, [, w]) => a + w, 0);
+    const f = (z.find(([, w]) => (r -= w) < 0) || z[0])[0],
+      html =
+        f === TREE || f === PINE
+          ? f(1 + R() * 0.7)
+          : f === HOUSE
+            ? HOUSE(['#ffe9bf', '#d6ebff', '#ffdbe3', '#e2f3cf', '#fff'][Math.floor(R() * 5)])
+            : f(),
+      o = landAdd(html, BIG.has(f) ? x + Math.sign(x - TRACK) * 90 : x, y, 0, f === COW ? 'trCow' : f === SHEEP ? 'trSheep' : '');
+    o.scn = true;
+    return o;
   }
+  const clear = (y, side, r) => !stops.some(s => Math.abs((s.cy || s.y) - y) < (s.r || r) && (s.side === side || s.side === 0));
+  const roadBy = y => Math.round((y - 2250) / 3000) * 3000 + 2250; // the crossing nearest y
+  let polesTo = 0,
+    roadsTo = -750, // so the first is at 2250
+    fieldsTo = 0;
   function scenery(upTo) {
     upTo = Math.min(upTo, sceneryLimit);
     while (genTo < upTo) {
       genTo += 110 + R() * 90;
       for (const side of [-1, 1]) {
-        if (stops.some(s => Math.abs((s.cy || s.y) - genTo) < (s.r || 320) && (s.side === side || s.side === 0)))
-          continue;
-        scen(TRACK + side * (120 + R() * 420), genTo);
+        if (!clear(genTo, side, 320)) continue;
+        for (const x of [72 + R() * 30, 110 + R() * 160, 280 + R() * 300]) if (R() < 0.6) landAdd(R() < 0.75 ? TUFT() : DAISIES(), TRACK + side * x, genTo + R() * 100).scn = true;
+        // the forest is thick: trees close to the line, and a second row behind
+        if (zoneAt(genTo) === 1) {
+          landAdd((R() < 0.7 ? PINE : TREE)(1 + R() * 0.6), TRACK + side * (165 + R() * 90), genTo + 20).scn = true;
+          landAdd(PINE(1.3 + R() * 0.7), TRACK + side * (420 + R() * 200), genTo + 70).scn = true;
+        }
+        if (R() < 0.45) scen(TRACK + side * (120 + R() * 110), genTo + 50, true);
+        scen(TRACK + side * (250 + R() * 330), genTo);
+        if (R() < 0.6) scen(TRACK + side * (620 + R() * 520), genTo + 40);
+      }
+    }
+    // telegraph poles down the left
+    while (polesTo < upTo) {
+      polesTo += 260;
+      if (clear(polesTo, -1, 260)) landAdd(POLE(), TRACK - 128, polesTo).scn = true;
+    }
+    // a road over the line, midway between every other pair of stops, with a car waiting for us
+    while (roadsTo + STOP_GAP * 2 < upTo) {
+      roadsTo += STOP_GAP * 2;
+      const y = roadsTo;
+      if (!clear(y, -1, 330) || !clear(y, 1, 330)) continue;
+      for (const side of [-1, 1]) {
+        inScene(trFar, () => add(PATCH(1700, 57, ROAD), TRACK + side * 912, y)).scn = true;
+        landAdd(XSIGN(), TRACK + side * 94, y - 44).scn = true;
+      }
+      const auto = add(AUTO(PCOL[Math.floor(R() * 8)]), TRACK + 170, y - 13);
+      auto.scn = true;
+      auto.rot = Math.PI / 2;
+    }
+    // fields and ponds, flat on the ground
+    while (fieldsTo < upTo - 300) {
+      fieldsTo += 430;
+      const z = zoneAt(fieldsTo),
+        lay = (html, x) => (inScene(trFar, () => add(html, x, fieldsTo)).scn = true);
+      if (Math.abs(fieldsTo - roadBy(fieldsTo)) < 230) continue;
+      for (const side of [-1, 1]) {
+        if (!clear(fieldsTo, side, 470) || z === 1) continue;
+        if (z === 3) R() < 0.6 && lay(PATCH(230 + R() * 120, 170 + R() * 90, POND), TRACK + side * 360);
+        else if (R() < 0.75) lay(PATCH(300 + R() * 120, 330, CROPS[Math.floor(R() * 4)]), TRACK + side * (370 + R() * 60));
+      }
+    }
+  }
+  // what's behind us is taken away, so a long session doesn't slow down
+  function tidy() {
+    for (let i = objs.length - 1; i >= 0; i--) {
+      const o = objs[i];
+      if (!o.scn || o.hide) continue;
+      if (view(o)[1] < -500) {
+        o.el.remove();
+        objs.splice(i, 1);
       }
     }
   }
@@ -618,12 +818,28 @@ const TRAIN_RIDE = (() => {
         pw = cargo ? 160 : 120,
         pc = cargo ? y : y - 60;
       add(
-        `<div class="trFl" style="left:${-pw / 2}px;top:-170px;width:${pw}px;height:340px;background:#c9ccd4;border:4px solid #e6e8ee;border-radius:6px"></div>` +
-          box(pw, 340, 10, ['#c9ccd4', '#9aa1b0', '#aab0bd']),
+        `<div class="trFl" style="left:${-pw / 2 + 8}px;top:-164px;width:${pw + 6}px;height:344px;background:rgba(29,58,18,.22);transform:translateZ(.3px)"></div>` +
+          box(
+            pw,
+            340,
+            10,
+            ['#d5d3cc', '#9a9a9c', '#b3b1ab'],
+            // paving, and along the edge by the train a yellow line (at the goods stops, hazard stripes)
+            `<div style="position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(90,85,75,.22) 0 1.5px,transparent 1.5px 34px),repeating-linear-gradient(90deg,rgba(90,85,75,.22) 0 1.5px,transparent 1.5px 30px)"></div><div style="position:absolute;top:0;bottom:0;${side > 0 ? 'left' : 'right'}:0;width:6px;background:#f3f1ea"></div><div style="position:absolute;top:0;bottom:0;${side > 0 ? 'left' : 'right'}:8px;width:7px;background:${cargo ? 'repeating-linear-gradient(135deg,#ffc21a 0 8px,#2a2e39 8px 16px)' : '#ffc21a'}"></div>`
+          ),
         px,
         pc
       );
-      add(SIGN(k), TRACK + side * (cargo ? 205 : 165), pc + 150, 10);
+      if (cargo) {
+        add(SHED(), TRACK + side * 345, y + 60);
+        add(BARRELS(), TRACK + side * 185, y + 150, 10);
+      } else {
+        add(DEPOT(side), TRACK + side * 245, pc + 40);
+        add(BENCH(), TRACK + side * 158, pc + 70, 10);
+        add(TUB(), TRACK + side * 162, pc - 40, 10);
+        add(PLAMP(), TRACK + side * 172, pc - 100, 10);
+      }
+      add(SIGN(k), TRACK + side * (cargo ? 118 : 150), pc + (cargo ? 158 : 146), 10);
       // passengers wait beside the passenger car, near its doors
       if (kind === 'board')
         for (let i = 0; i < 4; i++)
@@ -715,13 +931,13 @@ const TRAIN_RIDE = (() => {
         const off = 125 + R() * 420,
           x = p.x + side * off * nx,
           y = p.y + side * off * ny;
-        if (!nearMain(x, y)) scen(x, y);
+        if (!nearMain(x, y)) scen(x, y, off < 230);
       }
     }
     for (let y = J + 150; y < J + 4200; y += 120 + R() * 80)
       for (const side of [-1, 1]) {
-        const x = TRACK + side * (125 + R() * 420);
-        if (!nearBranch(x, y)) scen(x, y);
+        const x = TRACK + side * (125 + R() * 720);
+        if (!nearBranch(x, y)) scen(x, y, Math.abs(x - TRACK) < 230);
       }
     turn.genEnd = J + C + 3600;
     turn.f = turnPath(dist + TRAIN_Y - J);
@@ -738,7 +954,9 @@ const TRAIN_RIDE = (() => {
       o.rot = (o.rot || 0) + tw;
     });
     stops.forEach(s2 => s2.objs.forEach(o => (o.hide = false)));
-    genTo = turn.genEnd;
+    genTo = polesTo = fieldsTo = turn.genEnd;
+    roadsTo = roadBy(turn.genEnd);
+    tidy();
     sceneryLimit = Infinity;
     turn = null;
     strip(true);
@@ -799,6 +1017,10 @@ const TRAIN_RIDE = (() => {
       trTies.style.transform = `translate3d(0,${dist % 34}px,1px)`;
       objs.forEach(place);
       scenery(dist + 3600);
+      if (dist - tidied > 600 || dist < tidied) {
+        tidied = dist;
+        if (!turn) tidy();
+      }
       dirty = false;
     } else objs.forEach(o => o.dirty && place(o));
     hints();
@@ -1128,7 +1350,7 @@ const TRAIN_RIDE = (() => {
     for (let y = T - 900; y < T - 20; y += 90)
       for (const sd of [-1, 1])
         if (R() < 0.45 + (0.5 * (y - T + 900)) / 900)
-          parts.push(add(PINE(1 + R() * 0.7), TRACK + sd * (165 + R() * 420), y + R() * 50));
+          parts.push(landAdd(PINE(1 + R() * 0.7), TRACK + sd * (165 + R() * 420), y + R() * 50));
     return parts;
   }
   function buildTunnel(T) {
@@ -1363,7 +1585,7 @@ const TRAIN_RIDE = (() => {
     gen++;
     timers.splice(0).forEach(clearTimeout);
     app.classList.remove('biting');
-    [trFar, trTunnel, trFace, trW].forEach(e => (e.innerHTML = ''));
+    [trFar, trTunnel, trFace, trLand, trW].forEach(e => (e.innerHTML = ''));
     trFx.innerHTML = '';
     trDark.style.opacity = trGlare.style.opacity = 0;
     hinted = [];
@@ -1376,7 +1598,8 @@ const TRAIN_RIDE = (() => {
     stops = [];
     onTrain = [];
     dist = 0;
-    genTo = 0;
+    genTo = polesTo = fieldsTo = tidied = 0;
+    roadsTo = -750;
     sceneryLimit = Infinity;
     turn = null;
     moving = null;
@@ -1405,6 +1628,9 @@ const TRAIN_RIDE = (() => {
       const st = stops[good - 1];
       dist = st.y - carY(st.kind);
       genTo = Math.max(genTo, dist - 600);
+      while (roadsTo + 3000 < dist - 600) roadsTo += 3000;
+      polesTo = Math.max(polesTo, Math.floor((dist - 600) / 260) * 260);
+      fieldsTo = Math.max(fieldsTo, Math.floor((dist - 600) / 430) * 430);
       scenery(dist + 3600);
       arrive(st);
     }
@@ -1428,6 +1654,14 @@ const TRAIN_RIDE = (() => {
       ac();
       toot();
       logTap('whistle');
+      return;
+    }
+    const sheep = t.closest && t.closest('.trSheep');
+    if (sheep) {
+      ac();
+      retrigger(sheep, 'trMoo', 900);
+      [0, 0.12, 0.24, 0.36].forEach(d => sweep(430, 390, 0.1, 'sawtooth', 0.035, d));
+      logTap('sheep');
       return;
     }
     const cow = t.closest && t.closest('.trCow');
