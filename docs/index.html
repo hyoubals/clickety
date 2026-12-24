@@ -6391,7 +6391,7 @@ function dvReset() {
 // can build his own tower. Hold and drag for a stream of them. Pile it up to the clouds and it topples;
 // tap the dino and it stomps everything down. Toy cars drive by to honk at, and the palms drop coconuts.
 // His bricks are only for play time: they go when the next trial starts, and the city is as it was.
-const DBX = { on: false, list: [], deb: [], watch: 0, col: 0, pid: null, lastC: 0, lastT: 0, last: 0, car: 0 };
+const DBX = { on: false, list: [], deb: [], watch: 0, col: 0, pid: null, lastT: 0, last: 0, car: 0 };
 const dlLive = () => theme === 'dino' && GAME.playTime() && !DW.ending;
 const dwCars = $('#dwCars');
 const DBX_NOTES = [262, 294, 330, 392, 440, 523, 587, 659, 784, 880, 1047, 1175, 1319, 1568];
@@ -6419,33 +6419,65 @@ function dlClose() {
   DBX.deb = [];
   dwCars.innerHTML = '';
 }
-// the highest thing under these columns: city bricks already placed, and his own
-function dlTop(c, w) {
-  let top = 0;
+// What is under column c: how high it is, and whether a brick can stand on it (not on a roof, flag or light).
+function dlUnder(c) {
+  let top = 0,
+    flat = true;
   const see = p => {
-    if (p.c < c + w && p.c + p.w > c) top = Math.max(top, p.r + 1);
+    if (c < p.c || c >= p.c + p.w || p.r + 1 <= top) return;
+    top = p.r + 1;
+    flat = p.kind === 'b';
   };
   if (DW.d && !DW.debris) DW.d.bricks.slice(0, DW.shown).forEach(see);
   DBX.list.forEach(b => see(b.p));
-  return top;
+  return { top, flat };
+}
+// The row a brick would rest on at column c, or -1 if it wouldn't sit there like a real one: both ends held
+// up, or just one stud of a long brick sticking out.
+function dlRests(c, w) {
+  const u = Array.from({ length: w }, (_, i) => dlUnder(c + i)),
+    top = Math.max(...u.map(x => x.top)),
+    held = u.map(x => x.top === top);
+  if (u.some(x => !x.flat && x.top >= top - 1)) return -1; // a roof's point reaches up into the next row
+  const n = held.filter(Boolean).length;
+  return (held[0] && held[w - 1]) || (w > 2 && n >= w - 1) ? top : -1;
+}
+// the nearest good place to where he tapped; a brick too long to fit there comes in a shorter size
+function dlSpot(at, want, minC, maxC) {
+  for (const [reach, w] of [
+    [1, want],
+    [1, 2],
+    [1, 1],
+    [40, 2],
+    [40, 1],
+  ]) {
+    const c0 = Math.round(at - w / 2);
+    for (let d = 0; d <= reach; d++)
+      for (const c of d ? [c0 - d, c0 + d] : [c0]) {
+        const k = Math.max(minC, Math.min(maxC - w, c)),
+          r = dlRests(k, w);
+        if (r >= 0) return { c: k, w, r };
+      }
+  }
+  return null;
 }
 function dlDrop(x) {
   const L = DW.lay || dwLayout();
   if (DBX.list.length > 90) return dlTopple();
-  const a = Math.random(),
-    kind = a < 0.08 ? '^' : a < 0.12 ? '>' : a < 0.16 ? '*' : 'b',
-    w = kind === 'b' ? pick([2, 2, 3, 4]) : kind === '^' ? 3 : 1,
-    dino = dinoEl.getBoundingClientRect().right - dwEl.getBoundingClientRect().left - L.W * 0.02,
-    minC = Math.ceil((dino - L.x0) / L.u),
-    maxC = Math.floor((L.W - L.x0) / L.u) - w,
-    c = Math.max(minC, Math.min(maxC, Math.round((x - L.x0) / L.u - w / 2))),
-    cols = Object.keys(BRICK_COL).filter(k => k !== 'k');
+  const dino = dinoEl.getBoundingClientRect().right - dwEl.getBoundingClientRect().left - L.W * 0.02,
+    at = dlSpot(
+      (x - L.x0) / L.u,
+      pick([2, 2, 3, 4]),
+      Math.ceil((dino - L.x0) / L.u),
+      Math.floor((L.W - L.x0) / L.u)
+    );
+  if (!at) return;
+  const cols = Object.keys(BRICK_COL).filter(k => k !== 'k' && k !== 'w');
   DBX.col = (DBX.col + 1) % cols.length;
-  const p = { c, w, r: dlTop(c, w), kind, col: kind === '^' ? '#e63946' : BRICK_COL[cols[DBX.col]] };
+  const p = { ...at, kind: 'b', col: BRICK_COL[cols[DBX.col]] };
   const high = L.gy - (p.r + 1) * L.bh,
     ms = 170 + 260 * Math.sqrt(Math.max(0.05, high / L.gy));
   DBX.list.push({ p, t0: performance.now(), ms });
-  DBX.lastC = c;
   DBX.lastT = performance.now();
   setTimeout(() => {
     if (!DBX.on) return;
