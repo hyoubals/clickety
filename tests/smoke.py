@@ -529,10 +529,12 @@ async def sd_first(b, url):
         await pg.reload(); await pg.wait_for_timeout(400)
         await pg.click('#play'); await pg.wait_for_timeout(400)
         cur = await pg.evaluate("__t.G().cur.word"); typ = await pg.evaluate("__t.G().cur.type")
-        await pg.click('#tiles .tile >> nth=0'); await pg.wait_for_timeout(60)
+        # The first tap starts the instruction. The early tap follows 20 ms later, timed inside the page: a tap in the
+        # last 150 ms before the cards open counts as an answer on purpose, and a slow test run used to land there.
+        await pg.evaluate("w=>document.querySelector('#tiles .tile').addEventListener('click',()=>setTimeout(()=>{window.__down=document.querySelectorAll('#tiles .tile.down').length;document.querySelector(`#tiles .tile[data-w=\"${w}\"]`).click()},20),{once:true})", cur)
+        await pg.click('#tiles .tile >> nth=0'); await pg.wait_for_timeout(120)
         if typ == 'match':
-            check(await pg.evaluate("document.querySelectorAll('#tiles .tile.down').length") > 0, 'matching: choices still face down while "match" is said')
-        await pg.evaluate(f"document.querySelector('#tiles .tile[data-w=\"{cur}\"]').click()"); await pg.wait_for_timeout(100)
+            check(await pg.evaluate("window.__down") > 0, 'matching: choices still face down while "match" is said')
         check(await pg.evaluate("__t.G().trials.length") == 0 and await pg.evaluate("__t.G().cur.first===null"), f'{typ}: an early tap is not scored')
         if typ != 'match':
             check(await pg.evaluate("(__t.G().early||0)") >= 1, f'{typ}: the early tap is counted as early')
