@@ -482,6 +482,19 @@ details.exp summary{font-weight:700;cursor:pointer}
 @keyframes dwGlow{to{fill:#ffe066}}
 .dwMtn .wisp{transform-box:fill-box;transform-origin:50% 100%;animation:dwWisp 3.2s ease-out infinite}
 @keyframes dwWisp{0%{transform:translateY(6px) scale(.5);opacity:0}25%{opacity:.85}100%{transform:translateY(-26px) scale(1.4);opacity:0}}
+/* clouds, bushes and palms; toy cars in play time */
+.dwCloud{position:absolute;height:auto;pointer-events:none}
+.dwBush{position:absolute;left:0;width:100%;top:61.4%;height:3%;pointer-events:none}
+.dwPalm{position:absolute;bottom:31%;z-index:1;pointer-events:none}
+.dwPalm svg{width:100%;height:auto;display:block;overflow:visible}
+.dwPalm .fronds{transform-box:fill-box;transform-origin:50% 60%}
+.dwPalm.shake .fronds{animation:dwPalm .1s linear 5 alternate}
+@keyframes dwPalm{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+.dwNut{position:absolute;left:44%;top:34%;width:14%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#a8713f,#7a4e2a 70%)}
+#dwCars{position:absolute;left:0;right:0;top:77.5%;height:8%;z-index:1;pointer-events:none}
+.dwCar{position:absolute;left:0;bottom:0;width:clamp(70px,10vw,124px)}
+.dwCar svg{width:100%;height:auto;display:block;overflow:visible}
+#dwCity{touch-action:none}
 /* ---------- robot channel (hangar build + fruit slice) ---------- */
 #robotWorld{display:none;position:absolute;inset:0;overflow:hidden;background:linear-gradient(#2a3042,#3a4258 62%,#2c3243 62%,#232838)}
 #app.theme-robot #robotWorld{display:block}
@@ -1047,6 +1060,7 @@ details.exp summary{font-weight:700;cursor:pointer}
     </div>
     <div id="dinoWorld">
       <svg class="dw-sun" viewBox="0 0 100 100" aria-hidden="true"><g stroke="#ffc93c" stroke-width="7" stroke-linecap="round"><path d="M50 8 V18" transform="rotate(0 50 50)"/><path d="M50 8 V18" transform="rotate(45 50 50)"/><path d="M50 8 V18" transform="rotate(90 50 50)"/><path d="M50 8 V18" transform="rotate(135 50 50)"/><path d="M50 8 V18" transform="rotate(180 50 50)"/><path d="M50 8 V18" transform="rotate(225 50 50)"/><path d="M50 8 V18" transform="rotate(270 50 50)"/><path d="M50 8 V18" transform="rotate(315 50 50)"/></g><circle cx="50" cy="50" r="24" fill="#ffd23f" stroke="#f4a52a" stroke-width="4"/></svg>
+      <svg class="dwCloud" style="left:8%;top:15%;width:clamp(70px,13vw,150px)" viewBox="0 0 120 56"><path d="M20 52A17 17 0 0 1 22 18A25 25 0 0 1 68 13A19 19 0 0 1 98 27A13 13 0 0 1 100 52Z" fill="#fff" opacity="0.95"/><path d="M20 52A17 17 0 0 1 8 44Q50 50 110 44A13 13 0 0 1 100 52Z" fill="#cfe6f5" opacity="0.95"/></svg><svg class="dwCloud" style="left:46%;top:12%;width:clamp(56px,9vw,110px)" viewBox="0 0 120 56"><path d="M20 52A17 17 0 0 1 22 18A25 25 0 0 1 68 13A19 19 0 0 1 98 27A13 13 0 0 1 100 52Z" fill="#fff" opacity="0.8"/><path d="M20 52A17 17 0 0 1 8 44Q50 50 110 44A13 13 0 0 1 100 52Z" fill="#cfe6f5" opacity="0.8"/></svg><svg class="dwCloud" style="left:66%;top:24%;width:clamp(46px,7vw,84px)" viewBox="0 0 120 56"><path d="M20 52A17 17 0 0 1 22 18A25 25 0 0 1 68 13A19 19 0 0 1 98 27A13 13 0 0 1 100 52Z" fill="#fff" opacity="0.7"/><path d="M20 52A17 17 0 0 1 8 44Q50 50 110 44A13 13 0 0 1 100 52Z" fill="#cfe6f5" opacity="0.7"/></svg>
       <svg class="dw-back" viewBox="0 0 800 200" preserveAspectRatio="none">
         <g class="dwMtn" id="dwM0"><path d="M-20 200L120 70Q150 46 180 70L330 200Z" fill="#9db7d8"/><path class="snow" d="M120 70Q150 46 180 70L165 82L152 74L140 84L130 78Z" fill="#fff"/><g class="vol"><path d="M126 62Q150 52 174 62Q150 72 126 62Z" fill="#7a5a6e"/><ellipse class="glow" cx="150" cy="63" rx="15" ry="4" fill="#ffb347"/><path d="M142 66q-4 14-14 26t-10 30" stroke="#ff8c42" stroke-width="7" stroke-linecap="round" fill="none"/><path d="M159 66q6 18 18 30" stroke="#ff9f3a" stroke-width="6" stroke-linecap="round" fill="none"/><g class="wisp" fill="#eef2f7"><circle cx="146" cy="50" r="7"/><circle cx="156" cy="44" r="9"/></g></g></g>
         <g class="dwMtn" id="dwM1"><path d="M250 200L400 95Q420 82 440 95L590 200Z" fill="#b6c9e3"/><path class="snow" d="M400 95Q420 82 440 95L430 102L420 97L410 103Z" fill="#fff"/><g class="vol"><path d="M396 93Q420 83 444 93Q420 103 396 93Z" fill="#7a5a6e"/><ellipse class="glow" cx="420" cy="94" rx="15" ry="4" fill="#ffb347"/><path d="M412 97q-4 14-14 26t-10 30" stroke="#ff8c42" stroke-width="7" stroke-linecap="round" fill="none"/><path d="M429 97q6 18 18 30" stroke="#ff9f3a" stroke-width="6" stroke-linecap="round" fill="none"/><g class="wisp" fill="#eef2f7"><circle cx="416" cy="81" r="7"/><circle cx="426" cy="75" r="9"/></g></g></g>
@@ -1057,6 +1071,14 @@ details.exp summary{font-weight:700;cursor:pointer}
       </svg>
       <canvas id="dwFx"></canvas>
       <div class="dw-mat"></div>
+      <svg class="dwBush" viewBox="0 0 800 40" preserveAspectRatio="none"><path d="M0 40V26Q14 10 30 22Q42 6 60 20Q76 12 86 40ZM300 40Q306 18 326 24Q340 8 358 22Q374 14 382 40ZM470 40Q478 22 494 26Q506 12 522 24Q536 18 542 40ZM610 40Q620 14 640 22Q656 6 674 20Q694 12 702 40Z" fill="#5fb857"/><path d="M0 40V34Q40 26 86 40ZM300 40Q340 28 382 40ZM470 40Q506 30 542 40ZM610 40Q656 27 702 40Z" fill="#4fa54a"/></svg>
+      <div class="dwPalm" style="left:30%;width:clamp(56px,8vw,96px)"><svg viewBox="0 0 100 130"><ellipse cx="54" cy="125" rx="24" ry="5" fill="rgba(0,0,0,.13)"/><path d="M46 126Q54 84 46 44L54 43Q64 84 58 126Z" fill="#b98350"/><path d="M52 44L54 43Q64 84 58 126H54Q60 84 52 44Z" fill="#98683b"/><path d="M50 60q4 2 8 0M52 76q4 2 8 0M53 92q4 2 7 0M52 108q4 2 7 0" stroke="#8a5c32" stroke-width="2" fill="none"/>
+        <g class="fronds"><path d="M50 44Q30 20 4 38Q26 32 48 48Z" fill="#3e9e4f"/><path d="M50 44Q70 18 97 36Q74 32 52 48Z" fill="#3e9e4f"/><path d="M50 45Q22 40 10 66Q28 48 50 50Z" fill="#4bb35b"/><path d="M50 45Q80 38 92 64Q74 48 52 50Z" fill="#4bb35b"/><path d="M49 44Q40 14 58 4Q54 22 54 46Z" fill="#5cc96b"/><circle cx="45" cy="50" r="5" fill="#7a4e2a"/><circle cx="55" cy="51" r="5" fill="#8d5c33"/></g></svg></div>
+      <div class="dwPalm" style="left:90%;width:clamp(64px,9vw,108px)"><svg viewBox="0 0 100 130"><ellipse cx="54" cy="125" rx="24" ry="5" fill="rgba(0,0,0,.13)"/><path d="M46 126Q54 84 46 44L54 43Q64 84 58 126Z" fill="#b98350"/><path d="M52 44L54 43Q64 84 58 126H54Q60 84 52 44Z" fill="#98683b"/><path d="M50 60q4 2 8 0M52 76q4 2 8 0M53 92q4 2 7 0M52 108q4 2 7 0" stroke="#8a5c32" stroke-width="2" fill="none"/>
+        <g class="fronds"><path d="M50 44Q30 20 4 38Q26 32 48 48Z" fill="#3e9e4f"/><path d="M50 44Q70 18 97 36Q74 32 52 48Z" fill="#3e9e4f"/><path d="M50 45Q22 40 10 66Q28 48 50 50Z" fill="#4bb35b"/><path d="M50 45Q80 38 92 64Q74 48 52 50Z" fill="#4bb35b"/><path d="M49 44Q40 14 58 4Q54 22 54 46Z" fill="#5cc96b"/><circle cx="45" cy="50" r="5" fill="#7a4e2a"/><circle cx="55" cy="51" r="5" fill="#8d5c33"/></g></svg></div>
+      <div class="dwPalm" style="left:38%;width:clamp(40px,5.5vw,66px)"><svg viewBox="0 0 100 130"><ellipse cx="54" cy="125" rx="24" ry="5" fill="rgba(0,0,0,.13)"/><path d="M46 126Q54 84 46 44L54 43Q64 84 58 126Z" fill="#b98350"/><path d="M52 44L54 43Q64 84 58 126H54Q60 84 52 44Z" fill="#98683b"/><path d="M50 60q4 2 8 0M52 76q4 2 8 0M53 92q4 2 7 0M52 108q4 2 7 0" stroke="#8a5c32" stroke-width="2" fill="none"/>
+        <g class="fronds"><path d="M50 44Q30 20 4 38Q26 32 48 48Z" fill="#3e9e4f"/><path d="M50 44Q70 18 97 36Q74 32 52 48Z" fill="#3e9e4f"/><path d="M50 45Q22 40 10 66Q28 48 50 50Z" fill="#4bb35b"/><path d="M50 45Q80 38 92 64Q74 48 52 50Z" fill="#4bb35b"/><path d="M49 44Q40 14 58 4Q54 22 54 46Z" fill="#5cc96b"/><circle cx="45" cy="50" r="5" fill="#7a4e2a"/><circle cx="55" cy="51" r="5" fill="#8d5c33"/></g></svg></div>
+      <div id="dwCars"></div>
       <canvas id="dwCity"></canvas>
       <div id="dwWhat"></div>
       <div id="dwHeli" role="button" aria-label="toy helicopter"><svg viewBox="0 0 120 70"><g class="bob">
@@ -5808,6 +5830,7 @@ function dwDraw() {
         dwx.restore();
       });
   }
+  dlDraw(L, now);
   if (DW.remix) {
     const R = DW.remix,
       n = R.d.bricks.length;
@@ -6210,6 +6233,7 @@ function dinoFinish(perfect, mode) {
   return 7600;
 }
 function dinoReset() {
+  dlClose();
   dvReset();
   DW.timers.forEach(clearTimeout);
   DW.timers = [];
@@ -6237,6 +6261,7 @@ function dinoSync() {
   dwStart();
 }
 function dinoReward(tile) {
+  dlWatch();
   const before = DW.shown;
   flyFood(
     tile,
@@ -6267,9 +6292,15 @@ dinoEl.addEventListener('pointerdown', () => {
   retrigger(dinoEl, 'hop', 600);
   retrigger(dinoEl, 'fast', 900);
   dinoRoar(false);
+  if (DBX.on && DBX.list.length)
+    setTimeout(() => {
+      stompSfx();
+      dlTopple();
+    }, 380);
   logTap('dino');
 });
 dwC.addEventListener('pointerdown', e => {
+  if (dlLive() && DBX.on) return dlDown(e);
   const L = DW.lay,
     r = dwC.getBoundingClientRect(),
     x = e.clientX - r.left,
@@ -6456,6 +6487,266 @@ function dvReset() {
   DV.fx.length = 0;
   $$('.dwMtn').forEach(m => m.classList.remove('volcano', 'shake'));
 }
+
+// ================= play time: the brick box =================
+// Between trials, a tap drops a brick right there: it lands on whatever is below, the city included, so he
+// can build his own tower. Hold and drag for a stream of them. Pile it up to the clouds and it topples;
+// tap the dino and it stomps everything down. Toy cars drive by to honk at, and the palms drop coconuts.
+// His bricks are only for play time: they go when the next trial starts, and the city is as it was.
+const DBX = { on: false, list: [], deb: [], watch: 0, col: 0, pid: null, lastT: 0, last: 0, car: 0 };
+const dlLive = () => theme === 'dino' && GAME.playTime() && !DW.ending;
+const dwCars = $('#dwCars');
+const DBX_NOTES = [262, 294, 330, 392, 440, 523, 587, 659, 784, 880, 1047, 1175, 1319, 1568];
+// called with every correct answer: play time opens a moment later, and closes when the next trial starts
+function dlWatch() {
+  const t0 = performance.now();
+  clearInterval(DBX.watch);
+  DBX.watch = setInterval(() => {
+    const live = dlLive();
+    if (live && !DBX.on) dlOpen();
+    if (!live && DBX.on) dlClose();
+    if (!live && !DBX.on && performance.now() - t0 > 20000) clearInterval(DBX.watch);
+  }, 80);
+}
+function dlOpen() {
+  DBX.on = true;
+  DBX.car = performance.now() + 900;
+  dlCarLoop();
+}
+function dlClose() {
+  clearInterval(DBX.watch);
+  DBX.on = false;
+  DBX.pid = null;
+  DBX.list = [];
+  DBX.deb = [];
+  dwCars.innerHTML = '';
+}
+// What is under column c: how high it is, and whether a brick can stand on it (not on a roof, flag or light).
+function dlUnder(c) {
+  let top = 0,
+    flat = true;
+  const see = p => {
+    if (c < p.c || c >= p.c + p.w || p.r + 1 <= top) return;
+    top = p.r + 1;
+    flat = p.kind === 'b';
+  };
+  if (DW.d && !DW.debris) DW.d.bricks.slice(0, DW.shown).forEach(see);
+  DBX.list.forEach(b => see(b.p));
+  return { top, flat };
+}
+// The row a brick would rest on at column c, or -1 if it wouldn't sit there like a real one: both ends held
+// up, or just one stud of a long brick sticking out.
+function dlRests(c, w) {
+  const u = Array.from({ length: w }, (_, i) => dlUnder(c + i)),
+    top = Math.max(...u.map(x => x.top)),
+    held = u.map(x => x.top === top);
+  if (u.some(x => !x.flat && x.top >= top - 1)) return -1; // a roof's point reaches up into the next row
+  const n = held.filter(Boolean).length;
+  return (held[0] && held[w - 1]) || (w > 2 && n >= w - 1) ? top : -1;
+}
+// the nearest good place to where he tapped; a brick too long to fit there comes in a shorter size
+function dlSpot(at, want, minC, maxC) {
+  for (const [reach, w] of [
+    [1, want],
+    [1, 2],
+    [1, 1],
+    [40, 2],
+    [40, 1],
+  ]) {
+    const c0 = Math.round(at - w / 2);
+    for (let d = 0; d <= reach; d++)
+      for (const c of d ? [c0 - d, c0 + d] : [c0]) {
+        const k = Math.max(minC, Math.min(maxC - w, c)),
+          r = dlRests(k, w);
+        if (r >= 0) return { c: k, w, r };
+      }
+  }
+  return null;
+}
+function dlDrop(x) {
+  const L = DW.lay || dwLayout();
+  if (DBX.list.length > 90) return dlTopple();
+  const dino = dinoEl.getBoundingClientRect().right - dwEl.getBoundingClientRect().left - L.W * 0.02,
+    at = dlSpot(
+      (x - L.x0) / L.u,
+      pick([2, 2, 3, 4]),
+      Math.ceil((dino - L.x0) / L.u),
+      Math.floor((L.W - L.x0) / L.u)
+    );
+  if (!at) return;
+  const cols = Object.keys(BRICK_COL).filter(k => k !== 'k' && k !== 'w');
+  DBX.col = (DBX.col + 1) % cols.length;
+  const p = { ...at, kind: 'b', col: BRICK_COL[cols[DBX.col]] };
+  const high = L.gy - (p.r + 1) * L.bh,
+    ms = 170 + 260 * Math.sqrt(Math.max(0.05, high / L.gy));
+  DBX.list.push({ p, t0: performance.now(), ms });
+  DBX.lastT = performance.now();
+  setTimeout(() => {
+    if (!DBX.on) return;
+    tone(DBX_NOTES[Math.min(13, p.r)], 0, 0.14, 'triangle', 0.13);
+    noiseBurst(0.03, 0.12);
+    if (high < L.H * 0.1 || p.r > 15) setTimeout(dlTopple, 250);
+    else if (p.r % 5 === 4) retrigger(dinoEl, 'clap', 700);
+  }, ms);
+}
+// everything he built comes down (the city stays)
+function dlTopple() {
+  if (!DBX.list.length || !DBX.on) return;
+  const L = DW.lay;
+  DBX.list.forEach(({ p }) => {
+    DBX.deb.push({
+      p,
+      x: L.x0 + (p.c + p.w / 2) * L.u,
+      y: L.gy - (p.r + 0.5) * L.bh,
+      vx: L.u * (Math.random() * 24 - 14),
+      vy: -L.u * (6 + Math.random() * 18),
+      va: (Math.random() - 0.5) * 14,
+      a: 0,
+      t: 0,
+      fl: L.gy + Math.random() * L.u * 2,
+    });
+  });
+  DBX.list = [];
+  noiseBurst(0.5, 0.25);
+  for (let i = 0; i < 14; i++) tone(500 + Math.random() * 1100, Math.random() * 0.9, 0.045, 'square', 0.04);
+  dwShake();
+  dwWhat(pick(['CRASH!', 'WOOO!', 'BOOM!']));
+  retrigger(dinoEl, 'hop', 600);
+  retrigger(dinoEl, 'clap', 900);
+}
+// drawn on the city canvas, after the city
+function dlDraw(L, now) {
+  if (!DBX.on) return;
+  DBX.list.forEach(b => {
+    const k = Math.min(1, (now - b.t0) / b.ms),
+      y = L.gy - (b.p.r + 1) * L.bh,
+      land = Math.max(0, 1 - (now - b.t0 - b.ms) / 140), // a little squash as it lands
+      sq = k >= 1 ? 1 - 0.18 * land : 1;
+    dwx.save();
+    dwx.translate(L.x0 + b.p.c * L.u, -L.bh * 2 + (y + L.bh * 2) * k * k + L.bh);
+    dwx.scale(1, sq);
+    drawPiece(b.p, 0, -L.bh, L);
+    dwx.restore();
+  });
+  const dt = Math.min(0.04, (now - (DBX.last || now)) / 1000),
+    g = (2600 * L.u) / 14;
+  DBX.last = now;
+  DBX.deb = DBX.deb.filter(b => {
+    b.t += dt;
+    b.vy += g * dt;
+    b.x += b.vx * dt;
+    b.y += b.vy * dt;
+    b.a += b.va * dt;
+    if (b.y > b.fl) {
+      b.y = b.fl;
+      b.vy *= -0.42;
+      b.vx *= 0.7;
+      b.va *= 0.6;
+    }
+    dwx.save();
+    dwx.globalAlpha = Math.max(0, Math.min(1, (2.4 - b.t) * 2));
+    dwx.translate(b.x, b.y);
+    dwx.rotate(b.a);
+    drawPiece(b.p, (-b.p.w * L.u) / 2, -L.bh / 2, L);
+    dwx.restore();
+    return b.t < 2.4;
+  });
+}
+// ---------- toy cars on the road ----------
+const DBX_CAR = c =>
+  `<svg viewBox="0 0 120 64"><ellipse cx="60" cy="58" rx="52" ry="5" fill="rgba(0,0,0,.2)"/><path d="M6 46V34Q8 26 24 25L38 10Q41 7 46 7H78Q83 7 86 11L96 25Q114 27 114 38V46Q114 50 110 50H10Q6 50 6 46Z" fill="${c}"/><path d="M6 40H114V46Q114 50 110 50H10Q6 50 6 46Z" fill="rgba(0,0,0,.16)"/><path d="M42 13H58V25H33ZM63 13H78Q81 13 82 15L89 25H63Z" fill="#d6f1ff"/><circle cx="109" cy="33" r="4" fill="#fff3b0"/><g><circle cx="32" cy="49" r="11" fill="#2b2f3a"/><circle cx="32" cy="49" r="5" fill="#cfd6e4"/><circle cx="90" cy="49" r="11" fill="#2b2f3a"/><circle cx="90" cy="49" r="5" fill="#cfd6e4"/></g></svg>`;
+function dlCarLoop() {
+  if (!DBX.on) return;
+  if (performance.now() > DBX.car) {
+    DBX.car = performance.now() + 2600 + Math.random() * 1800;
+    const d = document.createElement('div'),
+      left = Math.random() < 0.5,
+      W = dwEl.clientWidth;
+    d.className = 'dwCar';
+    d.innerHTML = DBX_CAR(pick(['#e63946', '#3a86ff', '#ffd23f', '#b17cf0', '#ff8c42', '#4cc9f0']));
+    dwCars.appendChild(d);
+    const w = d.offsetWidth,
+      f = left ? 1 : -1;
+    d.animate(
+      [
+        { transform: `translateX(${left ? -w : W}px) scaleX(${f})` },
+        { transform: `translateX(${left ? W : -w}px) scaleX(${f})` },
+      ],
+      { duration: 5200, easing: 'linear' }
+    ).onfinish = () => d.remove();
+  }
+  setTimeout(dlCarLoop, 200);
+}
+function dlHonk(e) {
+  const hit = [...dwCars.children].find(c => {
+    const r = c.getBoundingClientRect();
+    return e.clientX > r.left - 14 && e.clientX < r.right + 14 && e.clientY > r.top - 18 && e.clientY < r.bottom + 14;
+  });
+  if (!hit) return false;
+  const f = pick([392, 440, 494, 523]);
+  [0, 0.2].forEach(t => {
+    tone(f, t, 0.14, 'square', 0.07);
+    tone(f * 1.26, t, 0.14, 'square', 0.05);
+  });
+  hit.firstElementChild.animate(
+    [
+      { transform: 'none' },
+      { transform: 'translateY(-90%) rotate(-14deg)', offset: 0.4 },
+      { transform: 'translateY(0) scaleY(.8)', offset: 0.8 },
+      { transform: 'none' },
+    ],
+    { duration: 620, easing: 'ease-out' }
+  );
+  logTap('car');
+  return true;
+}
+// ---------- palms: a shake, and a coconut bounces down ----------
+function dlPalm(e) {
+  const t = $$('.dwPalm').find(p => {
+    const r = p.getBoundingClientRect();
+    return e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom;
+  });
+  if (!t) return false;
+  retrigger(t, 'shake', 500);
+  const n = document.createElement('div'),
+    s = (Math.random() < 0.5 ? -1 : 1) * t.offsetWidth * 0.5;
+  n.className = 'dwNut';
+  t.appendChild(n);
+  n.animate(
+    [
+      { transform: 'translate(0,0)', easing: 'ease-in' },
+      { transform: `translate(${s * 0.4}px,${t.offsetHeight * 0.66}px)`, offset: 0.4, easing: 'ease-out' },
+      { transform: `translate(${s * 0.8}px,${t.offsetHeight * 0.42}px)`, offset: 0.6, easing: 'ease-in' },
+      { transform: `translate(${s * 1.2}px,${t.offsetHeight * 0.66}px)`, offset: 0.8, opacity: 1 },
+      { transform: `translate(${s * 1.6}px,${t.offsetHeight * 0.66}px)`, opacity: 0 },
+    ],
+    { duration: 1300 }
+  ).onfinish = () => n.remove();
+  noiseBurst(0.15, 0.06);
+  tone(420, 0.5, 0.07, 'triangle', 0.18, 300);
+  tone(520, 1, 0.06, 'triangle', 0.12, 380);
+  logTap('palm tree');
+  return true;
+}
+// a tap in play time: true if it was used here
+function dlDown(e) {
+  ac();
+  if (dlHonk(e) || dlPalm(e)) return;
+  DBX.pid = e.pointerId;
+  DBX.lastT = performance.now();
+  try {
+    dwC.setPointerCapture(e.pointerId);
+  } catch (_) {}
+  if (dvHit(e.clientX, e.clientY) >= 0 && DV.once !== GAME.trialKey()) return void dvTry(e);
+  dlDrop(e.clientX - dwC.getBoundingClientRect().left);
+  logTap('bricks dropped');
+}
+dwC.addEventListener('pointermove', e => {
+  if (!DBX.on || e.pointerId !== DBX.pid || performance.now() - DBX.lastT < 130) return;
+  dlDrop(e.clientX - dwC.getBoundingClientRect().left);
+});
+['pointerup', 'pointercancel'].forEach(t => dwC.addEventListener(t, () => (DBX.pid = null)));
+
 heliEl.addEventListener('pointerdown', () => {
   ac();
   retrigger(heliEl, 'spin', 850);
