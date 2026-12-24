@@ -58,6 +58,8 @@ function setPos(pop) {
   }
 }
 function raceReset() {
+  driveStop(true);
+  raceStand();
   heroEl.style.transition = 'none';
   heroEl.style.transform = '';
   heroEl.classList.remove('boost');
@@ -74,6 +76,8 @@ function raceReset() {
   raceSky(0);
 }
 function raceSync() {
+  driveStop(true);
+  raceStand();
   raceSky(raceProg());
   if (!GAME.playing()) return;
   setPos(false);
@@ -338,6 +342,7 @@ rivalEl.addEventListener('pointerdown', e => {
   logTap('other car');
 });
 function raceReward(fromEl) {
+  driveWatch();
   flyFood(fromEl, racePass, {
     svg: TURBO,
     target: () => {
@@ -854,6 +859,235 @@ function raceFinish(perfect, mode) {
   setTimeout(outrunEnd, 2700);
 }
 
+// ================= play time: he drives =================
+// Between trials the car follows the finger anywhere on the road. Stars come down the road to collect
+// (each one a note up the scale, every fifth a nitro boost), and now and then a ramp to jump off.
+// The car ahead pulls away to leave him the road and is back in its place for the next trial.
+const DR = { on: false, x: 0, y: 0, tx: 0, ty: 0, items: [], got: 0, nitro: 0, air: 0, raf: 0, last: 0, next: 0, n: 0 };
+const drLive = () => theme === 'race' && GAME.playTime();
+const drFx = $('#rwPlay'),
+  drW = $('#raceWorld');
+const DR_NOTES = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760];
+const DR_STAR = `<svg viewBox="0 0 60 74"><ellipse cx="30" cy="69" rx="17" ry="4" fill="rgba(0,0,0,.3)"/><g class="drBob"><path d="M30 3l8 17 19 2-14 13 4 19-17-10-17 10 4-19L3 22l19-2z" fill="#e8a200"/><path d="M30 6l7 15 16 2-12 11 3 16-14-8z" fill="#ffd23f"/><path d="M30 6l-7 15-16 2 12 11-3 16 14-8z" fill="#ffe680"/></g></svg>`;
+const DR_RAMP = `<svg viewBox="0 0 150 74"><ellipse cx="78" cy="70" rx="72" ry="4" fill="rgba(0,0,0,.3)"/><path d="M4 70L128 18H146V70Z" fill="#2b6fd6"/><path d="M4 70L128 18H146L22 70Z" fill="#5aa0ff"/><path d="M44 53l14-6 4 10-14 6zM74 41l14-6 4 9-14 6zM104 28l14-6 5 9-15 6z" fill="#ffd23f"/><path d="M128 28V70M146 18V70" stroke="#1d4c99" stroke-width="4"/></svg>`;
+// where the car can go: its own px offsets from its place at the start line
+function drRoom() {
+  const s = drW.getBoundingClientRect(),
+    w = heroEl.offsetWidth,
+    h = heroEl.offsetHeight;
+  return { W: s.width, H: s.height, w, h, x0: heroEl.offsetLeft, maxX: s.width - w - heroEl.offsetLeft * 2, minY: -(s.height * 0.37 - h * 0.3) };
+}
+// called with every correct answer: waits for the overtake to finish and play time to open
+function driveWatch() {
+  const t0 = performance.now();
+  clearInterval(DR.watch);
+  DR.watch = setInterval(() => {
+    const t = performance.now() - t0;
+    if (drLive() && t > 3750) {
+      clearInterval(DR.watch);
+      driveStart();
+    } else if (t > 20000) clearInterval(DR.watch);
+  }, 80);
+}
+function driveStart() {
+  Object.assign(DR, { on: true, x: 0, y: 0, tx: 0, ty: 0, vy: 0, items: [], got: 0, nitro: 0, air: 0, next: 0.2, n: 0 });
+  DR.R = drRoom();
+  rMove(`translateX(${DR.R.W}px)`, 900, 'cubic-bezier(.5,0,.8,.6)');
+  sweep(120, 380, 0.7, 'sawtooth', 0.03);
+  heroEl.style.transition = 'none';
+  drW.classList.add('driving');
+  DR.last = performance.now();
+  cancelAnimationFrame(DR.raf);
+  DR.raf = requestAnimationFrame(driveFrame);
+}
+// the trial is starting (glide back, car ahead returns) or the game was reset (now)
+function driveStop(now) {
+  clearInterval(DR.watch);
+  if (!DR.on) return;
+  DR.on = false;
+  cancelAnimationFrame(DR.raf);
+  drFx.innerHTML = '';
+  drW.classList.remove('driving');
+  heroEl.classList.remove('boost');
+  $('#rwSpeed').classList.remove('on');
+  if (now) return;
+  hMove('', 450, 'ease-in-out');
+  if (racePos() > 1) showRival(+rivalEl.dataset.i, true);
+}
+function drAdd(kind, x, y) {
+  const w = DR.R.w * (kind === 'ramp' ? 0.62 : 0.2),
+    el = document.createElement('div');
+  el.className = 'drItem';
+  el.style.width = w + 'px';
+  el.innerHTML = kind === 'ramp' ? DR_RAMP : DR_STAR;
+  drFx.appendChild(el);
+  DR.items.push({ kind, el, x, y, w, h: kind === 'ramp' ? w * 0.49 : w * 1.23 });
+}
+// stars come in little shapes; every fourth shape is a ramp with stars to catch in the air behind it
+function drFormation() {
+  const { W, H, w } = DR.R,
+    lane = k => H * (0.66 + 0.3 * k), // where wheels touch: 0 far side of the road, 1 near side
+    s = w * 0.27,
+    a = Math.random();
+  DR.n++;
+  if (DR.n % 4 === 3) {
+    const y = lane(0.35 + a * 0.6);
+    drAdd('ramp', W + w * 0.4, y);
+    [0, 1, 2].forEach(i => drAdd('sky', W + w * 1.05 + i * s, y - w * (0.42 + (i === 1 ? 0.09 : 0))));
+    return 2.3;
+  }
+  const shape = [() => a, i => a * 0.4 + i * 0.13, i => 0.9 - i * 0.16, i => 0.5 + 0.42 * Math.sin(i * 1.3)][DR.n % 4];
+  for (let i = 0; i < 5; i++) drAdd('star', W + 40 + i * s, lane(shape(i)));
+  return 1.9;
+}
+function drGrab(it) {
+  tone(DR_NOTES[DR.got % 10], 0, 0.18, 'triangle', 0.15);
+  tone(DR_NOTES[DR.got % 10] * 2, 0.03, 0.12, 'sine', 0.06);
+  DR.got++;
+  it.el.style.transition = 'opacity .25s';
+  it.el.style.opacity = 0;
+  it.el.firstElementChild.animate([{ transform: 'none' }, { transform: 'translateY(-40%) scale(1.9) rotate(40deg)' }], {
+    duration: 260,
+    fill: 'forwards',
+  });
+  setTimeout(() => it.el.remove(), 260);
+  if (DR.got % 5) return;
+  DR.nitro = 1.3;
+  boostSound();
+  popText(drW, 'honkTxt', 'NITRO!', ...drNose());
+}
+const drNose = () => {
+  const r = heroEl.getBoundingClientRect();
+  return [r.left + r.width * 0.6, r.top - 12];
+};
+function drJump() {
+  DR.air = 1;
+  sweep(260, 900, 0.45, 'sine', 0.12);
+  sweep(120, 500, 0.5, 'sawtooth', 0.04);
+  const flip = DR.jumps++ % 2 ? -360 : 0;
+  heroEl.firstElementChild.animate(
+    [
+      { transform: 'none', transformOrigin: '50% 60%' },
+      { transform: `translateY(-52%) rotate(${flip ? flip * 0.4 : -14}deg)`, transformOrigin: '50% 60%', offset: 0.35 },
+      { transform: `translateY(-52%) rotate(${flip ? flip * 0.75 : 6}deg)`, transformOrigin: '50% 60%', offset: 0.65 },
+      { transform: `translateY(0) rotate(${flip}deg)`, transformOrigin: '50% 60%' },
+    ],
+    { duration: 950, easing: 'linear' }
+  );
+  setTimeout(() => {
+    DR.air = 0;
+    if (!DR.on) return;
+    tone(90, 0, 0.16, 'sine', 0.2, 50);
+    noiseBurst(0.12, 0.08);
+    retrigger($('.rw-stand'), 'cheer', 1500);
+    crowdOoh();
+    popText(drW, 'ooh', flip ? 'Wooow!' : 'Oooh!', ...drNose());
+  }, 940);
+}
+DR.jumps = 0;
+function driveFrame(now) {
+  if (!drLive()) return driveStop();
+  const dt = Math.min(0.05, (now - DR.last) / 1000),
+    R = DR.R;
+  DR.last = now;
+  const k = 1 - Math.exp(-dt * 7),
+    y0 = DR.y;
+  DR.x += (DR.tx - DR.x) * k;
+  DR.y += (DR.ty - DR.y) * k;
+  const tilt = Math.max(-7, Math.min(7, ((DR.y - y0) / dt / R.H) * 9)),
+    near = 1 - 0.14 * (DR.y / R.minY); // smaller toward the far side of the road
+  heroEl.style.transform = `translate(${DR.x.toFixed(1)}px,${DR.y.toFixed(1)}px) scale(${near.toFixed(3)}) rotate(${tilt.toFixed(1)}deg)`;
+  DR.nitro = Math.max(0, DR.nitro - dt);
+  heroEl.classList.toggle('boost', DR.nitro > 0);
+  $('#rwSpeed').classList.toggle('on', DR.nitro > 0);
+  DR.next -= dt * (DR.nitro ? 1.6 : 1);
+  if (DR.next <= 0) DR.next = drFormation();
+  const v = R.W * (DR.nitro ? 0.75 : 0.46) * dt,
+    left = R.x0 + DR.x,
+    feet = R.H * 0.97 + DR.y;
+  DR.items = DR.items.filter(it => {
+    it.x -= v;
+    it.el.style.transform = `translate(${it.x.toFixed(1)}px,${(it.y - it.h).toFixed(1)}px)`;
+    const cx = it.x + it.w / 2,
+      over = cx > left + R.w * 0.05 && cx < left + R.w * 1.02;
+    if (it.kind === 'ramp') {
+      if (!it.used && !DR.air && it.x < left + R.w * 0.8 && it.x > left - R.w * 0.2 && Math.abs(it.y - feet) < R.h * 0.62) {
+        it.used = true;
+        drJump();
+      }
+    } else if (over && Math.abs(it.y - feet) < R.h * (it.kind === 'sky' ? 0.5 : 0.52) + (DR.air ? R.h * 0.7 : 0) && (it.kind !== 'sky' || DR.air)) {
+      drGrab(it);
+      return false;
+    }
+    if (it.x > -it.w - 20) return true;
+    it.el.remove();
+    return false;
+  });
+  DR.raf = requestAnimationFrame(driveFrame);
+}
+// the finger: tap a place on the road, or hold and steer
+function drSteer(e) {
+  const s = drW.getBoundingClientRect(),
+    R = DR.R;
+  DR.tx = Math.max(0, Math.min(R.maxX, e.clientX - s.left - R.x0 - R.w / 2));
+  DR.ty = Math.max(R.minY, Math.min(0, e.clientY - s.top - R.H * 0.97 + R.h * 0.4));
+}
+drW.addEventListener('pointerdown', e => {
+  if (!DR.on || e.target.closest('.rw-sun,.rw-stand')) return;
+  ac();
+  DR.pid = e.pointerId;
+  drSteer(e);
+  logTap('driving');
+});
+addEventListener('pointermove', e => {
+  if (DR.on && e.pointerId === DR.pid) drSteer(e);
+});
+['pointerup', 'pointercancel'].forEach(t =>
+  addEventListener(t, e => {
+    if (e.pointerId === DR.pid) DR.pid = null;
+  })
+);
+
+// ---------- the grandstand: rows of fans, drawn to the shape of the screen so nobody is stretched ----------
+const FAN_COL = ['#ffd23f', '#7bd389', '#4cc9f0', '#ff6b8b', '#fff', '#b17cf0', '#ff9f3a'],
+  FAN_SKIN = ['#f3c9a5', '#c98d5f', '#8d5a3b', '#e8b48c', '#6e4630'],
+  FAN_HAIR = ['#3b2418', '#1d1d26', '#a8682f', '#e9b93c', '#5b2a86'];
+function raceStand() {
+  const st = $('.rw-stand'),
+    r = st.getBoundingClientRect();
+  if (!r.height) return;
+  const n = Math.max(4, Math.round(((r.width / 2) * 100) / r.height / 120)), // bays of 120 across one half
+    W = n * 120;
+  if (st.dataset.w === String(W)) return;
+  st.dataset.w = W;
+  let seed = 11,
+    fans = '',
+    posts = '';
+  const rnd = m => (seed = (seed * 16807) % 2147483647) % m;
+  for (let row = 0; row < 3; row++)
+    for (let x = 10 + row * 5; x < W - 4; x += 20) {
+      if (rnd(9) === 0) continue; // an empty seat
+      const c = FAN_COL[rnd(7)],
+        y = 46 + row * 20,
+        skin = FAN_SKIN[rnd(5)],
+        up = rnd(3);
+      fans += `<g class="fan" transform="translate(${x} ${y})"><g>${
+        up === 0
+          ? `<path d="M-6 6L-10 -9M6 6L10 -9" stroke="${skin}" stroke-width="3.4" stroke-linecap="round"/>`
+          : up === 1
+            ? `<path d="M6 6L11 -8" stroke="${skin}" stroke-width="3.4" stroke-linecap="round"/><path d="M11 -9V-22L22 -18L11 -13" fill="${FAN_COL[rnd(7)]}" stroke="#ddd" stroke-width="1"/>`
+            : ''
+      }<path d="M-8 16V8Q-8 2 0 2T8 8V16Z" fill="${c}"/><circle cy="-4" r="6.2" fill="${skin}"/><path d="M-6.4 -4A6.4 6.4 0 0 1 6.4 -4Q0 -8 -6.4 -4Z" fill="${FAN_HAIR[rnd(5)]}"/></g></g>`;
+    }
+  for (let b = 0; b < n; b++) {
+    const c = ['#ff5e7e', '#ffd23f', '#4cc9f0'][b % 3];
+    posts += `<rect x="${b * 120 + 57}" y="14" width="5" height="70" fill="#8d86c4"/><path d="M${b * 120 + 60} 0V14" stroke="#ddd" stroke-width="2.4"/><path d="M${b * 120 + 60} 0l15 4-15 4z" fill="${c}"/>`;
+  }
+  const half = `<svg viewBox="0 0 ${W} 100" preserveAspectRatio="none"><rect y="20" width="${W}" height="80" fill="#2f2a55"/><path d="M0 56H${W}V60H0ZM0 76H${W}V80H0Z" fill="#463f7a"/>${posts}<rect y="12" width="${W}" height="11" fill="#ff5e7e"/><rect y="20" width="${W}" height="3" fill="#c93f60"/>${fans}<rect y="92" width="${W}" height="8" fill="#231f42"/></svg>`;
+  st.innerHTML = half + half;
+}
+addEventListener('resize', () => theme === 'race' && raceStand());
+
 // ---------- music: an 8-bit driving song (square lead, pumping bass, 16th arps, noise drums) ----------
 function playChipRace() {
   const bus = musicBus(0.25);
@@ -1032,6 +1266,7 @@ registerChannel('race', {
     raceSync();
   },
   idle() {
+    raceStand();
     posEl.textContent = 'P' + (S.perGame + 1);
     showRival(0, false);
   },
