@@ -698,6 +698,32 @@ details.exp summary{font-weight:700;cursor:pointer}
 .rcF.on::after{content:"";position:absolute;inset:7%;border-radius:18%;background:var(--k);box-shadow:inset 0 -4px 0 rgba(0,0,0,.18),inset 0 3px 0 rgba(255,255,255,.35)}
 #cubeWorld.solved .rcF.on::after{animation:cbShine 1.2s ease-in-out infinite}
 #cubeWorld.real .cbCube{cursor:grab}
+
+/* the room: a shelf, pencils and a sleepy cat */
+.cbShelf{position:absolute;right:5%;top:9%;width:clamp(110px,22%,250px);height:auto;overflow:visible;pointer-events:none}
+.cbCup{position:absolute;right:21%;bottom:27%;width:clamp(30px,4.6vw,56px);height:auto;overflow:visible;pointer-events:none;z-index:1}
+.cbCat{position:absolute;right:7%;bottom:7%;width:clamp(104px,19vw,220px);z-index:4;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cbCat svg{width:100%;height:auto;display:block;overflow:visible}
+.cbCat .wk{opacity:0}.cbCat.up .wk{opacity:1}.cbCat.up .zz{opacity:0}
+.cbCat .tail{transform-box:fill-box;transform-origin:0 100%}
+.cbCat.up .tail{animation:cbTail .22s ease-in-out 6 alternate}
+@keyframes cbTail{to{transform:rotate(-26deg)}}
+@media(max-width:600px){.cbShelf{width:44%;right:4%;top:12%}.cbCup{right:28%;bottom:29%}.cbCat{bottom:11%;right:3%}}
+/* lights out: the stickers glow, and so do the stars on the wall */
+.cbNight{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .4s;background:
+  radial-gradient(circle at 36% 12%,#d8ff9a 0 3px,transparent 4px),radial-gradient(circle at 44% 22%,#d8ff9a 0 2px,transparent 3px),radial-gradient(circle at 55% 9%,#d8ff9a 0 3px,transparent 4px),radial-gradient(circle at 63% 26%,#d8ff9a 0 2px,transparent 3px),radial-gradient(circle at 34% 38%,#d8ff9a 0 2px,transparent 3px),radial-gradient(circle at 72% 46%,#d8ff9a 0 3px,transparent 4px),radial-gradient(circle at 12% 52%,#d8ff9a 0 3px,transparent 4px),radial-gradient(circle at 24% 60%,#d8ff9a 0 2px,transparent 3px),radial-gradient(circle at 88% 44%,#d8ff9a 0 2px,transparent 3px),radial-gradient(circle at 5% 36%,#d8ff9a 0 2px,transparent 3px),
+  rgba(6,9,26,.62)}
+.dark .cbNight,.show .cbNight{opacity:1}
+#cubeWorld.show .cbGlow{opacity:0}#cubeWorld.show .bulb{fill:#6b6457}
+.cbFace s,.rcF.on::after{transition:box-shadow .4s}
+.dark .cbFace s,.show .cbFace s{box-shadow:inset 0 0 0 2px rgba(255,255,255,.75),0 0 12px 2px var(--c)}
+.dark .rcF.on::after,.show .rcF.on::after{box-shadow:inset 0 0 0 2px rgba(255,255,255,.75),0 0 12px 2px var(--k)}
+/* the light show */
+.cbRays{position:absolute;left:50%;top:44%;width:108vmax;height:108vmax;margin:-54vmax 0 0 -54vmax;pointer-events:none;opacity:0;transition:opacity .5s;z-index:2;background:conic-gradient(rgba(47,191,113,.55) 0 20deg,transparent 20deg 60deg,rgba(230,57,70,.55) 60deg 80deg,transparent 80deg 120deg,rgba(58,134,255,.55) 120deg 140deg,transparent 140deg 180deg,rgba(255,140,66,.55) 180deg 200deg,transparent 200deg 240deg,rgba(255,255,255,.4) 240deg 260deg,transparent 260deg 300deg,rgba(255,210,63,.55) 300deg 320deg,transparent 320deg);-webkit-mask:radial-gradient(circle closest-side,#000,transparent);mask:radial-gradient(circle closest-side,#000,transparent)}
+.show .cbRays{opacity:1;animation:spin 7s linear infinite}
+@media(prefers-reduced-motion:reduce){.show .cbRays{animation:none}}
+/* short, wide tablets: lift the cube clear of the Go button */
+@media(max-height:600px) and (orientation:landscape){.cbStage,.cbRays{top:36%}}
 /* ---------- train channel (ride along above the train; CSS 3D) ---------- */
 #trainWorld{display:none;position:absolute;inset:0;overflow:hidden;background:#8fc75a}
 #app.theme-train #trainWorld{display:block}
@@ -1214,10 +1240,27 @@ details.exp summary{font-weight:700;cursor:pointer}
     <div id="cubeWorld">
       <div class="cbWall"></div>
       <div class="cbWindow"><i></i></div>
+      <svg class="cbShelf" viewBox="0 0 220 120" aria-hidden="true"><rect x="14" y="104" width="10" height="16" fill="#8a5a35"/><rect x="196" y="104" width="10" height="16" fill="#8a5a35"/><rect y="94" width="220" height="12" rx="3" fill="#c08a5c"/><rect y="102" width="220" height="4" rx="2" fill="#9a6a42"/>
+        <path d="M12 58h26v10q0 14-13 14t-13-14z" fill="#ffd23f"/><path d="M12 62h-6q0 14 11 14M38 62h6q0 14-11 14" stroke="#ffd23f" stroke-width="3.5" fill="none"/><path d="M28 58h10v10q0 14-13 14q6-4 3-24z" fill="#e0a92c"/><rect x="22" y="80" width="6" height="8" fill="#e0a92c"/><rect x="14" y="87" width="22" height="7" rx="2" fill="#5a4636"/><path d="M25 62l2 4 4 .5-3 3 .8 4-3.8-2-3.8 2 .8-4-3-3 4-.5z" fill="#fff"/>
+        <g transform="translate(58 64) scale(1)"><rect width="30" height="30" rx="4" fill="#14161d"/><rect x="2.5" y="2.5" width="7.6" height="7.6" rx="1.6" fill="#2fbf71"/><rect x="11.2" y="2.5" width="7.6" height="7.6" rx="1.6" fill="#2fbf71"/><rect x="19.9" y="2.5" width="7.6" height="7.6" rx="1.6" fill="#2fbf71"/><rect x="2.5" y="11.2" width="7.6" height="7.6" rx="1.6" fill="#2fbf71"/><rect x="11.2" y="11.2" width="7.6" height="7.6" rx="1.6" fill="#2fbf71"/><rect x="19.9" y="11.2" width="7.6" height="7.6" rx="1.6" fill="#2fbf71"/><rect x="2.5" y="19.9" width="7.6" height="7.6" rx="1.6" fill="#2fbf71"/><rect x="11.2" y="19.9" width="7.6" height="7.6" rx="1.6" fill="#2fbf71"/><rect x="19.9" y="19.9" width="7.6" height="7.6" rx="1.6" fill="#2fbf71"/></g><g transform="translate(63 38) scale(0.86)"><rect width="30" height="30" rx="4" fill="#14161d"/><rect x="2.5" y="2.5" width="7.6" height="7.6" rx="1.6" fill="#e63946"/><rect x="11.2" y="2.5" width="7.6" height="7.6" rx="1.6" fill="#3a86ff"/><rect x="19.9" y="2.5" width="7.6" height="7.6" rx="1.6" fill="#ffd23f"/><rect x="2.5" y="11.2" width="7.6" height="7.6" rx="1.6" fill="#f4f4f4"/><rect x="11.2" y="11.2" width="7.6" height="7.6" rx="1.6" fill="#e63946"/><rect x="19.9" y="11.2" width="7.6" height="7.6" rx="1.6" fill="#ff8c42"/><rect x="2.5" y="19.9" width="7.6" height="7.6" rx="1.6" fill="#2fbf71"/><rect x="11.2" y="19.9" width="7.6" height="7.6" rx="1.6" fill="#ffd23f"/><rect x="19.9" y="19.9" width="7.6" height="7.6" rx="1.6" fill="#3a86ff"/></g>
+        <rect x="100" y="42" width="13" height="52" rx="2" fill="#e63946"/><rect x="100" y="50" width="13" height="5" fill="#ffb3ba"/><rect x="114" y="36" width="15" height="58" rx="2" fill="#2a9d8f"/><rect x="117" y="44" width="9" height="14" rx="1" fill="#bfeee6"/><rect x="130" y="46" width="11" height="48" rx="2" fill="#ffb020"/><path d="M143 94L156 44l12 3L155 94z" fill="#7a5cd0"/>
+        <path d="M184 72h26l-4 22h-18z" fill="#d9694a"/><rect x="181" y="68" width="32" height="7" rx="3" fill="#ee835f"/><path d="M197 68Q190 44 176 42Q178 60 195 68Q196 36 203 24Q212 42 199 68Q206 50 220 48Q216 64 199 68Z" fill="#4bb35b"/><path d="M197 68Q190 54 180 46M199 68Q202 44 203 30M200 67Q206 56 216 51" stroke="#2f8a45" stroke-width="1.6" fill="none"/></svg>
       <div class="cbLamp" id="cbLamp" role="button" aria-label="lamp"><svg viewBox="0 0 120 200"><path d="M20 196h80" stroke="#5a4636" stroke-width="10" stroke-linecap="round"/><path d="M60 192L40 110L74 60" stroke="#ffb020" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="40" cy="110" r="8" fill="#e0901a"/><path d="M58 40L104 70L84 96Z" fill="#ffb020"/><circle cx="96" cy="86" r="10" class="bulb"/></svg></div>
       <div class="cbGlow" id="cbGlow"></div>
       <div class="cbDesk"></div>
       <div class="cbTimer" id="cbTimer" role="button" aria-label="timer"><b id="cbTime">0.00</b><i></i><i></i></div>
+      <svg class="cbCup" viewBox="0 0 70 100" aria-hidden="true"><ellipse cx="36" cy="95" rx="30" ry="5" fill="rgba(0,0,0,.22)"/><path d="M20 46L10 8l7-2 12 40z" fill="#ffd23f"/><path d="M10 8l1-7 6 5z" fill="#f3d3a8"/><path d="M32 46V4h8v42z" fill="#e63946"/><path d="M32 4l4-4 4 4z" fill="#f3d3a8"/><path d="M44 46L56 12l7 3-10 33z" fill="#4cc9f0"/><path d="M12 42H60V88Q60 95 53 95H19Q12 95 12 88Z" fill="#eef2f7"/><path d="M46 42H60V88Q60 95 53 95H42Q48 90 46 42Z" fill="#cfd6e4"/><path d="M12 58H60M12 66H60" stroke="#7a5cd0" stroke-width="4"/></svg>
+      <div class="cbNight" aria-hidden="true"></div>
+      <div class="cbRays" aria-hidden="true"></div>
+      <div class="cbCat" id="cbCat" role="button" aria-label="cat"><svg viewBox="0 0 190 120"><rect width="190" height="120" fill="#fff" opacity="0"/><ellipse class="shd" cx="96" cy="112" rx="84" ry="7" fill="rgba(0,0,0,.24)"/>
+        <path class="tail" d="M156 96Q186 96 182 72Q180 58 168 62" stroke="#4b556e" stroke-width="15" fill="none" stroke-linecap="round"/>
+        <path d="M34 110Q24 66 78 56Q146 44 166 84Q174 110 156 110Z" fill="#5d6884"/><path d="M120 52Q134 60 130 76M138 58Q150 66 147 82M104 50Q114 58 112 70" stroke="#4b556e" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M120 110Q112 84 138 80Q164 80 160 110Z" fill="#54607b"/>
+        <path d="M22 62L22 26Q24 22 29 26L46 40ZM88 62L90 26Q88 22 83 26L66 40Z" fill="#5d6884"/><path d="M28 50V34L40 44ZM83 50L84 34L72 44Z" fill="#ff9ec7"/>
+        <ellipse cx="55" cy="68" rx="38" ry="32" fill="#5d6884"/><path d="M48 38v12M55 37v14M62 38v12" stroke="#4b556e" stroke-width="4.5" stroke-linecap="round"/><ellipse cx="55" cy="83" rx="19" ry="14" fill="#f2f5fa"/><path d="M51 75h8l-4 5z" fill="#ff7eb6"/>
+        <g class="zz" stroke="#22283a" stroke-width="3.5" fill="none" stroke-linecap="round"><path d="M30 68q7 6 14 0M66 68q7 6 14 0M49 84q3 4 6 0q3 4 6 0"/></g>
+        <g class="wk"><circle cx="38" cy="66" r="9" fill="#ffe98a"/><circle cx="73" cy="66" r="9" fill="#ffe98a"/><ellipse cx="39" cy="66" rx="4.5" ry="7" fill="#22283a"/><ellipse cx="72" cy="66" rx="4.5" ry="7" fill="#22283a"/><circle cx="41" cy="63" r="2" fill="#fff"/><circle cx="74" cy="63" r="2" fill="#fff"/><path d="M47 84Q55 98 63 84Z" fill="#a8324f"/></g>
+        <path d="M34 82L12 78M34 87L12 90M76 82L98 78M76 87L98 90" stroke="#cfd6e4" stroke-width="2" stroke-linecap="round"/>
+        <ellipse cx="40" cy="106" rx="15" ry="8" fill="#f2f5fa"/><g class="paw"><ellipse cx="74" cy="106" rx="15" ry="8" fill="#f2f5fa"/></g><path d="M86 62Q100 66 104 58" stroke="none" fill="none"/></svg></div>
       <div class="cbStage"><div class="cbShadow"></div><div class="cbCube" id="cbCube" role="button" aria-label="cube"></div></div>
       <div class="cbFx" id="cbFx"></div>
     </div>
@@ -9821,6 +9864,7 @@ function cubeFinish(perfect, mode) {
     cbFanfare();
     ding(0.3);
     $('#cbTimer').classList.add('press');
+    cbShow(true);
   });
   if (mode === 'burst') {
     // the cube pops open into its six faces, hangs there, then snaps back together
@@ -9846,7 +9890,13 @@ function cubeFinish(perfect, mode) {
     return 7400;
   }
   cbAt(2000, () => cbConfetti(50));
-  return 4600;
+  [4, 13, 22, 31].forEach((k, i) => cbAt(2700 + i * 560, () => cbRipple(CB.els[k])));
+  cbAt(4900, () => {
+    CB.boost = 1000;
+    cbConfetti(60);
+    cbFanfare();
+  });
+  return 6600;
 }
 function cubeReset() {
   CB.timers.forEach(clearTimeout);
@@ -9856,6 +9906,9 @@ function cubeReset() {
   CB.t0 = 0;
   CB.frozen = null;
   cbWorld.classList.remove('solved');
+  cbShow(false);
+  cbCat.classList.remove('up');
+  cbCat.firstElementChild.getAnimations().forEach(a => a.cancel());
   cbWorld.style.setProperty('--gap', '0px');
   cbFx.innerHTML = '';
   $('#cbTimer').classList.remove('press');
@@ -9900,6 +9953,12 @@ $('#cbTimer').addEventListener('pointerdown', () => {
   tone(1760, 0, 0.08, 'square', 0.05);
   tone(2350, 0.1, 0.1, 'square', 0.05);
   logTap('timer');
+  if (!cbLive()) return;
+  if (CB.kind === 'real') cbShowOff();
+  else {
+    [4, 13, 22, 31].forEach((k, i) => cbAt(i * 260, () => cbLive() && cbRipple(CB.els[k])));
+    CB.boost = 900;
+  }
 });
 $('#cbLamp').addEventListener('pointerdown', () => {
   ac();
@@ -10138,6 +10197,7 @@ function rcFinish(perfect, mode) {
     cbFanfare();
     ding(0.3);
     $('#cbTimer').classList.add('press');
+    cbShow(true);
     if (mode === 'burst') {
       cbAt(1000, () => {
         RC.spread = 0.55;
@@ -10166,7 +10226,20 @@ function rcFinish(perfect, mode) {
       return 5800;
     }
     cbAt(400, () => cbConfetti(50));
-    return 3200;
+    // solved, so the slice turns make a checkerboard; hold it, then put it back
+    cbAt(1000, async () => {
+      const go = () => gen === CB.gen;
+      if (!(await cbTurns(CB_SHOW, 300, go))) return;
+      CB.boost = 500;
+      cbConfetti(30);
+      [784, 988, 1175].forEach((f, i) => tone(f, i * 0.08, 0.3, 'triangle', 0.1));
+      await new Promise(r => setTimeout(r, 1200));
+      if (!(await cbTurns(CB_SHOW, 220, go))) return;
+      CB.boost = 1100;
+      cbConfetti(60);
+      cbFanfare();
+    });
+    return 6200;
   })();
 }
 
@@ -10208,7 +10281,7 @@ function rcSwipe(face, dx, dy) {
 }
 let cbDrag = null;
 cbWorld.addEventListener('pointerdown', e => {
-  if (e.target.closest('#cbLamp,#cbTimer') || CB.ending) return;
+  if (e.target.closest('#cbLamp,#cbTimer,#cbCat') || CB.ending) return;
   ac();
   const face = CB.kind === 'real' && e.target.closest('.rcF');
   cbDrag = {
@@ -10222,6 +10295,7 @@ cbWorld.addEventListener('pointerdown', e => {
     face,
     done: false,
     onCube: !!e.target.closest('#cbCube'),
+    st: e.target.closest('.cbFace s'),
     id: e.pointerId,
   };
   try {
@@ -10266,7 +10340,11 @@ const cbUp = e => {
   if (!d || e.pointerId !== d.id) return;
   cbDrag = null;
   if (!d.moved) {
-    if (CB.kind === 'magic' && d.onCube) {
+    if (cbLive() && d.onCube) {
+      if (d.face) cbPopPiece(d.face);
+      else if (d.st) cbRipple(d.st);
+      logTap('cube sticker');
+    } else if (CB.kind === 'magic' && d.onCube) {
       CB.boost = CB.boost > 0 ? -600 : 600;
       CB.rx = CB.rx < -10 ? 18 : -24;
       sweep(400, 700, 0.25, 'triangle', 0.06);
@@ -10281,6 +10359,153 @@ const cbUp = e => {
 };
 cbWorld.addEventListener('pointerup', cbUp);
 cbWorld.addEventListener('pointercancel', cbUp);
+
+// ================= play time at the desk =================
+// Between trials: every sticker plays a note (the magic cube ripples, the real one pops the piece out),
+// the timer starts a show-off routine, and the cat wakes up to swat the cube. With the lamp off it all glows.
+const cbLive = () => theme === 'cube' && GAME.playTime() && !CB.ending;
+const CB_NOTES = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568];
+function cbNote(i) {
+  tone(CB_NOTES[i], 0, 0.35, 'triangle', 0.15);
+  tone(CB_NOTES[i] * 2, 0, 0.2, 'sine', 0.05);
+}
+// magic cube: the sticker he touched flips, and the flip spreads across that side and round to the rest
+function cbRipple(s) {
+  const k = CB.els.indexOf(s);
+  if (k < 0) return;
+  const f = Math.floor(k / 9),
+    r = Math.floor((k % 9) / 3),
+    c = k % 3;
+  cbNote(k % 9);
+  [2, 4].forEach((n, j) => tone(CB_NOTES[(k + n) % 9], 0.1 + j * 0.09, 0.25, 'triangle', 0.07));
+  CB.els.forEach((el, i) => {
+    const same = Math.floor(i / 9) === f,
+      d = same ? Math.hypot(Math.floor((i % 9) / 3) - r, (i % 3) - c) * 85 : 260 + ((i * 37) % 9) * 45;
+    el.animate(
+      [
+        { transform: 'none', filter: 'brightness(1)' },
+        { transform: 'scale(.45) rotate(90deg)', filter: 'brightness(1.9)' },
+        { transform: 'scale(1.06) rotate(180deg)', filter: 'brightness(1.3)', offset: 0.8 },
+        { transform: 'rotate(180deg)', filter: 'brightness(1)' },
+      ],
+      { duration: 420, delay: d, easing: 'ease-out' }
+    );
+  });
+  CB.boost = (c - 1) * 220 || 60;
+}
+// real cube: the piece under the finger pops out and springs back
+function cbPopPiece(face) {
+  const c = face.parentNode.rc,
+    s = face.dataset.f;
+  if (!c || RC.busy) return;
+  cbNote((c.home[0] + 1) * 3 + ((c.home[1] + 1 + RC_FACES.indexOf(s)) % 3));
+  c.el.style.transition = 'transform .13s ease-out';
+  c.el.style.transform = rcTf({ pos: c.pos.map(v => v * 1.5), M: c.M });
+  const back = () => {
+    if (RC.busy) return void setTimeout(back, 120);
+    c.el.style.transition = 'transform .4s cubic-bezier(.3,1.9,.5,1)';
+    c.el.style.transform = rcTf(c);
+  };
+  setTimeout(back, 150);
+}
+// the show-off: a flurry of slice turns there and back, so the puzzle ends exactly as he left it
+const CB_SHOW = [
+  [0, 0, 1, 2],
+  [1, 0, 1, 2],
+  [2, 0, 1, 2],
+];
+async function cbTurns(list, dur, go) {
+  for (const m of list) {
+    if (!go()) return false;
+    await rcTurn(...m, dur);
+  }
+  return true;
+}
+async function cbShowOff() {
+  if (RC.busy) return;
+  RC.busy = true;
+  RC.skip = false;
+  const gen = CB.gen,
+    was = RC.cubies.map(c => ({ pos: c.pos.slice(), M: c.M.map(v => v.slice()) })),
+    go = () => gen === CB.gen && !RC.skip && cbLive(),
+    twist = [
+      [0, 1, 1, 1],
+      [0, -1, -1, 1],
+      [1, 1, 1, 1],
+      [1, -1, -1, 1],
+    ],
+    undo = l => l.map(([a, b, s, q]) => [a, b, -s, q]).reverse();
+  CB.boost = 520;
+  [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => tone(f, i * 0.16, 0.2, 'square', 0.05));
+  try {
+    const all = [...CB_SHOW, ...twist, ...undo(twist), ...undo(CB_SHOW)];
+    const ok = await cbTurns(all, 125, go);
+    if (ok) {
+      cbConfetti(24);
+      [1047, 1319, 1568].forEach((f, i) => tone(f, i * 0.07, 0.3, 'triangle', 0.1));
+    }
+  } finally {
+    if (gen === CB.gen) {
+      RC.cubies.forEach((c, i) => Object.assign(c, { pos: was[i].pos, M: was[i].M }));
+      rcRenderAll();
+      RC.busy = false;
+      RC.skip = false;
+      const w = RC.want,
+        ps = RC.pendingSwipe;
+      RC.want = 0;
+      RC.pendingSwipe = null;
+      if (w) rcRunTo(w, false);
+      else if (ps && !CB.ending) rcSwipe(...ps);
+    }
+  }
+}
+// the cat: asleep on the desk until he taps it, then it leaps up and gives the cube a good swat
+const cbCat = $('#cbCat');
+function cbMeow(a) {
+  sweep(a ? 620 : 520, a ? 1050 : 820, 0.16, 'triangle', 0.16, 0, 9, 25);
+  sweep(a ? 1050 : 820, a ? 480 : 430, 0.3, 'triangle', 0.16, 0.16, 9, 25);
+}
+cbCat.addEventListener('pointerdown', () => {
+  if (CB.ending || cbCat.classList.contains('up')) return;
+  ac();
+  logTap('cat');
+  const live = cbLive();
+  cbCat.classList.add('up');
+  cbMeow(live);
+  clearTimeout(CB.catT);
+  CB.catT = setTimeout(() => cbCat.classList.remove('up'), live ? 1900 : 1000);
+  if (!live) return;
+  const a = cbCat.getBoundingClientRect(),
+    b = cbCube.getBoundingClientRect(),
+    dx = b.right - a.left - a.width * 0.35,
+    dy = b.top + b.height * 0.55 - (a.top + a.height / 2);
+  cbCat.firstElementChild.animate(
+    [
+      { transform: 'none', easing: 'ease-out' },
+      { transform: 'scale(1.06,.86)', offset: 0.14, easing: 'cubic-bezier(.3,.6,.5,1)' },
+      { transform: `translate(${dx}px,${dy - 40}px) rotate(-16deg)`, offset: 0.36 },
+      { transform: `translate(${dx - 18}px,${dy}px) rotate(12deg)`, offset: 0.46, easing: 'ease-in' },
+      { transform: 'translate(0,0) scale(1.06,.9)', offset: 0.78 },
+      { transform: 'none' },
+    ],
+    { duration: 1500 }
+  );
+  cbAt(620, () => {
+    if (!cbLive()) return;
+    noiseBurst(0.12, 0.18);
+    sweep(500, 1400, 0.4, 'sine', 0.12);
+    CB.boost = -1100;
+    cbConfetti(14);
+    if (CB.kind === 'magic') cbRipple(CB.els[4]);
+  });
+  cbAt(1170, () => tone(110, 0, 0.12, 'sine', 0.25, 60));
+});
+
+// ---------- the light show at the end: lamp off, the cube glows and throws beams round the room ----------
+function cbShow(on) {
+  cbWorld.classList.toggle('show', !!on);
+}
+
 window.__cube = { CB, RC, run: rcRunTo, sync: cubeSync, state: rcState, solved: () => rcIsSolved(rcState()) }; // for tests
 
 registerChannel('cube', {

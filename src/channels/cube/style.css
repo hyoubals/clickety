@@ -44,3 +44,29 @@
 .rcF.on::after{content:"";position:absolute;inset:7%;border-radius:18%;background:var(--k);box-shadow:inset 0 -4px 0 rgba(0,0,0,.18),inset 0 3px 0 rgba(255,255,255,.35)}
 #cubeWorld.solved .rcF.on::after{animation:cbShine 1.2s ease-in-out infinite}
 #cubeWorld.real .cbCube{cursor:grab}
+
+/* the room: a shelf, pencils and a sleepy cat */
+.cbShelf{position:absolute;right:5%;top:9%;width:clamp(110px,22%,250px);height:auto;overflow:visible;pointer-events:none}
+.cbCup{position:absolute;right:21%;bottom:27%;width:clamp(30px,4.6vw,56px);height:auto;overflow:visible;pointer-events:none;z-index:1}
+.cbCat{position:absolute;right:7%;bottom:7%;width:clamp(104px,19vw,220px);z-index:4;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cbCat svg{width:100%;height:auto;display:block;overflow:visible}
+.cbCat .wk{opacity:0}.cbCat.up .wk{opacity:1}.cbCat.up .zz{opacity:0}
+.cbCat .tail{transform-box:fill-box;transform-origin:0 100%}
+.cbCat.up .tail{animation:cbTail .22s ease-in-out 6 alternate}
+@keyframes cbTail{to{transform:rotate(-26deg)}}
+@media(max-width:600px){.cbShelf{width:44%;right:4%;top:12%}.cbCup{right:28%;bottom:29%}.cbCat{bottom:11%;right:3%}}
+/* lights out: the stickers glow, and so do the stars on the wall */
+.cbNight{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .4s;background:
+  radial-gradient(circle at 36% 12%,#d8ff9a 0 3px,transparent 4px),radial-gradient(circle at 44% 22%,#d8ff9a 0 2px,transparent 3px),radial-gradient(circle at 55% 9%,#d8ff9a 0 3px,transparent 4px),radial-gradient(circle at 63% 26%,#d8ff9a 0 2px,transparent 3px),radial-gradient(circle at 34% 38%,#d8ff9a 0 2px,transparent 3px),radial-gradient(circle at 72% 46%,#d8ff9a 0 3px,transparent 4px),radial-gradient(circle at 12% 52%,#d8ff9a 0 3px,transparent 4px),radial-gradient(circle at 24% 60%,#d8ff9a 0 2px,transparent 3px),radial-gradient(circle at 88% 44%,#d8ff9a 0 2px,transparent 3px),radial-gradient(circle at 5% 36%,#d8ff9a 0 2px,transparent 3px),
+  rgba(6,9,26,.62)}
+.dark .cbNight,.show .cbNight{opacity:1}
+#cubeWorld.show .cbGlow{opacity:0}#cubeWorld.show .bulb{fill:#6b6457}
+.cbFace s,.rcF.on::after{transition:box-shadow .4s}
+.dark .cbFace s,.show .cbFace s{box-shadow:inset 0 0 0 2px rgba(255,255,255,.75),0 0 12px 2px var(--c)}
+.dark .rcF.on::after,.show .rcF.on::after{box-shadow:inset 0 0 0 2px rgba(255,255,255,.75),0 0 12px 2px var(--k)}
+/* the light show */
+.cbRays{position:absolute;left:50%;top:44%;width:108vmax;height:108vmax;margin:-54vmax 0 0 -54vmax;pointer-events:none;opacity:0;transition:opacity .5s;z-index:2;background:conic-gradient(rgba(47,191,113,.55) 0 20deg,transparent 20deg 60deg,rgba(230,57,70,.55) 60deg 80deg,transparent 80deg 120deg,rgba(58,134,255,.55) 120deg 140deg,transparent 140deg 180deg,rgba(255,140,66,.55) 180deg 200deg,transparent 200deg 240deg,rgba(255,255,255,.4) 240deg 260deg,transparent 260deg 300deg,rgba(255,210,63,.55) 300deg 320deg,transparent 320deg);-webkit-mask:radial-gradient(circle closest-side,#000,transparent);mask:radial-gradient(circle closest-side,#000,transparent)}
+.show .cbRays{opacity:1;animation:spin 7s linear infinite}
+@media(prefers-reduced-motion:reduce){.show .cbRays{animation:none}}
+/* short, wide tablets: lift the cube clear of the Go button */
+@media(max-height:600px) and (orientation:landscape){.cbStage,.cbRays{top:36%}}

@@ -179,6 +179,7 @@ function cubeFinish(perfect, mode) {
     cbFanfare();
     ding(0.3);
     $('#cbTimer').classList.add('press');
+    cbShow(true);
   });
   if (mode === 'burst') {
     // the cube pops open into its six faces, hangs there, then snaps back together
@@ -204,7 +205,13 @@ function cubeFinish(perfect, mode) {
     return 7400;
   }
   cbAt(2000, () => cbConfetti(50));
-  return 4600;
+  [4, 13, 22, 31].forEach((k, i) => cbAt(2700 + i * 560, () => cbRipple(CB.els[k])));
+  cbAt(4900, () => {
+    CB.boost = 1000;
+    cbConfetti(60);
+    cbFanfare();
+  });
+  return 6600;
 }
 function cubeReset() {
   CB.timers.forEach(clearTimeout);
@@ -214,6 +221,9 @@ function cubeReset() {
   CB.t0 = 0;
   CB.frozen = null;
   cbWorld.classList.remove('solved');
+  cbShow(false);
+  cbCat.classList.remove('up');
+  cbCat.firstElementChild.getAnimations().forEach(a => a.cancel());
   cbWorld.style.setProperty('--gap', '0px');
   cbFx.innerHTML = '';
   $('#cbTimer').classList.remove('press');
@@ -258,6 +268,12 @@ $('#cbTimer').addEventListener('pointerdown', () => {
   tone(1760, 0, 0.08, 'square', 0.05);
   tone(2350, 0.1, 0.1, 'square', 0.05);
   logTap('timer');
+  if (!cbLive()) return;
+  if (CB.kind === 'real') cbShowOff();
+  else {
+    [4, 13, 22, 31].forEach((k, i) => cbAt(i * 260, () => cbLive() && cbRipple(CB.els[k])));
+    CB.boost = 900;
+  }
 });
 $('#cbLamp').addEventListener('pointerdown', () => {
   ac();
@@ -496,6 +512,7 @@ function rcFinish(perfect, mode) {
     cbFanfare();
     ding(0.3);
     $('#cbTimer').classList.add('press');
+    cbShow(true);
     if (mode === 'burst') {
       cbAt(1000, () => {
         RC.spread = 0.55;
@@ -524,7 +541,20 @@ function rcFinish(perfect, mode) {
       return 5800;
     }
     cbAt(400, () => cbConfetti(50));
-    return 3200;
+    // solved, so the slice turns make a checkerboard; hold it, then put it back
+    cbAt(1000, async () => {
+      const go = () => gen === CB.gen;
+      if (!(await cbTurns(CB_SHOW, 300, go))) return;
+      CB.boost = 500;
+      cbConfetti(30);
+      [784, 988, 1175].forEach((f, i) => tone(f, i * 0.08, 0.3, 'triangle', 0.1));
+      await new Promise(r => setTimeout(r, 1200));
+      if (!(await cbTurns(CB_SHOW, 220, go))) return;
+      CB.boost = 1100;
+      cbConfetti(60);
+      cbFanfare();
+    });
+    return 6200;
   })();
 }
 
@@ -566,7 +596,7 @@ function rcSwipe(face, dx, dy) {
 }
 let cbDrag = null;
 cbWorld.addEventListener('pointerdown', e => {
-  if (e.target.closest('#cbLamp,#cbTimer') || CB.ending) return;
+  if (e.target.closest('#cbLamp,#cbTimer,#cbCat') || CB.ending) return;
   ac();
   const face = CB.kind === 'real' && e.target.closest('.rcF');
   cbDrag = {
@@ -580,6 +610,7 @@ cbWorld.addEventListener('pointerdown', e => {
     face,
     done: false,
     onCube: !!e.target.closest('#cbCube'),
+    st: e.target.closest('.cbFace s'),
     id: e.pointerId,
   };
   try {
@@ -624,7 +655,11 @@ const cbUp = e => {
   if (!d || e.pointerId !== d.id) return;
   cbDrag = null;
   if (!d.moved) {
-    if (CB.kind === 'magic' && d.onCube) {
+    if (cbLive() && d.onCube) {
+      if (d.face) cbPopPiece(d.face);
+      else if (d.st) cbRipple(d.st);
+      logTap('cube sticker');
+    } else if (CB.kind === 'magic' && d.onCube) {
       CB.boost = CB.boost > 0 ? -600 : 600;
       CB.rx = CB.rx < -10 ? 18 : -24;
       sweep(400, 700, 0.25, 'triangle', 0.06);
@@ -639,6 +674,153 @@ const cbUp = e => {
 };
 cbWorld.addEventListener('pointerup', cbUp);
 cbWorld.addEventListener('pointercancel', cbUp);
+
+// ================= play time at the desk =================
+// Between trials: every sticker plays a note (the magic cube ripples, the real one pops the piece out),
+// the timer starts a show-off routine, and the cat wakes up to swat the cube. With the lamp off it all glows.
+const cbLive = () => theme === 'cube' && GAME.playTime() && !CB.ending;
+const CB_NOTES = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568];
+function cbNote(i) {
+  tone(CB_NOTES[i], 0, 0.35, 'triangle', 0.15);
+  tone(CB_NOTES[i] * 2, 0, 0.2, 'sine', 0.05);
+}
+// magic cube: the sticker he touched flips, and the flip spreads across that side and round to the rest
+function cbRipple(s) {
+  const k = CB.els.indexOf(s);
+  if (k < 0) return;
+  const f = Math.floor(k / 9),
+    r = Math.floor((k % 9) / 3),
+    c = k % 3;
+  cbNote(k % 9);
+  [2, 4].forEach((n, j) => tone(CB_NOTES[(k + n) % 9], 0.1 + j * 0.09, 0.25, 'triangle', 0.07));
+  CB.els.forEach((el, i) => {
+    const same = Math.floor(i / 9) === f,
+      d = same ? Math.hypot(Math.floor((i % 9) / 3) - r, (i % 3) - c) * 85 : 260 + ((i * 37) % 9) * 45;
+    el.animate(
+      [
+        { transform: 'none', filter: 'brightness(1)' },
+        { transform: 'scale(.45) rotate(90deg)', filter: 'brightness(1.9)' },
+        { transform: 'scale(1.06) rotate(180deg)', filter: 'brightness(1.3)', offset: 0.8 },
+        { transform: 'rotate(180deg)', filter: 'brightness(1)' },
+      ],
+      { duration: 420, delay: d, easing: 'ease-out' }
+    );
+  });
+  CB.boost = (c - 1) * 220 || 60;
+}
+// real cube: the piece under the finger pops out and springs back
+function cbPopPiece(face) {
+  const c = face.parentNode.rc,
+    s = face.dataset.f;
+  if (!c || RC.busy) return;
+  cbNote((c.home[0] + 1) * 3 + ((c.home[1] + 1 + RC_FACES.indexOf(s)) % 3));
+  c.el.style.transition = 'transform .13s ease-out';
+  c.el.style.transform = rcTf({ pos: c.pos.map(v => v * 1.5), M: c.M });
+  const back = () => {
+    if (RC.busy) return void setTimeout(back, 120);
+    c.el.style.transition = 'transform .4s cubic-bezier(.3,1.9,.5,1)';
+    c.el.style.transform = rcTf(c);
+  };
+  setTimeout(back, 150);
+}
+// the show-off: a flurry of slice turns there and back, so the puzzle ends exactly as he left it
+const CB_SHOW = [
+  [0, 0, 1, 2],
+  [1, 0, 1, 2],
+  [2, 0, 1, 2],
+];
+async function cbTurns(list, dur, go) {
+  for (const m of list) {
+    if (!go()) return false;
+    await rcTurn(...m, dur);
+  }
+  return true;
+}
+async function cbShowOff() {
+  if (RC.busy) return;
+  RC.busy = true;
+  RC.skip = false;
+  const gen = CB.gen,
+    was = RC.cubies.map(c => ({ pos: c.pos.slice(), M: c.M.map(v => v.slice()) })),
+    go = () => gen === CB.gen && !RC.skip && cbLive(),
+    twist = [
+      [0, 1, 1, 1],
+      [0, -1, -1, 1],
+      [1, 1, 1, 1],
+      [1, -1, -1, 1],
+    ],
+    undo = l => l.map(([a, b, s, q]) => [a, b, -s, q]).reverse();
+  CB.boost = 520;
+  [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => tone(f, i * 0.16, 0.2, 'square', 0.05));
+  try {
+    const all = [...CB_SHOW, ...twist, ...undo(twist), ...undo(CB_SHOW)];
+    const ok = await cbTurns(all, 125, go);
+    if (ok) {
+      cbConfetti(24);
+      [1047, 1319, 1568].forEach((f, i) => tone(f, i * 0.07, 0.3, 'triangle', 0.1));
+    }
+  } finally {
+    if (gen === CB.gen) {
+      RC.cubies.forEach((c, i) => Object.assign(c, { pos: was[i].pos, M: was[i].M }));
+      rcRenderAll();
+      RC.busy = false;
+      RC.skip = false;
+      const w = RC.want,
+        ps = RC.pendingSwipe;
+      RC.want = 0;
+      RC.pendingSwipe = null;
+      if (w) rcRunTo(w, false);
+      else if (ps && !CB.ending) rcSwipe(...ps);
+    }
+  }
+}
+// the cat: asleep on the desk until he taps it, then it leaps up and gives the cube a good swat
+const cbCat = $('#cbCat');
+function cbMeow(a) {
+  sweep(a ? 620 : 520, a ? 1050 : 820, 0.16, 'triangle', 0.16, 0, 9, 25);
+  sweep(a ? 1050 : 820, a ? 480 : 430, 0.3, 'triangle', 0.16, 0.16, 9, 25);
+}
+cbCat.addEventListener('pointerdown', () => {
+  if (CB.ending || cbCat.classList.contains('up')) return;
+  ac();
+  logTap('cat');
+  const live = cbLive();
+  cbCat.classList.add('up');
+  cbMeow(live);
+  clearTimeout(CB.catT);
+  CB.catT = setTimeout(() => cbCat.classList.remove('up'), live ? 1900 : 1000);
+  if (!live) return;
+  const a = cbCat.getBoundingClientRect(),
+    b = cbCube.getBoundingClientRect(),
+    dx = b.right - a.left - a.width * 0.35,
+    dy = b.top + b.height * 0.55 - (a.top + a.height / 2);
+  cbCat.firstElementChild.animate(
+    [
+      { transform: 'none', easing: 'ease-out' },
+      { transform: 'scale(1.06,.86)', offset: 0.14, easing: 'cubic-bezier(.3,.6,.5,1)' },
+      { transform: `translate(${dx}px,${dy - 40}px) rotate(-16deg)`, offset: 0.36 },
+      { transform: `translate(${dx - 18}px,${dy}px) rotate(12deg)`, offset: 0.46, easing: 'ease-in' },
+      { transform: 'translate(0,0) scale(1.06,.9)', offset: 0.78 },
+      { transform: 'none' },
+    ],
+    { duration: 1500 }
+  );
+  cbAt(620, () => {
+    if (!cbLive()) return;
+    noiseBurst(0.12, 0.18);
+    sweep(500, 1400, 0.4, 'sine', 0.12);
+    CB.boost = -1100;
+    cbConfetti(14);
+    if (CB.kind === 'magic') cbRipple(CB.els[4]);
+  });
+  cbAt(1170, () => tone(110, 0, 0.12, 'sine', 0.25, 60));
+});
+
+// ---------- the light show at the end: lamp off, the cube glows and throws beams round the room ----------
+function cbShow(on) {
+  cbWorld.classList.toggle('show', !!on);
+}
+
 window.__cube = { CB, RC, run: rcRunTo, sync: cubeSync, state: rcState, solved: () => rcIsSolved(rcState()) }; // for tests
 
 registerChannel('cube', {
