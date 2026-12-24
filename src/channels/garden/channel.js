@@ -310,7 +310,6 @@ function gdBuild() {
     )
     .join('')}</g>
   <g id="gdMine"></g>
-  <rect id="gdAim" x="440" y="300" width="120" height="104" fill="none"/>
   <g id="gdMovers"></g>`;
   // taps in play time
   $('#gdSun').addEventListener('pointerdown', () => {
@@ -1655,24 +1654,16 @@ function gdRun(to) {
     }
   })();
 }
-function gardenReward(tile) {
+function gardenReward() {
   gdPlayWatch();
   const to = gdTarget();
-  flyFood(
-    tile,
-    () => {
-      if (to > GD.done) gdRun(to);
-      else {
-        gdSpark(500, 300, 6, 60);
-        tone(988, 0, 0.12, 'sine', 0.07);
-      }
-    },
-    {
-      svg: '<path d="M50 14C66 38 76 52 76 66a26 26 0 0 1-52 0c0-14 10-28 26-52z" fill="#7cc8f5"/><path d="M66 60a18 18 0 0 1-14 26a26 26 0 0 0 24-20z" fill="#5aaee0"/><ellipse cx="40" cy="58" rx="6" ry="10" fill="#fff" opacity=".7"/>',
-      target: () => $('#gdAim').getBoundingClientRect(),
-      noMouth: 1,
+  whenCardsClear(() => {
+    if (to > GD.done) gdRun(to);
+    else {
+      gdSpark(500, 300, 6, 60);
+      tone(988, 0, 0.12, 'sine', 0.07);
     }
-  );
+  });
 }
 
 // ---------- endings ----------
@@ -1997,8 +1988,8 @@ registerChannel('garden', {
   idle() {
     gardenSync();
   },
-  reward(tile) {
-    gardenReward(tile);
+  reward() {
+    gardenReward();
   },
   music() {
     return playGarden();
