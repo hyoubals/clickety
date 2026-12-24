@@ -848,6 +848,19 @@ details.exp summary{font-weight:700;cursor:pointer}
   #kitchenWorld.pbj .kPlate{top:16%;width:26%}}
 #kitchenWorld.pbj .kBowl,#kitchenWorld.pbj .kPan,#kitchenWorld.pbj .kBasket{display:none}
 .kPrep i.open .lid{display:none}
+
+/* play time: drawing with sauce, and the sponge that wipes it up */
+.kSauce{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:0;transition:opacity .25s}
+.playing .kSauce{opacity:1}
+#kitchenWorld.playing{touch-action:none}
+.kObj,.kPrep{z-index:1}
+.kSponge{position:absolute;right:4%;bottom:4%;width:clamp(58px,9%,112px);aspect-ratio:1.5;z-index:5;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.kSponge svg{width:100%;height:100%;display:block;overflow:visible}
+.biting .kSponge{visibility:hidden}
+.kBottle{position:absolute;left:0;top:0;width:clamp(34px,5vw,60px);z-index:8;pointer-events:none;visibility:hidden}
+.kBottle.on{visibility:visible}
+.kBottle svg{width:100%;height:auto;display:block;overflow:visible;transform-origin:50% 0;transform:translate(-50%,2%) rotate(-152deg);filter:drop-shadow(-3px -5px 0 rgba(90,60,30,.2))}
+@media (orientation:portrait){.kSponge{width:16%;bottom:3%}}
 /* ---------- garden channel: a raised bed, side view, the tools garden by themselves ---------- */
 #gardenWorld{display:none;position:absolute;inset:0;overflow:hidden;background:#d6f0fb}
 #app.theme-garden #gardenWorld{display:block}
@@ -1234,6 +1247,7 @@ details.exp summary{font-weight:700;cursor:pointer}
         <circle cx="50" cy="50" r="36" fill="#fff7ea"/><circle cx="50" cy="50" r="30" fill="none" stroke="#f3a196" stroke-width="3"/><circle cx="50" cy="50" r="20" fill="none" stroke="#f3a196" stroke-width="3"/>
         <path d="M18 32q10-18 30-22" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none" opacity=".45"/></svg></div>
       <div class="kBoard" id="kBoard"><svg viewBox="0 0 400 300" preserveAspectRatio="none"><g stroke="#e8b376" stroke-width="6" stroke-linecap="round" fill="none" vector-effect="non-scaling-stroke"><path d="M40 70q70-12 140 0" vector-effect="non-scaling-stroke"/><path d="M220 120q60-10 120 2" vector-effect="non-scaling-stroke"/><path d="M60 220q90 10 170-4" vector-effect="non-scaling-stroke"/></g></svg><i class="kHole"></i><i class="kShine"></i></div>
+      <canvas class="kSauce" id="kSauce" width="1" height="1"></canvas>
       <div class="kPrep" id="kPrep"></div>
       <div class="kObj kBowl" id="kBowl"><svg viewBox="0 0 100 100">
         <circle cx="53" cy="55" r="47" fill="#7fb79c" opacity=".6"/><circle cx="50" cy="50" r="47" fill="#f4a261"/><circle cx="50" cy="50" r="37" fill="#d9844a"/><path d="M13 50a37 37 0 0 1 74 0a37 30 0 0 0-74 0z" fill="#b96530"/>
@@ -1251,7 +1265,9 @@ details.exp summary{font-weight:700;cursor:pointer}
         <path d="M18 34q10-18 30-22" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none" opacity=".45"/></svg></div>
       <div class="kObj kPlate" id="kPlate"><svg viewBox="0 0 100 100"><circle cx="53" cy="55" r="46" fill="#7fb79c" opacity=".55"/><circle cx="50" cy="50" r="46" fill="#fff"/><circle cx="50" cy="50" r="40" fill="none" stroke="#bfe3f2" stroke-width="3"/><circle cx="50" cy="50" r="32" fill="#f5fbff"/><path d="M20 32q10-14 26-17" stroke="#e3f2fa" stroke-width="5" stroke-linecap="round" fill="none"/></svg></div>
       <div class="kObj kScrap" id="kScrap"><svg viewBox="0 0 100 100"><circle cx="53" cy="55" r="47" fill="#7fb79c" opacity=".6"/><circle cx="50" cy="50" r="47" fill="#b9a6e6"/><circle cx="50" cy="50" r="37" fill="#9a86d2"/><path d="M13 50a37 37 0 0 1 74 0a37 30 0 0 0-74 0z" fill="#8571c0"/><path d="M18 34q10-18 30-22" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none" opacity=".45"/></svg></div>
+      <div class="kSponge" id="kSponge" role="button" aria-label="sponge"><svg viewBox="0 0 120 80"><rect x="9" y="12" width="108" height="66" rx="15" fill="#7fb79c" opacity=".6"/><rect x="3" y="4" width="110" height="68" rx="15" fill="#ffd23f"/><path d="M3 24V19Q3 4 18 4H98Q113 4 113 19V24Z" fill="#43b05c"/><path d="M3 24V19Q3 4 18 4H98Q113 4 113 19V24Q104 15 96 24T78 24T60 24T42 24T24 24T3 24Z" fill="#5cc96b"/><g fill="#e0a92c"><circle cx="26" cy="42" r="5"/><circle cx="50" cy="56" r="4"/><circle cx="72" cy="40" r="6"/><circle cx="95" cy="54" r="5"/><circle cx="34" cy="60" r="3"/><circle cx="54" cy="36" r="2.5"/></g><path d="M12 34V56" stroke="#ffe98a" stroke-width="5" stroke-linecap="round"/></svg></div>
       <canvas class="kFx" id="kFx"></canvas>
+      <div class="kBottle" id="kBottle" aria-hidden="true"><svg viewBox="0 0 60 130"><path d="M25 0h10l5 26H20Z" style="fill:var(--sc)"/><path d="M12 30Q12 24 18 24H42Q48 24 48 30V36H12Z" fill="#fff"/><path d="M8 48Q8 36 18 36H42Q52 36 52 48V112Q52 124 40 124H20Q8 124 8 112Z" style="fill:var(--sc)"/><path d="M16 50V108" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".5"/><circle cx="32" cy="82" r="13" fill="#fff" opacity=".9"/><path d="M26 80q6 9 12 0" stroke="#22283a" stroke-width="2.5" fill="none" stroke-linecap="round"/><circle cx="28" cy="76" r="1.8" fill="#22283a"/><circle cx="36" cy="76" r="1.8" fill="#22283a"/></svg></div>
     </div>
     <div id="gardenWorld">
       <svg id="gdScene" viewBox="130 64 740 640" preserveAspectRatio="xMidYMid meet"></svg>
@@ -12662,7 +12678,7 @@ function kTools() {
     m.addEventListener('pointerdown', e => {
       e.stopPropagation();
       ac();
-      if (!m.classList.contains('fly')) {
+      if (!m.classList.contains('fly') && !kToolTrick(m)) {
         kBg(kWiggle(m, 12));
         kWakeS();
       }
@@ -13640,6 +13656,7 @@ function kRun(to) {
   })();
 }
 function kitchenReward(tile) {
+  kPlayWatch();
   const to = kTarget();
   flyFood(
     tile,
@@ -13867,6 +13884,7 @@ function kitchenFinish(perfect, mode) {
 }
 function kEnding(perfect, mode) {
   KT.ending = true;
+  kPlayStop();
   if (!perfect) {
     KT.timers.forEach(clearTimeout);
     const it = KT.it;
@@ -13892,6 +13910,7 @@ function kEnding(perfect, mode) {
       .then(() =>
         kPBJ() ? (mode === 'heart' ? pbHearts(g) : pbBite(g)) : mode === 'heart' ? kHeart(g) : kDip(g)
       )
+      .then(() => kParade(g))
       .then(() => {
         const it = KT.it;
         [it.knife, it.spoon, it.masher, it.shaker, it.spreader].forEach(
@@ -13904,9 +13923,10 @@ function kEnding(perfect, mode) {
         );
       })
   );
-  return mode === 'heart' ? 7000 : 4800;
+  return mode === 'heart' ? 9800 : 7600;
 }
 function kitchenReset() {
+  kPlayStop();
   KT.rec = KT.rec === 'guac' ? 'pbj' : 'guac';
   KT.gen++;
   KT.final = false;
@@ -13927,15 +13947,366 @@ function kitchenSync() {
   });
 }
 
+// ================= play time in the kitchen =================
+// Between trials he can draw on the counter with squeeze bottles of sauce (a new colour for every stroke,
+// and a sponge to wipe it clean), flip a pancake, and set the food and tools off. The knife only wiggles:
+// it is not a toy. The next trial starts with a clean counter.
+const KPT = { on: false, watch: 0, pid: null, col: 0, last: null, dist: 0, note: 0, flips: 0, busy: 0 };
+const kLive = () => theme === 'kitchen' && GAME.playTime() && !KT.ending;
+const kSauceC = $('#kSauce'),
+  kSponge = $('#kSponge'),
+  kBottle = $('#kBottle');
+const KSAUCE = [
+  ['#e2372b', '#ff8a7d'],
+  ['#f6bd1c', '#ffe58a'],
+  ['#6b3d1e', '#a8714a'],
+  ['#7a45c9', '#b795ee'],
+  ['#4fa83d', '#9bdc82'],
+  ['#ff7aa8', '#ffc3d8'],
+];
+const KSCALE = [392, 440, 523, 587, 659, 784, 880, 1047];
+// called with every correct answer: opens with play time, clears up when the next trial starts
+function kPlayWatch() {
+  const t0 = performance.now();
+  clearInterval(KPT.watch);
+  KPT.watch = setInterval(() => {
+    if (kLive()) {
+      if (!KPT.on) kPlayStart();
+    } else if (KPT.on) kPlayStop();
+    else if (performance.now() - t0 > 20000) clearInterval(KPT.watch);
+  }, 80);
+}
+function kPlayStart() {
+  KPT.on = true;
+  KPT.flips = 0;
+  const d = Math.min(2, window.devicePixelRatio || 1);
+  kSauceC.width = kW.offsetWidth * d;
+  kSauceC.height = kW.offsetHeight * d;
+  KPT.x = kSauceC.getContext('2d');
+  KPT.x.setTransform(d, 0, 0, d, 0, 0);
+  KPT.x.lineCap = KPT.x.lineJoin = 'round';
+  kW.classList.add('playing');
+}
+function kPlayStop() {
+  clearInterval(KPT.watch);
+  if (!KPT.on) return;
+  KPT.on = false;
+  KPT.pid = null;
+  kW.classList.remove('playing');
+  kBottle.classList.remove('on');
+  kSponge.getAnimations().forEach(a => a.cancel());
+  $$('#kitchenWorld .kToy').forEach(e => e.remove());
+  setTimeout(() => {
+    if (!KPT.on) kSauceC.width = 1;
+  }, 300);
+}
+// ---------- drawing with sauce ----------
+const kAtFinger = e => {
+  const r = kW.getBoundingClientRect();
+  return { x: e.clientX - r.left, y: e.clientY - r.top };
+};
+const kSauceW = () => Math.max(13, Math.min(26, kW.offsetWidth * 0.019));
+function kLine(a, b, w, c, off) {
+  const x = KPT.x;
+  x.strokeStyle = c;
+  x.lineWidth = w;
+  x.beginPath();
+  x.moveTo(a.x - off, a.y - off);
+  x.lineTo(b.x - off, b.y - off);
+  x.stroke();
+}
+function kSquirt(p, first) {
+  const [c, hi] = KSAUCE[KPT.col],
+    w = kSauceW();
+  if (first) {
+    KPT.last = KPT.prev = p;
+    KPT.dist = 0;
+  }
+  const a = KPT.last;
+  kLine(a, p, w, c, 0);
+  // the shine follows one step behind, so the next bit of sauce doesn't cover it
+  kLine(KPT.prev, a, w * 0.24, hi, w * 0.2);
+  KPT.prev = a;
+  KPT.last = p;
+  KPT.dist += Math.hypot(p.x - a.x, p.y - a.y);
+  if (first || KPT.dist > 46) {
+    KPT.dist = 0;
+    const k = Math.max(0, Math.min(7, Math.floor((1 - p.y / kW.offsetHeight) * 8)));
+    tone(KSCALE[k], 0, 0.16, 'sine', 0.1);
+    noiseBurst(0.05, 0.025);
+  }
+  kBottle.style.transform = `translate(${p.x}px,${p.y}px)`;
+}
+kW.addEventListener('pointerdown', e => {
+  if (!kLive() || !KPT.on || KPT.pid !== null) return;
+  if (e.target.closest('.kObj,.kPrep i,.kMv,#kSponge')) return;
+  ac();
+  KPT.pid = e.pointerId;
+  try {
+    kW.setPointerCapture(e.pointerId);
+  } catch (_) {}
+  KPT.col = (KPT.col + 1) % KSAUCE.length;
+  kBottle.style.setProperty('--sc', KSAUCE[KPT.col][0]);
+  kBottle.classList.add('on');
+  const p = kAtFinger(e);
+  kSquirt(p, true);
+  kSquirt({ x: p.x + 0.1, y: p.y }, false);
+  logTap('sauce drawing');
+});
+kW.addEventListener('pointermove', e => {
+  if (!KPT.on || e.pointerId !== KPT.pid) return;
+  const p = kAtFinger(e);
+  if (Math.hypot(p.x - KPT.last.x, p.y - KPT.last.y) > 5) kSquirt(p, false);
+});
+['pointerup', 'pointercancel'].forEach(t =>
+  kW.addEventListener(t, e => {
+    if (e.pointerId !== KPT.pid) return;
+    KPT.pid = null;
+    kBottle.classList.remove('on');
+  })
+);
+// the sponge sweeps across the counter and wipes as it goes
+kSponge.addEventListener('pointerdown', () => {
+  if (!kLive() || !KPT.on || performance.now() < KPT.busy) return;
+  ac();
+  KPT.busy = performance.now() + 1500;
+  logTap('sponge');
+  const r = kRect(kSponge),
+    W = kW.offsetWidth,
+    H = kW.offsetHeight,
+    pts = [
+      [W * 0.9, H * 0.2],
+      [W * 0.06, H * 0.26],
+      [W * 0.92, H * 0.52],
+      [W * 0.06, H * 0.74],
+      [W * 0.9, H * 0.94],
+    ];
+  kSponge.animate(
+    [
+      { transform: 'none' },
+      ...pts.map(([x, y], i) => ({ transform: `translate(${x - r.cx}px,${y - r.cy}px) scale(1.5) rotate(${i % 2 ? -14 : 14}deg)` })),
+      { transform: 'none' },
+    ],
+    { duration: 1350, easing: 'linear' }
+  );
+  [0, 1, 2, 3, 4].forEach(i => sweep(i % 2 ? 900 : 600, i % 2 ? 600 : 900, 0.16, 'sine', 0.07, i * 0.23));
+  const t0 = performance.now(),
+    band = H * 0.42,
+    wipe = now => {
+      if (!KPT.on) return;
+      const k = Math.min(1, (now - t0) / 1300),
+        s = k * 6,
+        i = Math.min(5, Math.floor(s)),
+        a = i ? pts[i - 1] : [r.cx, r.cy],
+        b = pts[i] || [r.cx, r.cy],
+        x = a[0] + (b[0] - a[0]) * (s - i),
+        y = a[1] + (b[1] - a[1]) * (s - i);
+      KPT.x.clearRect(x - W * 0.1, y - band / 2, W * 0.2, band);
+      if (Math.random() < 0.5)
+        kpSpawn('ring', x, y, 2, { speed: 30, spread: 60, size: 13, color: 'rgba(255,255,255,.95)', life: 0.7 });
+      if (k < 1) requestAnimationFrame(wipe);
+      else KPT.x.clearRect(0, 0, W, H);
+    };
+  requestAnimationFrame(wipe);
+});
+
+// ---------- the pancake: every flip goes higher, and the fourth lands on the camera ----------
+const KPANCAKE = `<circle cx="51" cy="53" r="45" fill="#b9722f"/><circle cx="50" cy="50" r="45" fill="#e3a052"/><circle cx="50" cy="50" r="37" fill="#f3c27a"/><g fill="#d99548"><circle cx="34" cy="38" r="5"/><circle cx="66" cy="34" r="4"/><circle cx="70" cy="62" r="5"/><circle cx="38" cy="68" r="4"/><circle cx="54" cy="74" r="3"/></g><rect x="38" y="40" width="24" height="20" rx="4" fill="#ffe680" transform="rotate(12 50 50)"/><path d="M40 43h20" stroke="#fff8d0" stroke-width="4" stroke-linecap="round" transform="rotate(12 50 50)"/>`;
+function kFlip() {
+  if (KT.busy || performance.now() < KPT.busy) return;
+  const P = KL.pan,
+    s = P.r * 1.7,
+    first = !KPT.cake || !KPT.cake.isConnected;
+  if (first) {
+    KPT.cake = kPut(kMk(KPANCAKE, s, s, '', 'kToy'), { x: P.cx, y: P.cy, r: 0, s: 1 });
+    KPT.flips = 0;
+    KPT.cake.art.animate([{ transform: 'scale(0)' }, { transform: 'scale(1.15)' }, { transform: 'scale(1)' }], 300);
+    kSizzle(0.9);
+    KPT.busy = performance.now() + 300;
+    return;
+  }
+  const n = ++KPT.flips,
+    W = kW.offsetWidth,
+    H = kW.offsetHeight,
+    base = `translate(${P.cx}px,${P.cy}px) translate(-50%,-50%)`;
+  kPan.animate([{ transform: 'none' }, { transform: 'translateY(7%) scale(.96)' }, { transform: 'none' }], 260);
+  kWhoosh();
+  sweep(300, 700 + n * 200, 0.4, 'sine', 0.12);
+  KPT.cake.classList.add('fly');
+  if (n % 4) {
+    const up = 1.7 + (n % 4) * 0.9,
+      ms = 620 + (n % 4) * 170;
+    KPT.busy = performance.now() + ms;
+    KPT.cake.animate(
+      [
+        { transform: `${base} scale(1) rotateX(0deg)`, easing: 'ease-out' },
+        { transform: `${base} scale(${up}) rotateX(${180 * (n % 4) + 90}deg) rotate(80deg)`, offset: 0.5, easing: 'ease-in' },
+        { transform: `${base} scale(1) rotateX(${360 * (n % 4)}deg) rotate(0deg)` },
+      ],
+      { duration: ms }
+    ).onfinish = () => {
+      if (!KPT.on) return;
+      KPT.cake.classList.remove('fly');
+      kThud();
+      kSizzle(0.5);
+      kpSpawn('steam', P.cx, P.cy, 4, { speed: 10, size: 10, color: '#fff', life: 1.1 });
+      [523, 659, 784].slice(0, n % 4).forEach((f, i) => tone(f, i * 0.07, 0.15, 'triangle', 0.1));
+    };
+    return;
+  }
+  // splat!
+  KPT.busy = performance.now() + 2100;
+  const big = (Math.min(W, H) * 0.62) / s,
+    mid = `translate(${W * 0.5}px,${H * 0.42}px) translate(-50%,-50%)`;
+  KPT.cake.animate(
+    [
+      { transform: `${base} scale(1)`, easing: 'ease-in' },
+      { transform: `${mid} scale(${big}) rotate(300deg)`, offset: 0.22 },
+      { transform: `${mid} scale(${big * 1.12},${big * 0.92}) rotate(300deg)`, offset: 0.27 },
+      { transform: `${mid} scale(${big}) rotate(300deg)`, offset: 0.55, easing: 'ease-in' },
+      { transform: `translate(${W * 0.5}px,${H * 1.5}px) translate(-50%,-50%) scale(${big * 0.95},${big * 1.1}) rotate(310deg)` },
+    ],
+    { duration: 2050 }
+  ).onfinish = () => KPT.cake.remove();
+  kAt(450, () => {
+    if (!KPT.on) return;
+    kSquish();
+    tone(120, 0, 0.25, 'sine', 0.3, 60);
+    kBurst(W * 0.5, H * 0.42, ['#e3a052', '#f3c27a', '#ffe680'], 26, 11);
+  });
+  kAt(1300, () => KPT.on && sweep(700, 180, 0.6, 'sine', 0.1));
+}
+// ---------- food and tools ----------
+// an ingredient leaps up at the camera and drops back in its place
+function kLeap(d) {
+  const i = [...d.parentNode.children].indexOf(d),
+    f = [523, 587, 659, 698, 784, 880, 988][i % 7];
+  d.style.zIndex = 8;
+  d.animate(
+    [
+      { transform: 'none', easing: 'ease-out' },
+      { transform: 'scale(1.15,.8)', offset: 0.12, easing: 'cubic-bezier(.2,.7,.4,1)' },
+      { transform: `translateY(${i % 2 ? 40 : 60}%) scale(2.3) rotate(${i % 2 ? 200 : -200}deg)`, offset: 0.5, easing: 'ease-in' },
+      { transform: `scale(1.2,.8) rotate(${i % 2 ? 360 : -360}deg)`, offset: 0.88 },
+      { transform: `rotate(${i % 2 ? 360 : -360}deg)` },
+    ],
+    { duration: 850 }
+  ).onfinish = () => (d.style.zIndex = '');
+  sweep(f, f * 2, 0.3, 'sine', 0.12);
+  setTimeout(() => {
+    if (!KPT.on) return;
+    tone(f, 0, 0.2, 'triangle', 0.14);
+    kThud();
+    const [x, y] = kPt(d, 0.5, 0.7);
+    kTwinkle(x, y, 7);
+  }, 740);
+}
+// true if a tap on a tool was used for a trick
+function kToolTrick(m) {
+  const it = KT.it;
+  if (!kLive() || KT.busy || m === it.knife || m._busy) return false;
+  m._busy = true;
+  setTimeout(() => (m._busy = false), 1000);
+  const [x, y] = kPt(m, 0.5, 0.5),
+    W = kW.offsetWidth,
+    H = kW.offsetHeight;
+  if (m === it.shaker) {
+    // a snowstorm of salt
+    kBg(kWiggle(m, 26, 700));
+    for (let i = 0; i < 7; i++)
+      kAt(i * 90, () => {
+        noiseBurst(0.05, 0.1);
+        kpSpawn('bit', W * Math.random(), H * 0.1 + Math.random() * H * 0.6, 14, {
+          spread: W * 0.5,
+          speed: 50,
+          vy: 160,
+          size: 7,
+          colors: ['#fff', '#f4fbff'],
+          life: 1.1,
+        });
+      });
+    return true;
+  }
+  if (m === it.masher) {
+    // stomp: everything on the counter jumps
+    m.art.animate(
+      [{ transform: 'none' }, { transform: 'translateX(-14%) scale(1.45)', offset: 0.45, easing: 'ease-in' }, { transform: 'scale(1)' }],
+      { duration: 520, easing: 'ease-out' }
+    );
+    kAt(500, () => {
+      if (!KPT.on) return;
+      tone(75, 0, 0.35, 'sine', 0.4, 40);
+      kThud();
+      [kPan, kBowl, kBasket, kScrap, ...$('#kPrep').children].forEach((d, i) =>
+        d.animate([{ transform: 'none' }, { transform: `scale(1.16) rotate(${i % 2 ? 8 : -8}deg)` }, { transform: 'none' }], {
+          duration: 360,
+          delay: i * 22,
+          easing: 'ease-out',
+        })
+      );
+      kBurst(x, y, ['#fff', '#f2c48d', '#ffd23f'], 16, 8);
+    });
+    return true;
+  }
+  // the spoon and the spreader twirl like batons
+  m.art.animate(
+    [{ transform: 'none' }, { transform: 'scale(1.7) rotate(540deg)', offset: 0.5 }, { transform: 'scale(1) rotate(1080deg)' }],
+    { duration: 950, easing: 'ease-in-out' }
+  );
+  [784, 988, 1175, 1568, 1175, 1568].forEach((f, i) => tone(f, i * 0.12, 0.18, 'triangle', 0.09));
+  kTwinkle(x, y, 10);
+  return true;
+}
+
+// ---------- the food parade that closes a perfect game ----------
+async function kParade(g) {
+  const b = KL.b,
+    S = KL.S,
+    arts = (kPBJ() ? PREP_PBJ : PREP).filter(Boolean),
+    n = arts.length * 2,
+    rx = b.w * 0.5,
+    ry = b.h * 0.5,
+    w = Math.min(S * 0.5, kW.offsetHeight * 0.17),
+    ms = 3000,
+    ring = [];
+  for (let k = 0; k < n; k++) {
+    const m = kPut(kMk(arts[k % arts.length], w, w, '', 'kToy'), { x: b.cx, y: b.cy });
+    m.classList.add('fly');
+    const keys = [];
+    for (let j = 0; j <= 30; j++) {
+      const t = j / 30,
+        a = (k / n) * 6.283 + t * 6.283,
+        out = Math.min(1, t * 5) * Math.min(1, (1 - t) * 6 + 0.0001),
+        hop = Math.abs(Math.sin(t * Math.PI * 9 + k * 1.6));
+      keys.push({
+        transform: `translate(${b.cx + Math.cos(a) * rx * out}px,${b.cy + Math.sin(a) * ry * out - hop * w * 0.28}px) translate(-50%,-50%) rotate(${Math.sin(t * 28 + k) * 13}deg) scale(${0.2 + 0.8 * out})`,
+        opacity: t === 1 ? 0 : 1,
+      });
+    }
+    ring.push(m.animate(keys, { duration: ms, fill: 'both' }).finished.then(() => m.remove()));
+  }
+  // a little marching tune
+  [523, 523, 659, 784, 784, 659, 784, 1047, 880, 784, 659, 784, 1047, 1047].forEach((f, i) =>
+    tone(f, i * 0.2, 0.19, 'triangle', 0.11)
+  );
+  for (let i = 0; i < 14; i++) i % 2 ? noiseBurst(0.04, 0.05, i * 0.2) : tone(98, i * 0.2, 0.12, 'sine', 0.22, 60);
+  for (let i = 0; i < 5; i++)
+    kAt(300 + i * 520, () =>
+      kBurst(b.x + b.w * (0.1 + 0.2 * i), b.y + b.h * (i % 2 ? 0.2 : 0.7), ['#ff6b8b', '#ffd23f', '#43c96a', '#4cc9f0', '#b17cf0'], 22, 10)
+    );
+  await g(Promise.all(ring));
+}
+
 // ---------- taps in play time ----------
 $('#kPrep').addEventListener('pointerdown', e => {
   const d = e.target.closest('#kPrep>i');
   if (!d) return;
   ac();
+  logTap('ingredient');
+  if (kLive() && !d.classList.contains('used')) return kLeap(d);
   retrigger(d, 'jig', 500);
   tone(660 + Math.random() * 300, 0, 0.08, 'sine', 0.06);
   noiseBurst(0.03, 0.05);
-  logTap('ingredient');
 });
 kPan.addEventListener('pointerdown', () => {
   ac();
@@ -13950,6 +14321,7 @@ kPan.addEventListener('pointerdown', () => {
     });
   kpSpawn('steam', P.cx, P.cy, 3, { speed: 8, size: 9, color: '#fff', life: 1.2 });
   logTap('pan');
+  if (kLive() && KPT.on) kFlip();
 });
 kBowl.addEventListener('pointerdown', () => {
   ac();
@@ -13957,12 +14329,25 @@ kBowl.addEventListener('pointerdown', () => {
   kSquish();
   kSparkle(kBowl, 4);
   logTap('bowl');
+  if (kLive()) {
+    tone(150, 0, 0.25, 'sine', 0.35, 80);
+    const [x, y] = kPt(kBowl, 0.5, 0.5);
+    kBurst(x, y, KT.done > 1 ? ['#9ccb48', '#c9e77a', '#ef4b3f'] : ['#ffd23f', '#fff', '#f4a261'], 18, 11);
+  }
 });
 kBasket.addEventListener('pointerdown', () => {
   ac();
   kWobble(kBasket);
   kCrunch();
   logTap('basket');
+  if (kLive()) {
+    // a spinning plate
+    kBasket.animate([{ transform: 'none' }, { transform: 'scale(1.3) rotate(540deg)', offset: 0.5 }, { transform: 'rotate(1080deg)' }], {
+      duration: 1000,
+      easing: 'ease-in-out',
+    });
+    [0, 0.12, 0.24, 0.36, 0.48].forEach((t, i) => tone(660 + i * 110, t, 0.12, 'triangle', 0.08));
+  }
 });
 let kRz = 0;
 addEventListener('resize', () => {
