@@ -106,31 +106,19 @@ function cbLoop(now) {
   $('#cbTime').textContent = t < 600 ? t.toFixed(2) : '9:59.99';
 }
 
-function cbReward(tile) {
+function cbReward() {
   if (CB.kind === 'real') {
-    flyFood(
-      tile,
-      () => {
-        rcRunTo(rcMile(), false);
-      },
-      { svg: CB_BIT_SVG, target: () => cbCube.getBoundingClientRect(), noMouth: 1 }
-    );
+    whenCardsClear(() => rcRunTo(rcMile(), false));
     return;
   }
   const left = cbLeftFor(cbTarget());
-  flyFood(
-    tile,
-    () => {
-      CB.boost = 120;
-      const n = cbSolveTo(left, true);
-      if (!n) tone(988, 0, 0.15, 'triangle', 0.08);
-      setTimeout(() => tone(1319, 0, 0.12, 'sine', 0.07, 1760), n * 90 + 250);
-    },
-    { svg: CB_BIT_SVG, target: () => cbCube.getBoundingClientRect(), noMouth: 1 }
-  );
+  whenCardsClear(() => {
+    CB.boost = 120;
+    const n = cbSolveTo(left, true);
+    if (!n) tone(988, 0, 0.15, 'triangle', 0.08);
+    setTimeout(() => tone(1319, 0, 0.12, 'sine', 0.07, 1760), n * 90 + 250);
+  });
 }
-const CB_BIT_SVG =
-  '<rect x="18" y="18" width="64" height="64" rx="12" fill="#111"/><rect x="24" y="24" width="24" height="24" rx="5" fill="#2fbf71"/><rect x="52" y="24" width="24" height="24" rx="5" fill="#ffd23f"/><rect x="24" y="52" width="24" height="24" rx="5" fill="#e63946"/><rect x="52" y="52" width="24" height="24" rx="5" fill="#3a86ff"/>';
 
 function cbConfetti(n) {
   const r = cbCube.getBoundingClientRect(),
@@ -849,8 +837,8 @@ registerChannel('cube', {
   idle() {
     cubeSync();
   },
-  reward(tile) {
-    cbReward(tile);
+  reward() {
+    cbReward();
   },
   pickEnding(perfect) {
     if (!perfect) return '';

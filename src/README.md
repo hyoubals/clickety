@@ -71,7 +71,10 @@ game's internal state `G`; `build.py` refuses a channel that uses `G`.
 Per-game state belongs to the channel: set it up in `newGame()`, which runs as each game
 starts, before its first trial.
 
-The next trial starts 2.9 s after `reward(tile)`. A reward that needs longer can say so: return
+The core puts a gold star on the token board the moment the answer is right; nothing travels from the cards to
+the scene. Start your scene's reaction with `whenCardsClear(fn)`, once the cards are out of the way.
+
+The next trial starts 2.7 s after `reward(tile)`. A reward that needs longer can say so: return
 its length in ms, or a promise that settles when it's done (Train does this: the next trial waits
 until the train is at the next stop). The game gives up waiting on a promise after 20 s.
 

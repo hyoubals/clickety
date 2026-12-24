@@ -42,11 +42,13 @@ const GDL = [
   [212, 1, 0.75],
 ]; // leaves: y, right side?, size
 const GDHOME = {
-  trowel: { x: 186, y: 552, r: -6 },
-  packet: { x: 796, y: 438, r: 10 },
-  can: { x: 214, y: 462, r: 0 },
-  basket: { x: 806, y: 528, r: 0 },
+  trowel: { x: 292, y: 376, r: 84 }, // stuck in the soil
+  packet: { x: 800, y: 436, r: 4 }, // on its stake
+  can: { x: 200, y: 532, r: 0 },
+  basket: { x: 808, y: 538, r: 0 },
 };
+// the shadows of the things that stand on the grass: y and half-width. They fade while the tool is away.
+const GDSHADE = { can: [583, 58], basket: [580, 62] };
 const GDBS = [
   [40, 36],
   [65, 30],
@@ -161,18 +163,43 @@ const gdRipeArt = v =>
   v.art.replace(/class="tb"/g, `fill="${v.ripe[0]}"`).replace(/class="ts"/g, `fill="${v.ripe[1]}"`);
 const GDCARX = `<g transform="scale(.42)">${[-30, 0, 30].map(a => `<g transform="translate(0 -4) rotate(${a})">${GDFROND}</g>`).join('')}${GDCAR}</g>`; // a whole carrot
 const GDLEEKX = `<g transform="scale(.4)">${GDLEEKS}${[-14, 10, -4].map(a => `<g transform="translate(0 -46) rotate(${a})">${GDLEEKL}</g>`).join('')}</g>`; // a whole leek
-function gdPacketArt(veg) {
-  const v = GDVEG[veg];
-  const pic =
-    veg === 'tomato'
-      ? `<circle cx="35" cy="52" r="17" fill="#ef4b3f"/><path d="M48 44a17 17 0 0 1-24 22a17 17 0 0 0 24-22z" fill="#c9342a"/><g fill="#4f9a3a"><ellipse cx="35" cy="34" rx="3" ry="6"/><ellipse cx="35" cy="34" rx="3" ry="6" transform="rotate(70 35 38)"/><ellipse cx="35" cy="34" rx="3" ry="6" transform="rotate(-70 35 38)"/></g><ellipse cx="29" cy="47" rx="5" ry="3" fill="#ff8c7f" transform="rotate(-30 29 47)"/>`
-      : v.fruit
-        ? `<g transform="translate(35 46) scale(1.15)">${gdRipeArt(v)}</g>`
-        : veg === 'carrot'
-          ? `<g transform="translate(37 54) rotate(-25) scale(.72)">${GDCARX}</g>`
-          : `<g transform="translate(35 64) rotate(-10) scale(.62)">${GDLEEKX}</g>`;
-  return ['0 0 70 90', GDPKT + pic];
-}
+// the picture printed on the seed packet: small, and kept inside its panel
+const gdPrint = (n, art) => `<svg x="11" y="25" width="44" height="57" viewBox="-22 -28.5 44 57" overflow="hidden"><rect x="-22" y="-28.5" width="44" height="57" rx="5" fill="${n}"/><path d="M-22 13Q0 5 22 13V23.5Q22 28.5 17 28.5H-17Q-22 28.5-22 23.5Z" fill="#000" opacity=".07"/>${art}</svg>`;
+const GDPICS = {
+  tomato: () => gdPrint('#dff0c8', `<g transform="translate(0 1) scale(.95)">${gdRipeArt(GDVEG.tomato)}</g>`),
+  jalapeno: () =>
+    gdPrint(
+      '#fbe7b5',
+      [
+        [-8, -3, 14],
+        [8, -5, -14],
+      ]
+        .map(([x, y, a]) => `<g transform="translate(${x} ${y}) rotate(${a}) scale(.68)">${gdRipeArt(GDVEG.jalapeno)}</g>`)
+        .join('')
+    ),
+  cayenne: () =>
+    gdPrint(
+      '#fbe7b5',
+      [
+        [-9, -8, 12],
+        [5, -10, -6],
+      ]
+        .map(([x, y, a]) => `<g transform="translate(${x} ${y}) rotate(${a}) scale(.62)">${gdRipeArt(GDVEG.cayenne)}</g>`)
+        .join('')
+    ),
+  carrot: () => gdPrint('#d9eef7', `<g transform="translate(-1 -4) rotate(-16) scale(.4)">${GDCARX}</g>`),
+  leek: () =>
+    gdPrint(
+      '#f9dfc9',
+      [
+        [-7, 9, -9],
+        [7, 9, 9],
+      ]
+        .map(([x, y, a]) => `<g transform="translate(${x} ${y}) rotate(${a}) scale(.3)">${GDLEEKX}</g>`)
+        .join('')
+    ),
+};
+const gdPacketArt = veg => ['0 0 70 90', GDPKT + GDPICS[veg]()];
 function gdBasketArt(veg) {
   const v = GDVEG[veg];
   let inner;
@@ -292,7 +319,7 @@ function gdBuild() {
     </g>
     <g id="gdHoles"></g>
     <g id="gdWorm" class="gdTool"><path d="M640 500q10-14 22 0t22 0t20 0" stroke="#f4a3b4" stroke-width="11" stroke-linecap="round" fill="none"/><circle cx="704" cy="500" r="2.2" fill="#5a2a35"/><path d="M640 497q10-12 20-2" stroke="#ffd0da" stroke-width="3" stroke-linecap="round" fill="none"/></g>
-    <path d="M250 404q20-10 40-2t40 0t40-2t40 2t40-2t40 2t40-2t40 2t40-2t40 2t40-2t40 2t40-2v14H250z" fill="#a06a48"/>
+    <path d="M250 404q20-10 40-2t40 0t40-2t40 2t40-2t40 2t40-2t40 2t40-2t40 2t40-2t40 2t30-2v14H250z" fill="#a06a48"/>
     <ellipse class="gdWet" cx="500" cy="410" rx="70" ry="10" fill="#5e3a26"/>
     <g transform="translate(500 406)"><g class="gdHole"><ellipse rx="34" ry="11" fill="#4a2c1c"/><path d="M-34 1a34 11 0 0 1 68 0a34 7 0 0 0-68 0z" fill="#2f1b11"/></g></g>
     <g transform="translate(410 408)"><g class="gdMound"><path d="M-40 0Q-34-20 0-20T40 0Z" fill="#a06a48"/><path d="M0-20Q32-20 40 0H14Q16-12 0-20z" fill="#8b5a3c"/><g fill="#74482f"><circle cx="-16" cy="-6" r="3"/><circle cx="8" cy="-11" r="2.5"/></g><path d="M-22-10q10-7 20-8" stroke="#c48a63" stroke-width="3" stroke-linecap="round" fill="none"/></g></g>
@@ -307,6 +334,13 @@ function gdBuild() {
     .map(
       ([x, y, c, s], i) =>
         `<g transform="translate(${x} ${y}) scale(${s})"><g class="gdBl b${i}"><path d="M0 0v24" stroke="#5fae38" stroke-width="4" stroke-linecap="round"/>${GDFLOWER(c[0], c[1])}</g></g>`
+    )
+    .join('')}</g>
+  <path d="M797 470h8v66l-4 6-4-6z" fill="#c98d55"/><path d="M801 470h4v66l-4 6z" fill="#a86f3d"/><ellipse cx="801" cy="539" rx="16" ry="4" fill="rgba(40,90,40,.35)"/>
+  <g class="gdNo" fill="rgba(40,90,40,.35)">${Object.keys(GDSHADE)
+    .map(
+      k =>
+        `<ellipse id="gdSh_${k}" class="gdSh" cx="${GDHOME[k].x}" cy="${GDSHADE[k][0]}" rx="${GDSHADE[k][1]}" ry="9"/>`
     )
     .join('')}</g>
   <g id="gdMine"></g>
@@ -399,8 +433,13 @@ function gdMk(name, w, cls) {
   g.art = g.firstChild;
   return g;
 }
+function gdShade(m) {
+  const k = Object.keys(GDSHADE).find(n => GD.tools[n] === m);
+  if (k) $('#gdSh_' + k).style.opacity = Math.hypot(m.p.x - GDHOME[k].x, m.p.y - GDHOME[k].y) < 14 ? 1 : 0;
+}
 function gdPut(m, p) {
   m.p = { x: 0, y: 0, r: 0, s: 1, ...m.p, ...p };
+  gdShade(m);
   m.style.transform = gdT(m.p);
   return m;
 }
@@ -441,6 +480,7 @@ function gdHop(m, to, dur, o) {
     s: Math.max(a.s, b.s) * (o.lift || 1.12),
   };
   m.p = b;
+  gdShade(m);
   m.style.transform = gdT(b);
   $('#gdMovers').appendChild(m);
   if (d > 60 && !o.quiet) noiseBurst(0.16, 0.02);
@@ -467,6 +507,7 @@ function gdTo(m, to, dur, ease) {
   const a = { ...m.p },
     b = { ...a, ...to };
   m.p = b;
+  gdShade(m);
   m.style.transform = gdT(b);
   return m.animate([{ transform: gdT(a) }, { transform: gdT(b) }], {
     duration: dur || 300,
