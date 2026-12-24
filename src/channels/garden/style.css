@@ -46,3 +46,7 @@
 .gdBT{opacity:0}
 #gardenWorld.d10 .gdBT{opacity:1}
 #gardenWorld.bloom .gdBl{transform:none}
+/* flowers he plants, and play time's visitors */
+.gdMy{cursor:pointer}
+#gdScene{touch-action:none}
+.gdToy{pointer-events:none}

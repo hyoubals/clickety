@@ -899,6 +899,10 @@ details.exp summary{font-weight:700;cursor:pointer}
 .gdBT{opacity:0}
 #gardenWorld.d10 .gdBT{opacity:1}
 #gardenWorld.bloom .gdBl{transform:none}
+/* flowers he plants, and play time's visitors */
+.gdMy{cursor:pointer}
+#gdScene{touch-action:none}
+.gdToy{pointer-events:none}
 </style></head><body>
 <div id="app" class="theme-ocean menu">
   <div class="rays"></div>
@@ -14087,6 +14091,16 @@ function gdSetVeg() {
   }
 }
 
+// behind the bed: a picket fence all the way along, and on wide screens a shed, trees and sunflowers
+const GDTREE = (x, s, fruit) =>
+  `<g transform="translate(${x} 484) scale(${s})"><path d="M-12 0Q-8 -50 -14 -90H14Q8 -50 14 0Z" fill="#a86f3d"/><path d="M4 0Q2 -50 2 -90H14Q8 -50 14 0Z" fill="#8b5a3c"/><path d="M-70 -100A38 38 0 0 1 -52 -162A48 48 0 0 1 34 -184A42 42 0 0 1 72 -118A34 34 0 0 1 36 -76H-44A34 34 0 0 1 -70 -100Z" fill="#6fbf57"/><path d="M34 -184A42 42 0 0 1 72 -118A34 34 0 0 1 36 -76H4Q58 -110 34 -184Z" fill="#5aa845"/><g fill="${fruit}"><circle cx="-38" cy="-122" r="8"/><circle cx="-8" cy="-156" r="8"/><circle cx="28" cy="-128" r="8"/><circle cx="-6" cy="-100" r="8"/><circle cx="46" cy="-98" r="7"/></g></g>`;
+const GDSUNFL = (x, h) =>
+  `<g transform="translate(${x} 484)"><path d="M0 0V${-h}" stroke="#5fae38" stroke-width="6"/><path d="M0 ${-h * 0.4}Q24 ${-h * 0.55} 34 ${-h * 0.36}Q16 ${-h * 0.26} 0 ${-h * 0.4}ZM0 ${-h * 0.55}Q-24 ${-h * 0.7} -34 ${-h * 0.5}Q-16 ${-h * 0.4} 0 ${-h * 0.55}Z" fill="#6cc04a"/><g transform="translate(0 ${-h})"><g fill="#ffd34d">${[...Array(12)].map((_, i) => `<ellipse cy="-21" rx="6.5" ry="12" transform="rotate(${i * 30})"/>`).join('')}</g><circle r="15" fill="#8b5a3c"/><circle r="9" fill="#74482f"/></g></g>`;
+const GDYARD = `<g class="gdNo"><g transform="translate(-210 484)"><path d="M-70 0V-104H70V0Z" fill="#d9694a"/><path d="M30 -104H70V0H30Z" fill="#c4573a"/><path d="M-84 -98L0 -160L84 -98L74 -88L0 -142L-74 -88Z" fill="#8b5a3c"/><path d="M-70 -92L0 -142L70 -92V-100H-70Z" fill="#d9694a"/><rect x="-24" y="-68" width="48" height="68" fill="#fff7e2"/><path d="M-24 -68L24 0M24 -68L-24 0" stroke="#d9694a" stroke-width="5"/><rect x="-24" y="-68" width="48" height="68" fill="none" stroke="#c4573a" stroke-width="5"/></g>
+  ${GDTREE(-40, 1.15, '#ef4b3f')}${GDTREE(1060, 1.25, '#ff9f3a')}${GDTREE(1330, 0.95, '#ef4b3f')}${GDTREE(-420, 0.95, '#ff9f3a')}
+  <path d="M-1000 442H2000V450H-1000ZM-1000 466H2000V474H-1000Z" fill="#eef2ee"/><g fill="#fff">${[...Array(100)].map((_, i) => `<path d="M${-1000 + i * 30} 486V436l7-9 7 9V486z"/>`).join('')}</g><g fill="#dde6dc">${[...Array(100)].map((_, i) => `<path d="M${-989 + i * 30} 486V431l3 5V486z"/>`).join('')}</g>
+  ${GDSUNFL(900, 128)}${GDSUNFL(948, 104)}${GDSUNFL(1180, 120)}${GDSUNFL(96, 118)}${GDSUNFL(54, 92)}</g>`;
+
 // ---------- the scene ----------
 function gdBuild() {
   if (GD.built) return;
@@ -14099,9 +14113,11 @@ function gdBuild() {
     <circle cx="-15" r="5" fill="#7a4a1a"/><circle id="gdEyeR" cx="15" r="5" fill="#7a4a1a"/><path d="M-14 14q14 12 28 0" stroke="#7a4a1a" stroke-width="5" stroke-linecap="round" fill="none"/><circle cx="-24" cy="14" r="6" fill="#ffab5e" opacity=".6"/><circle cx="24" cy="14" r="6" fill="#ffab5e" opacity=".6"/></g></g>
   <g id="gdCloud1" class="gdCloud gdTool" fill="#fff"><circle cx="230" cy="160" r="30"/><circle cx="265" cy="145" r="38"/><circle cx="305" cy="162" r="28"/><rect x="230" y="160" width="78" height="30" rx="15"/></g>
   <g id="gdCloud2" class="gdCloud c2 gdTool" fill="#fff" opacity=".9"><circle cx="500" cy="118" r="22"/><circle cx="528" cy="106" r="28"/><circle cx="558" cy="120" r="20"/><rect x="500" y="118" width="60" height="22" rx="11"/></g>
+  <g id="gdBow" class="gdNo" opacity="0" fill="none" stroke-width="17">${['#ff7a85', '#ffb05e', '#ffe16b', '#8edb7a', '#7cc8f5', '#b79bf0'].map((c, i) => `<path pathLength="1" stroke-dasharray="1" stroke="${c}" d="M${90 + i * 17} 470A${410 - i * 17} ${352 - i * 17} 0 0 1 ${910 - i * 17} 470"/>`).join('')}</g>
   <path class="gdNo" d="M-1000 400H0Q160 300 330 380T680 360T1000 380H2000V900H-1000z" fill="#bfe6a8"/>
   <path class="gdNo" d="M-1000 440H0Q220 380 460 430T1000 420H2000V900H-1000z" fill="#a5d88d"/>
-  <rect class="gdNo" x="-1000" y="478" width="3000" height="600" fill="#8cc97a"/><rect class="gdNo" x="-1000" y="478" width="3000" height="10" fill="#a9dc93"/>
+  ${GDYARD}
+  <rect class="gdNo" x="-1000" y="478" width="3000" height="1600" fill="#8cc97a"/><rect class="gdNo" x="-1000" y="478" width="3000" height="10" fill="#a9dc93"/>
   <g fill="#7ab868" class="gdNo"><path d="M160 500l6-16 6 16z"/><path d="M880 520l6-16 6 16z"/><path d="M850 575l6-16 6 16z"/><path d="M150 590l6-16 6 16z"/></g>
   <g id="gdBed" class="gdTool">
     <rect x="258" y="420" width="484" height="158" rx="6" fill="#7fb36a" opacity=".55" transform="translate(10 10)"/>
@@ -14113,6 +14129,7 @@ function gdBuild() {
       <path class="gdRoot r2" pathLength="1" stroke-width="3.5" d="M498 440q-40 20-70 60"/><path class="gdRoot r2" pathLength="1" stroke-width="3.5" d="M503 450q40 16 62 56"/>
       <path class="gdRoot r3" pathLength="1" stroke-width="3" d="M440 482q-30 10-46 40"/><path class="gdRoot r3" pathLength="1" stroke-width="3" d="M555 492q26 6 40 34"/><path class="gdRoot r3" pathLength="1" stroke-width="3" d="M502 520q6 14-2 24"/>
     </g>
+    <g id="gdHoles"></g>
     <g id="gdWorm" class="gdTool"><path d="M640 500q10-14 22 0t22 0t20 0" stroke="#f4a3b4" stroke-width="11" stroke-linecap="round" fill="none"/><circle cx="704" cy="500" r="2.2" fill="#5a2a35"/><path d="M640 497q10-12 20-2" stroke="#ffd0da" stroke-width="3" stroke-linecap="round" fill="none"/></g>
     <path d="M250 404q20-10 40-2t40 0t40-2t40 2t40-2t40 2t40-2t40 2t40-2t40 2t40-2t40 2t40-2v14H250z" fill="#a06a48"/>
     <ellipse class="gdWet" cx="500" cy="410" rx="70" ry="10" fill="#5e3a26"/>
@@ -14131,6 +14148,7 @@ function gdBuild() {
         `<g transform="translate(${x} ${y}) scale(${s})"><g class="gdBl b${i}"><path d="M0 0v24" stroke="#5fae38" stroke-width="4" stroke-linecap="round"/>${GDFLOWER(c[0], c[1])}</g></g>`
     )
     .join('')}</g>
+  <g id="gdMine"></g>
   <rect id="gdAim" x="440" y="300" width="120" height="104" fill="none"/>
   <g id="gdMovers"></g>`;
   // taps in play time
@@ -14162,6 +14180,11 @@ function gdBuild() {
   $('#gdWorm').addEventListener('pointerdown', e => {
     e.stopPropagation();
     ac();
+    if (gdLive() && !GD.busy) {
+      GPL.on = true;
+      logTap('worm');
+      return gdWormLeap();
+    }
     $('#gdWorm').animate(
       [{ transform: 'none' }, { transform: 'translateY(-10px) scaleX(.9)' }, { transform: 'none' }],
       { duration: 400 }
@@ -14172,9 +14195,13 @@ function gdBuild() {
   $('#gdBed').addEventListener('pointerdown', e => {
     ac();
     const p = gdPt(e);
+    logTap('soil');
+    if (gdLive() && p.y > 408) {
+      GPL.on = true;
+      return gdDigAt(p.x, p.y);
+    }
     gdDirt(p.x, Math.min(p.y, 404), 6);
     noiseBurst(0.05, 0.06);
-    logTap('soil');
   });
 }
 function gdBloomSpots() {
@@ -14462,9 +14489,10 @@ function gdTools() {
     m.addEventListener('pointerdown', e => {
       e.stopPropagation();
       ac();
+      logTap('tool');
+      if (gdToolTap(m, e)) return;
       gdBg(gdWiggle(m.art, 12));
       gdWakeS();
-      logTap('tool');
     })
   );
 }
@@ -15072,6 +15100,352 @@ function gdRain(cl) {
   wet.animate([{ opacity: o }, { opacity: 0.6, offset: 0.5 }, { opacity: o }], { duration: 2600 });
   gdBg(gdWiggle($('#gdPlant'), 2, 1400));
   [880, 784, 659, 587].forEach((f, i) => tone(f, 0.3 + i * 0.3, 0.12, 'sine', 0.03));
+  if (gdLive()) {
+    GPL.on = true;
+    gdLater(1700, () => gdRainbow(4200));
+  }
+}
+
+// ================= play time in the garden =================
+// Between trials: a tap or a drag on the grass plants flowers, and they stay for the rest of the game. The
+// watering can can be carried about and poured, there is treasure to dig up in the soil, the worm leaps,
+// the sky sends butterflies, and rain brings a rainbow. Holes and visitors go when the next trial starts.
+const GPL = { on: false, watch: 0, n: 0, pid: null, last: null, busy: 0, can: null, timers: [], tok: 0 };
+const gdLive = () => theme === 'garden' && GAME.playTime() && !GD.ending;
+const gdLater = (ms, fn) =>
+  GPL.timers.push(
+    setTimeout(() => {
+      if (GPL.on) fn();
+    }, ms)
+  );
+const GPL_NOTES = [523, 587, 659, 784, 880, 1047, 1175, 1319];
+const GPL_COL = [
+  ['#ff8fb1', '#e66a91'],
+  ['#b98cf0', '#9a6bd8'],
+  ['#fff', '#e3e8ef'],
+  ['#ffd34d', '#f2b81f'],
+  ['#ff9f5a', '#e9803a'],
+  ['#7cc8f5', '#4fa9e0'],
+];
+// called with every correct answer: opens with play time, tidies up when the next trial starts
+function gdPlayWatch() {
+  const t0 = performance.now();
+  clearInterval(GPL.watch);
+  GPL.watch = setInterval(() => {
+    if (gdLive()) GPL.on = true;
+    else if (GPL.on) gdPlayStop();
+    else if (performance.now() - t0 > 20000) clearInterval(GPL.watch);
+  }, 80);
+}
+function gdPlayStop() {
+  clearInterval(GPL.watch);
+  GPL.timers.forEach(clearTimeout);
+  const was = GPL.on;
+  Object.assign(GPL, { on: false, pid: null, timers: [], busy: 0, can: null });
+  GPL.tok++;
+  if (!was) return;
+  $('#gdHoles').innerHTML = '';
+  gdS.querySelectorAll('.gdToy').forEach(e => e.remove());
+  // tools go straight back to their places
+  for (const k in GD.tools) {
+    const m = GD.tools[k];
+    m.getAnimations().forEach(a => a.cancel());
+    gdPut(m, { r: 0, s: 1, ...GDHOME[k] });
+  }
+}
+// ---------- flowers ----------
+function gdPlantFlower(x, y, quiet) {
+  const mine = $('#gdMine');
+  if (mine.childElementCount >= 60) mine.firstElementChild.remove();
+  const c = GPL_COL[GPL.n % 6],
+    s = 0.95 + Math.max(0, (y - 480) / 160) * 0.7 + Math.random() * 0.25,
+    g = document.createElementNS(GDNS, 'g');
+  g.setAttribute('transform', `translate(${x.toFixed(0)} ${(y - 24 * s).toFixed(0)}) scale(${s.toFixed(2)})`);
+  g.innerHTML = `<g class="gdMy"><path d="M0 0v24" stroke="#5fae38" stroke-width="4" stroke-linecap="round"/><path d="M0 20Q-12 18-14 8Q-3 9 0 20Z" fill="#6cc04a"/>${GDFLOWER(c[0], c[1])}</g>`;
+  mine.appendChild(g);
+  g.firstChild.animate(
+    [{ transform: 'scale(0) rotate(-100deg)' }, { transform: 'scale(1.3) rotate(10deg)', offset: 0.65 }, { transform: 'none' }],
+    { duration: 420, easing: 'ease-out' }
+  );
+  gdSpark(x, y - 26 * s, 3, 20);
+  if (!quiet) {
+    tone(GPL_NOTES[GPL.n % 8], 0, 0.22, 'triangle', 0.13);
+    tone(GPL_NOTES[GPL.n % 8] * 2, 0.03, 0.12, 'sine', 0.05);
+  }
+  GPL.n++;
+}
+const gdOnGrass = p => p.y > 486 && (p.y > 574 || p.x < 232 || p.x > 768);
+// a planted flower spins and lets go of a butterfly
+function gdFlowerTap(f) {
+  f.animate([{ transform: 'none' }, { transform: 'scale(1.5) rotate(180deg)' }, { transform: 'rotate(360deg)' }], {
+    duration: 600,
+    easing: 'ease-out',
+  });
+  const r = f.getBoundingClientRect(),
+    p = gdPt({ clientX: r.left + r.width / 2, clientY: r.top + r.height * 0.3 });
+  gdPetals(p.x, p.y, 6, pick(['#ff8fb1', '#ffd34d', '#b98cf0']));
+  gdFlutter(p.x, p.y);
+  logTap('flower');
+}
+// ---------- butterflies ----------
+function gdFlutter(x, y) {
+  if (gdS.querySelectorAll('.gdToy').length > 12) return;
+  const m = gdMk('fly', 46, 'gdToy'),
+    d = Math.random() < 0.5 ? -1 : 1,
+    keys = [{ transform: `translate(${x}px,${y}px) scale(.2)` }];
+  for (let k = 1; k <= 6; k++)
+    keys.push({
+      transform: `translate(${x + d * k * 75 + Math.sin(k * 2) * 40}px,${y - k * 42 + Math.cos(k * 2.4) * 45}px) rotate(${d * (18 + Math.sin(k) * 14)}deg) scale(${1.1 + 0.1 * (k % 2)})`,
+      opacity: k === 6 ? 0 : 1,
+    });
+  m.animate(keys, { duration: 2600, easing: 'linear', fill: 'both' }).onfinish = () => m.remove();
+  [1047, 1319, 1568].forEach((f, i) => tone(f, i * 0.08, 0.14, 'sine', 0.07));
+}
+// ---------- treasure in the soil ----------
+const GPL_FIND = [
+  ['bone', '<path d="M14 40L40 14" stroke="#f3e6c8" stroke-width="11" stroke-linecap="round"/><g fill="#fff7e2"><circle cx="9" cy="38" r="8"/><circle cx="17" cy="47" r="8"/><circle cx="37" cy="9" r="8"/><circle cx="46" cy="17" r="8"/></g>'],
+  ['coin', '<circle cx="29" cy="31" r="24" fill="#d9981f"/><circle cx="28" cy="28" r="24" fill="#ffd23f"/><circle cx="28" cy="28" r="17" fill="none" stroke="#f0b429" stroke-width="4"/><path d="M28 18l3.5 7 7.5 1-5.5 5 1.5 7.5-7-4-7 4 1.5-7.5-5.5-5 7.5-1z" fill="#f0b429"/>'],
+  ['gem', '<path d="M12 8H44L55 24L28 54L1 24Z" fill="#4cc9f0"/><path d="M12 8L20 24L28 8L36 24L44 8M1 24H55M20 24L28 54L36 24" stroke="#d6f6ff" stroke-width="2.5" fill="none"/><path d="M36 24H55L28 54Z" fill="#2fa4d0" opacity=".7"/>'],
+  ['key', '<circle cx="16" cy="18" r="13" fill="none" stroke="#ffb020" stroke-width="8"/><path d="M25 27L48 50M40 42l7-7M47 49l6-6" stroke="#ffb020" stroke-width="7" stroke-linecap="round"/>'],
+  ['dinosaur', '<path d="M4 46Q6 26 24 26Q30 8 44 8Q56 8 55 18Q54 26 42 25Q44 38 38 46V54H30V46H18V54H10V46Z" fill="#7cd04f"/><circle cx="45" cy="15" r="3" fill="#22283a"/><path d="M10 34l4-7 4 5 4-7 4 4" stroke="#ff9f43" stroke-width="4" fill="none" stroke-linejoin="round"/>'],
+  ['crown', '<path d="M4 46L2 14L16 28L28 6L40 28L54 14L52 46Z" fill="#ffd23f"/><path d="M4 38H52V48H4Z" fill="#f0b429"/><circle cx="28" cy="43" r="4" fill="#e63946"/><circle cx="14" cy="43" r="3" fill="#4cc9f0"/><circle cx="42" cy="43" r="3" fill="#43c96a"/>'],
+  ['sock', '<path d="M18 4H42V30Q42 36 36 42L24 53Q14 58 8 50Q3 42 12 36L18 30Z" fill="#ff7aa8"/><path d="M18 4H42V12H18ZM18 18H42V24H18Z" fill="#fff"/>'],
+];
+function gdDigAt(x, y, sure) {
+  x = Math.max(286, Math.min(714, x));
+  y = Math.max(428, Math.min(526, y));
+  const h = document.createElementNS(GDNS, 'g'),
+    holes = $('#gdHoles');
+  h.innerHTML = `<g transform="translate(${x} ${y})"><g><ellipse rx="25" ry="19" fill="#4a2c1c"/><path d="M-25 1a25 19 0 0 1 50 0a25 14 0 0 0-50 0z" fill="#2f1b11"/></g></g>`;
+  if (holes.childElementCount > 14) holes.firstElementChild.remove();
+  holes.appendChild(h);
+  h.firstChild.firstChild.animate([{ transform: 'scale(.2)' }, { transform: 'scale(1.15)' }, { transform: 'none' }], 260);
+  gdDirt(x, y, 10);
+  gdDig();
+  GPL.digs = (GPL.digs || 0) + 1;
+  // every second hole has something in it
+  if (!sure && GPL.digs % 2) return;
+  GPL.find = ((GPL.find === undefined ? Math.floor(Math.random() * 7) : GPL.find) + 1) % GPL_FIND.length;
+  const [name, art] = GPL_FIND[GPL.find],
+    m = gdMk(['0 0 56 56', art], 46, 'gdToy');
+  m.animate(
+    [
+      { transform: `translate(${x}px,${y}px) scale(.3)`, easing: 'cubic-bezier(.2,.7,.3,1)' },
+      { transform: `translate(${x}px,${y - 190}px) scale(2.5) rotate(380deg)`, offset: 0.38 },
+      { transform: `translate(${x}px,${y - 180}px) scale(2.4) rotate(350deg)`, offset: 0.52 },
+      { transform: `translate(${x}px,${y - 185}px) scale(2.5) rotate(370deg)`, opacity: 1, offset: 0.78 },
+      { transform: `translate(${x}px,${y - 260}px) scale(.2) rotate(540deg)`, opacity: 0 },
+    ],
+    { duration: 1900, fill: 'both' }
+  ).onfinish = () => m.remove();
+  sweep(300, 1000, 0.3, 'sine', 0.12);
+  [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.3 + i * 0.08, 0.3, 'triangle', 0.1));
+  gdLater(650, () => gdSpark(x, y - 190, 14, 110));
+  logTap('found: ' + name);
+}
+// ---------- the worm leaps like a dolphin ----------
+function gdWormLeap() {
+  if (performance.now() < (GPL.wormT || 0)) return;
+  GPL.wormT = performance.now() + 1500;
+  $('#gdWorm').animate(
+    [
+      { transform: 'none', easing: 'ease-out' },
+      { transform: 'translate(-40px,-190px) rotate(-60deg) scale(1.7)', offset: 0.36 },
+      { transform: 'translate(-150px,-235px) rotate(-180deg) scale(2)', offset: 0.52, easing: 'ease-in' },
+      { transform: 'translate(-240px,-10px) rotate(-300deg) scale(1.4)', offset: 0.8 },
+      { transform: 'translate(-240px,30px) rotate(-360deg) scale(.2)', offset: 0.86 },
+      { transform: 'translate(0,20px) scale(.2)', offset: 0.87 },
+      { transform: 'none' },
+    ],
+    { duration: 1450 }
+  );
+  sweep(500, 1600, 0.45, 'sine', 0.12);
+  sweep(1600, 400, 0.4, 'sine', 0.1, 0.55);
+  gdDirt(670, 410, 12);
+  gdLater(1130, () => {
+    gdDirt(432, 410, 14);
+    gdDig();
+  });
+}
+// ---------- the watering can ----------
+function gdPour(m, k) {
+  const a = (m.p.r * Math.PI) / 180,
+    q = 140 / 150,
+    sx = 63 * q,
+    sy = -33 * q,
+    tx = m.p.x + sx * Math.cos(a) - sy * Math.sin(a),
+    ty = m.p.y + sx * Math.sin(a) + sy * Math.cos(a);
+  for (let i = 0; i < 4; i++)
+    gdEmit({
+      x: tx + (Math.random() - 0.5) * 12,
+      y: ty,
+      vx: 40 + Math.random() * 50,
+      vy: 20 + Math.random() * 40,
+      g: 900,
+      life: 0.62,
+      r: 5,
+      c: 'rgba(110,190,255,.95)',
+      drop: 1,
+    });
+  if (k % 5 === 0) noiseBurst(0.16, 0.035);
+  const x = tx + 34;
+  // water on the plant makes it dance; anywhere, flowers come up in the grass below
+  if (Math.abs(x - 500) < 70 && k % 14 === 0) {
+    gdBg(gdWiggle($('#gdPlant'), 3, 500));
+    gdSpark(500, 330, 5, 90);
+  }
+  if (k % 6 === 0) {
+    const side = x < 226 || x > 774;
+    gdPlantFlower(x + (Math.random() - 0.5) * 60, side ? 500 + Math.random() * 150 : 596 + Math.random() * 60);
+  }
+}
+function gdCarry(e) {
+  const m = GD.tools.can,
+    p = gdPt(e);
+  GPL.can = { id: e.pointerId, x: p.x, y: p.y, x0: e.clientX, y0: e.clientY, moved: false, k: 0 };
+  try {
+    gdS.setPointerCapture(e.pointerId);
+  } catch (_) {}
+  const step = () => {
+    const c = GPL.can;
+    if (!GPL.on || !c) return;
+    if (c.moved) {
+      const q = m.p;
+      gdPut(m, { x: q.x + (c.x - 20 - q.x) * 0.3, y: q.y + (Math.min(c.y, 560) - 26 - q.y) * 0.3, r: q.r + (34 - q.r) * 0.18 });
+      if (q.r > 22) gdPour(m, ++c.k);
+    }
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+gdS.addEventListener('pointermove', e => {
+  const c = GPL.can;
+  if (c && e.pointerId === c.id) {
+    const p = gdPt(e);
+    c.x = p.x;
+    c.y = p.y;
+    if (!c.moved && Math.hypot(e.clientX - c.x0, e.clientY - c.y0) > 9) {
+      c.moved = true;
+      GD.tools.can.getAnimations().forEach(a => a.cancel());
+    }
+    return;
+  }
+  if (!GPL.on || e.pointerId !== GPL.pid) return;
+  const p = gdPt(e);
+  if (gdOnGrass(p) && Math.hypot(p.x - GPL.last.x, p.y - GPL.last.y) > 34) {
+    GPL.last = p;
+    gdPlantFlower(p.x, p.y);
+  }
+});
+['pointerup', 'pointercancel'].forEach(t =>
+  gdS.addEventListener(t, e => {
+    if (e.pointerId === GPL.pid) GPL.pid = null;
+    const c = GPL.can;
+    if (!c || e.pointerId !== c.id) return;
+    GPL.can = null;
+    if (!GPL.on) return;
+    if (c.moved) gdBack('can');
+    else gdAlone('can');
+  })
+);
+const gdMine = () => {
+  const tok = GPL.tok;
+  return async p => {
+    const v = await p;
+    if (tok !== GPL.tok) throw 'gdstop';
+    return v;
+  };
+};
+function gdBack(k) {
+  const g = gdMine();
+  gdBg(
+    (async () => {
+      await g(gdTo(GD.tools[k], { r: 0 }, 160));
+      await g(gdHop(GD.tools[k], GDHOME[k], 480));
+      gdLand(GD.tools[k]);
+    })()
+  );
+}
+// a plain tap on a tool: it does its job by itself
+function gdAlone(k) {
+  if (performance.now() < GPL.busy) return;
+  GPL.busy = performance.now() + 2300;
+  const g = gdMine(),
+    m = GD.tools[k];
+  gdBg(
+    (async () => {
+      await g(gdWake(m));
+      if (k === 'can') {
+        await g(gdHop(m, { x: 330, y: 250, r: 0 }, 480));
+        await g(gdTo(m, { r: 34 }, 200));
+        for (let i = 1; i <= 26; i++) {
+          gdPut(m, { x: 330 + i * 9 });
+          gdPour(m, i);
+          await g(new Promise(r => setTimeout(r, 38)));
+        }
+        gdBack('can');
+      } else if (k === 'trowel') {
+        const x = 330 + Math.random() * 320,
+          y = 450 + Math.random() * 50;
+        await g(gdHop(m, { x, y: y - 40, r: 60 }, 480));
+        gdDigAt(x, y, true);
+        await g(gdTo(m, { y: y - 70, r: 20 }, 220));
+        gdBack('trowel');
+      } else if (k === 'packet') {
+        await g(gdHop(m, { x: 500, y: 520, r: 150 }, 480));
+        for (let i = 0; i < 9; i++) {
+          gdPut(m, { x: 300 + i * 50, r: 150 + (i % 2 ? 14 : -14) });
+          gdPlantFlower(290 + i * 52, 604 + (i % 3) * 22);
+          await g(new Promise(r => setTimeout(r, 95)));
+        }
+        gdBack('packet');
+      }
+    })()
+  );
+}
+// true if a tap on a tool was used
+function gdToolTap(m, e) {
+  if (!gdLive() || GD.busy) return false;
+  GPL.on = true;
+  const k = Object.keys(GD.tools).find(n => GD.tools[n] === m);
+  if (k === 'basket') return false;
+  if (k === 'can') {
+    if (performance.now() < GPL.busy) return true;
+    gdCarry(e);
+  } else gdAlone(k);
+  return true;
+}
+// the grass and the sky (the bed, the sun, the clouds and the tools have their own taps)
+gdS.addEventListener('pointerdown', e => {
+  if (!gdLive() || e.target.closest('.gdTool,.gdMv')) return;
+  GPL.on = true;
+  ac();
+  const f = e.target.closest('.gdMy');
+  if (f) return gdFlowerTap(f);
+  const p = gdPt(e);
+  if (gdOnGrass(p)) {
+    GPL.pid = e.pointerId;
+    GPL.last = p;
+    try {
+      gdS.setPointerCapture(e.pointerId);
+    } catch (_) {}
+    gdPlantFlower(p.x, p.y);
+    logTap('planting');
+  } else if (p.y < 400) {
+    gdFlutter(p.x, p.y);
+    gdSpark(p.x, p.y, 5, 30);
+    logTap('butterfly');
+  }
+});
+// ---------- a rainbow, after rain and at the harvest ----------
+function gdRainbow(ms) {
+  $('#gdBow').animate([{ opacity: 0 }, { opacity: 0.8, offset: 0.2 }, { opacity: 0.8, offset: 0.75 }, { opacity: 0 }], {
+    duration: ms,
+  });
+  gdS.querySelectorAll('#gdBow path').forEach((p, i) => {
+    p.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 900, delay: i * 70, fill: 'backwards', easing: 'ease-out' });
+    tone(GPL_NOTES[i], i * 0.09, 0.4, 'triangle', 0.08);
+  });
 }
 
 // ---------- the scene after n steps (reset, channel switch) ----------
@@ -15121,6 +15495,7 @@ function gdRun(to) {
   })();
 }
 function gardenReward(tile) {
+  gdPlayWatch();
   const to = gdTarget();
   flyFood(
     tile,
@@ -15142,6 +15517,25 @@ function gardenReward(tile) {
 // ---------- endings ----------
 async function gdParty(g) {
   const bk = GD.tools.basket;
+  // the flowers come up along the front of the bed, a rainbow opens and the butterflies come to look
+  gdRainbow(6200);
+  const mine = $('#gdMine');
+  for (let k = mine.childElementCount, i = 0; k < 16; k++, i++)
+    gdAt(300 + i * 70, () => gdPlantFlower(160 + ((i * 263) % 680), 598 + ((i * 37) % 60), true));
+  for (let i = 0; i < 5; i++) gdAt(900 + i * 620, () => gdFlutter(200 + i * 140, 420 - (i % 2) * 90));
+  for (let r = 0; r < 4; r++)
+    gdAt(1500 + r * 900, () =>
+      [...mine.children].forEach((f, i) =>
+        f.firstChild.animate(
+          [
+            { transform: 'none' },
+            { transform: `translateY(-16px) rotate(${i % 2 ? 14 : -14}deg) scale(1.15)` },
+            { transform: 'none' },
+          ],
+          { duration: 420, delay: (i % 6) * 50, easing: 'ease-out' }
+        )
+      )
+    );
   await g(gdHop(bk, { x: 640, y: 470, s: 1.25 }, 700, { lift: 1.2 }));
   for (let r = 0; r < 2; r++)
     for (let i = 0; i < 5; i++) {
@@ -15173,16 +15567,16 @@ async function gdParty(g) {
     { duration: 900 }
   );
   sweep(700, 1400, 0.15, 'sine', 0.06, 0.2);
-  for (let k = 0; k < 26; k++)
-    gdAt(k * 40, () =>
+  for (let k = 0; k < 90; k++)
+    gdAt(k * 26, () =>
       gdEmit({
-        x: 300 + Math.random() * 400,
-        y: 90,
+        x: 130 + Math.random() * 740,
+        y: 80,
         vx: (Math.random() - 0.5) * 60,
         vy: 40 + Math.random() * 60,
         g: 60,
-        life: 2,
-        r: 5,
+        life: 2.6,
+        r: 7,
         c: ['#ff8fb1', '#ffd34d', '#b98cf0', '#7cd04f', '#fff'][k % 5],
         drop: 1,
       })
@@ -15257,6 +15651,7 @@ function gardenFinish(perfect, mode) {
 }
 function gdEnding(perfect, mode) {
   GD.ending = true;
+  gdPlayStop();
   if (!perfect) {
     const t = GD.tools;
     Object.values(t).forEach((m, i) => gdAt(i * 120, () => gdBg(gdWiggle(m.art, 14, 600))));
@@ -15272,9 +15667,12 @@ function gdEnding(perfect, mode) {
     [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.12, 0.5, 'sine', 0.08));
   });
   gdBg(gdWait(700).then(() => (mode === 'bloom' ? gdBloomEnd(g) : gdParty(g))));
-  return mode === 'bloom' ? 6200 : 4800;
+  return mode === 'bloom' ? 6200 : 6600;
 }
 function gardenReset() {
+  gdPlayStop();
+  gdBuild();
+  $('#gdMine').innerHTML = '';
   const opts = Object.keys(GDVEG).filter(v => v !== GD.veg);
   GD.veg = opts[Math.floor(Math.random() * opts.length)];
   GD.gen++;
