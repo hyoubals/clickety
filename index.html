@@ -14094,7 +14094,7 @@ kSponge.addEventListener('pointerdown', () => {
     band = H * 0.42,
     wipe = now => {
       if (!KPT.on) return;
-      const k = Math.min(1, (now - t0) / 1300),
+      const k = Math.max(0, Math.min(1, (now - t0) / 1300)), // a frame can be stamped just before t0
         s = k * 6,
         i = Math.min(5, Math.floor(s)),
         a = i ? pts[i - 1] : [r.cx, r.cy],
