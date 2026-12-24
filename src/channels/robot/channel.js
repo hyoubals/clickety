@@ -94,6 +94,7 @@ function rbCurrentPart() {
 const BOLT_SVG =
   '<path d="M50 8L88 30V70L50 92L12 70V30Z" fill="#cfd6e4" stroke="#7b8498" stroke-width="6"/><circle cx="50" cy="50" r="16" fill="#7b8498"/>';
 function robotReward(tile) {
+  rbPlayWatch();
   const from = RB.shown,
     to = rbTarget(GAME.good());
   RB.shown = to;
@@ -863,6 +864,7 @@ function rbGiantFlurry() {
 // ---------- endings ----------
 function robotFinish(perfect, mode) {
   RB.ending = true;
+  rbPlayStop();
   RB.timers.forEach(clearTimeout);
   RB.timers = [];
   if (!perfect) {
@@ -921,6 +923,7 @@ function robotFinish(perfect, mode) {
   return 8800;
 }
 function robotReset() {
+  rbPlayStop();
   RB.timers.forEach(clearTimeout);
   RB.timers = [];
   RB.ending = false;
@@ -1137,10 +1140,288 @@ setInterval(() => {
   }, 1300);
 }, 500);
 
+// ================= play time in the hangar =================
+// Between trials every finished part of the robot does its own trick: the boots are jets, the fists fly,
+// the chest is a boombox, the head spins. A tap anywhere else drops a bouncy ball, and the drone delivers
+// a crate of them. It all stops the moment the next trial starts.
+const RBP2 = { on: false, balls: [], raf: 0, last: 0, watch: 0, busy: 0, timers: [], n: 0 };
+const rbLive = () => theme === 'robot' && GAME.playTime() && !RB.ending;
+const rbLater = (ms, fn) => RBP2.timers.push(setTimeout(fn, ms));
+// called with every correct answer: opens with play time, closes when the next trial starts
+function rbPlayWatch() {
+  const t0 = performance.now();
+  clearInterval(RBP2.watch);
+  RBP2.watch = setInterval(() => {
+    const live = rbLive();
+    if (live) RBP2.on = true;
+    else if (RBP2.on) rbPlayStop();
+    else if (performance.now() - t0 > 20000) clearInterval(RBP2.watch);
+  }, 80);
+}
+function rbPlayStop() {
+  clearInterval(RBP2.watch);
+  cancelAnimationFrame(RBP2.raf);
+  RBP2.timers.forEach(clearTimeout);
+  Object.assign(RBP2, { on: false, balls: [], raf: 0, busy: 0, timers: [] });
+  $('#rbToys').innerHTML = '';
+  rbWorld.classList.remove('disco');
+  rbEl.classList.remove('jets', 'fistL', 'fistR', 'happy', 'bop');
+  $('#rbHead').classList.remove('whirl');
+  rbEl.getAnimations().forEach(a => a.cancel());
+  if (!RB.ending) rbPose('rest', 250, 'inout');
+}
+// ---------- bouncy things ----------
+const RB_BALLS = [
+  c => `<circle cx="30" cy="30" r="28" fill="${c}"/><path d="M4 22Q30 40 56 22M4 38Q30 56 56 38" stroke="#fff" stroke-width="6" fill="none"/><ellipse cx="20" cy="15" rx="8" ry="5" fill="#fff" opacity=".7"/>`,
+  c => `<circle cx="30" cy="30" r="28" fill="${c}"/><path d="M30 10l6 13 14 2-10 10 2 14-12-7-12 7 2-14-10-10 14-2z" fill="#fff"/><ellipse cx="19" cy="13" rx="7" ry="4" fill="#fff" opacity=".6"/>`,
+  c => `<path d="M30 2L54 16V44L30 58L6 44V16Z" fill="#cfd6e4"/><path d="M30 2L54 16V44L30 58Z" fill="#a9b3c6"/><circle cx="30" cy="30" r="12" fill="#3a4258"/><circle cx="30" cy="30" r="12" fill="none" stroke="${c}" stroke-width="4"/>`,
+];
+const RB_BCOL = ['#ff6b8b', '#ffd23f', '#43c96a', '#4cc9f0', '#b17cf0', '#ff9f3a'];
+function rbBall(x, y, vx, vy) {
+  const el = document.createElement('div'),
+    W = rbWorld.clientWidth,
+    s = Math.max(34, Math.min(66, W * 0.05)) * (0.8 + Math.random() * 0.5),
+    k = RBP2.n++;
+  if (RBP2.balls.length >= 16) RBP2.balls.shift().el.remove();
+  el.className = 'rbBall';
+  el.style.width = el.style.height = s + 'px';
+  el.innerHTML = `<svg viewBox="0 0 60 60">${RB_BALLS[k % 3](RB_BCOL[k % 6])}</svg>`;
+  $('#rbToys').appendChild(el);
+  RBP2.balls.push({ el, x, y, vx, vy, s, a: 0, f: [523, 587, 659, 784, 880, 1047][k % 6], fl: 0.84 + Math.random() * 0.11, b: 0 });
+  if (!RBP2.raf) {
+    RBP2.last = performance.now();
+    RBP2.raf = requestAnimationFrame(rbBallFrame);
+  }
+}
+function rbBallFrame(now) {
+  const dt = Math.min(0.04, (now - RBP2.last) / 1000),
+    W = rbWorld.clientWidth,
+    H = rbWorld.clientHeight;
+  RBP2.last = now;
+  let moving = false;
+  RBP2.balls.forEach(b => {
+    b.vy += H * 2.6 * dt;
+    b.x += b.vx * dt;
+    b.y += b.vy * dt;
+    const fl = H * b.fl - b.s / 2;
+    if (b.y > fl) {
+      b.y = fl;
+      if (b.vy > H * 0.12) tone(b.f, 0, 0.07, 'triangle', Math.min(0.13, (b.vy / H) * 0.09));
+      b.vy = b.vy > H * 0.1 ? -b.vy * 0.76 : 0;
+      b.vx *= 0.96;
+    }
+    if (b.x < b.s / 2 || b.x > W - b.s / 2) {
+      b.x = Math.max(b.s / 2, Math.min(W - b.s / 2, b.x));
+      b.vx *= -0.85;
+    }
+    if (!b.vy) b.vx *= 1 - 1.4 * dt;
+    b.a += (b.vx / b.s) * 115 * dt;
+    if (Math.abs(b.vx) > 4 || b.vy) moving = true;
+    b.el.style.transform = `translate(${(b.x - b.s / 2).toFixed(1)}px,${(b.y - b.s / 2).toFixed(1)}px) rotate(${b.a.toFixed(0)}deg)`;
+  });
+  RBP2.raf = moving ? requestAnimationFrame(rbBallFrame) : 0;
+}
+function rbKick(power) {
+  const H = rbWorld.clientHeight;
+  RBP2.balls.forEach(b => {
+    b.vy = -H * (0.9 + Math.random() * 0.7) * power;
+    b.vx += (Math.random() - 0.5) * H * 1.4;
+  });
+  if (RBP2.balls.length && !RBP2.raf) {
+    RBP2.last = performance.now();
+    RBP2.raf = requestAnimationFrame(rbBallFrame);
+  }
+}
+// ---------- the robot's tricks, one for each part ----------
+const rbSay = txt => {
+  const r = $('#rbHead').getBoundingClientRect(),
+    b = r.width ? r : rbEl.getBoundingClientRect();
+  popText(rbWorld, 'rbSay', txt, b.right + 24, b.top + 8);
+};
+const RB_TRICK = {
+  // the boots are jets: up he goes, and the landing bounces every ball on the floor
+  rbLegs() {
+    RBP2.busy = performance.now() + 1500;
+    rbEl.classList.add('jets');
+    noiseBurst(0.8, 0.14);
+    sweep(90, 420, 0.7, 'sawtooth', 0.05);
+    rbPose({ s: -22, ls: 22, e: -14, le: 14, head: -6 }, 300, 'out');
+    rbEl.animate(
+      [
+        { transform: 'translateY(0)' },
+        { transform: 'translateY(2%) scaleY(.96)', offset: 0.1 },
+        { transform: 'translateY(-24%)', offset: 0.45, easing: 'ease-in-out' },
+        { transform: 'translateY(-20%)', offset: 0.65, easing: 'ease-in' },
+        { transform: 'translateY(0)', offset: 0.92 },
+        { transform: 'translateY(0)' },
+      ],
+      { duration: 1300, easing: 'ease-out' }
+    );
+    rbLater(1190, () => {
+      rbEl.classList.remove('jets');
+      tone(70, 0, 0.35, 'sine', 0.4, 38);
+      clank();
+      retrigger(rbWorld, 'shake', 300);
+      rbKick(1);
+      rbPose('rest', 400, 'back');
+    });
+  },
+  // the chest is a boombox: coloured lights and a dance
+  rbTorso() {
+    RBP2.busy = performance.now() + 3300;
+    rbWorld.classList.add('disco');
+    const bass = [45, 45, 57, 45, 48, 48, 60, 52, 45, 45, 57, 45, 52, 55, 57, 64];
+    bass.forEach((m, i) => {
+      tone(midi(m), i * 0.19, 0.16, 'square', 0.07);
+      if (i % 2) noiseBurst(0.04, 0.1, i * 0.19);
+      else tone(110, i * 0.19, 0.12, 'sine', 0.3, 45);
+      if (i % 4 === 2) tone(midi([69, 72, 76, 81][i >> 2]), i * 0.19, 0.3, 'triangle', 0.09);
+    });
+    const moves = [
+      { s: -120, e: -30, ls: 20, le: -70, lean: -4, head: 10 },
+      { s: -20, e: 70, ls: 120, le: 30, lean: 4, head: -10 },
+      { s: -150, e: 20, ls: 150, le: -20, lean: 0, head: 0 },
+      { s: -60, e: -70, ls: 60, le: 70, lean: 0, head: 12 },
+    ];
+    for (let i = 0; i < 8; i++)
+      rbLater(i * 380, () => {
+        rbPose(moves[i % 4], 260, 'back');
+        retrigger(rbEl, 'bop', 360);
+        if (i % 2 === 0) rbKick(0.45);
+      });
+    rbLater(3080, () => {
+      rbPose('rest', 400, 'back');
+      rbWorld.classList.remove('disco');
+    });
+  },
+  rbArmL() {
+    rbFist('L');
+  },
+  rbArmR() {
+    rbFist('R');
+  },
+  // the head goes all the way round, and has something to say
+  rbHead() {
+    RBP2.busy = performance.now() + 1100;
+    retrigger($('#rbHead'), 'whirl', 900);
+    retrigger(rbEl, 'happy', 1700);
+    const w = pick(['BEEP BOOP!', 'BZZT!', 'HA HA HA!', 'WOW!', 'I AM ROBOT!']);
+    [0, 1, 2, 3, 4, 5].forEach(i => tone([660, 880, 740, 990, 830, 1320][i], i * 0.11, 0.09, 'square', 0.06));
+    rbLater(450, () => rbSay(w));
+  },
+};
+// rocket fists: the left one goes up through the roof, the right one bonks the garage door
+function rbFist(side) {
+  RBP2.busy = performance.now() + 1500;
+  const R = side === 'R',
+    aim = R ? { s: -86, e: -4, lean: 4, head: 4 } : { ls: 168, le: 4, lean: -3, head: -8 };
+  rbPose(aim, 260, 'back');
+  sweep(200, 500, 0.24, 'sine', 0.08);
+  rbLater(330, () => {
+    const W = rbWorld.clientWidth,
+      H = rbWorld.clientHeight,
+      f = $(R ? '#rbArmR .fist' : '#rbArmL .fist').getBoundingClientRect(),
+      w = rbWorld.getBoundingClientRect(),
+      x = f.left + f.width / 2 - w.left,
+      y = f.top + f.height / 2 - w.top,
+      s = rbEl.offsetWidth * 0.14,
+      tx = R ? Math.max(40, Math.min(W * 0.72, W - s * 2) - x) : 0,
+      ty = R ? H * 0.36 - y : -y - s * 3,
+      el = document.createElement('div');
+    el.className = 'rbFist';
+    el.style.width = s + 'px';
+    el.innerHTML = `<svg viewBox="0 0 60 110" style="transform:rotate(${R ? 90 : 0}deg)"><path class="rbFl" d="M14 58Q30 116 46 58Z" fill="#ff9f3a"/><path class="rbFl" d="M21 58Q30 92 39 58Z" fill="#fff6c2"/><rect x="6" y="4" width="48" height="50" rx="15" fill="#eef2f7"/><path d="M18 6v18M30 5v20M42 6v18" stroke="#b9c2d0" stroke-width="4" stroke-linecap="round"/><rect x="10" y="48" width="40" height="12" rx="4" fill="#5a6380"/></svg>`;
+    $('#rbToys').appendChild(el);
+    rbEl.classList.add('fist' + side);
+    noiseBurst(0.4, 0.14);
+    sweep(300, 900, 0.35, 'sawtooth', 0.05);
+    const at = (dx, dy) => `translate(${x + dx - s / 2}px,${y + dy - s / 2}px)`;
+    el.animate(
+      [
+        { transform: at(0, 0), easing: 'cubic-bezier(.4,0,.9,.6)' },
+        { transform: at(tx, ty), offset: 0.42, easing: 'ease-out' },
+        { transform: at(tx, ty), offset: 0.5, easing: 'cubic-bezier(.4,0,.4,1)' },
+        { transform: at(0, 0) },
+      ],
+      { duration: 1050 }
+    ).onfinish = () => {
+      el.remove();
+      rbEl.classList.remove('fist' + side);
+      clank();
+      if (RBP2.on) rbPose('rest', 400, 'back');
+    };
+    rbLater(440, () => {
+      if (R) {
+        tone(140, 0, 0.3, 'square', 0.12, 90);
+        noiseBurst(0.2, 0.2);
+        retrigger(rbDoor, 'nope', 320);
+        popText(rbWorld, 'rbSay', 'BONK!', w.left + x + tx, w.top + y + ty - 30);
+        rbKick(0.4);
+      } else {
+        clank();
+        for (let i = 0; i < 3; i++) rbBall(x + (i - 1) * 40, -30 - i * 40, (Math.random() - 0.3) * W * 0.4, 0);
+      }
+    });
+  });
+}
+// true if a tap on the robot was used for a trick
+function rbTrick(e) {
+  if (!rbLive()) return false;
+  const p = e.target.closest('.rb-part');
+  if (!p || !p.classList.contains('on')) return false;
+  RBP2.on = true;
+  if (performance.now() < RBP2.busy) return true;
+  logTap('robot ' + { rbLegs: 'boots', rbTorso: 'boombox', rbArmL: 'left fist', rbArmR: 'right fist', rbHead: 'head' }[p.id]);
+  RB_TRICK[p.id]();
+  return true;
+}
+rbWorld.addEventListener('pointerdown', e => {
+  if (!rbLive()) return;
+  if (e.target.closest('button,.rbDoor,#robot,#rbBeacon,#rbDrone')) return;
+  ac();
+  RBP2.on = true;
+  const w = rbWorld.getBoundingClientRect();
+  sweep(300, 620, 0.1, 'sine', 0.12);
+  rbBall(e.clientX - w.left, e.clientY - w.top, (Math.random() - 0.5) * w.width * 0.5, -w.height * 0.5);
+  logTap('bouncy ball');
+});
+// the drone brings a crate; it bursts open on the floor
+function rbCrate() {
+  if (!rbLive() || $('#rbToys .rbCrate')) return;
+  RBP2.on = true;
+  const d = $('#rbDrone').getBoundingClientRect(),
+    w = rbWorld.getBoundingClientRect(),
+    s = Math.max(56, w.width * 0.08),
+    x = d.left + d.width / 2 - w.left,
+    y = d.bottom - w.top,
+    fl = w.height * 0.86 - s,
+    el = document.createElement('div');
+  el.className = 'rbCrate';
+  el.style.width = s + 'px';
+  el.innerHTML =
+    '<svg viewBox="0 0 80 80"><rect x="2" y="2" width="76" height="76" rx="6" fill="#c98444"/><path d="M2 24H78M2 54H78" stroke="#9c6129" stroke-width="3"/><path d="M8 8L72 72M72 8L8 72" stroke="#a8682f" stroke-width="9"/><rect x="5" y="5" width="70" height="70" rx="4" fill="none" stroke="#8f5524" stroke-width="7"/></svg>';
+  $('#rbToys').appendChild(el);
+  sweep(900, 200, 0.55, 'sine', 0.1);
+  el.animate([{ transform: `translate(${x - s / 2}px,${y}px)` }, { transform: `translate(${x - s / 2}px,${fl}px) rotate(8deg)` }], {
+    duration: 620,
+    easing: 'ease-in',
+    fill: 'forwards',
+  }).onfinish = () => {
+    el.remove();
+    if (!RBP2.on) return;
+    noiseBurst(0.25, 0.25);
+    tone(90, 0, 0.2, 'sine', 0.3, 50);
+    [659, 784, 1047].forEach((f, i) => tone(f, 0.05 + i * 0.07, 0.2, 'triangle', 0.1));
+    for (let i = 0; i < 6; i++) rbBall(x, fl + s * 0.4, (Math.random() - 0.5) * w.width * 0.9, -w.height * (0.8 + Math.random() * 0.7));
+    retrigger(rbWorld, 'shake', 300);
+  };
+}
+
 // ---------- taps ----------
-rbEl.addEventListener('pointerdown', () => {
+rbEl.addEventListener('pointerdown', e => {
   if (RB.ending) return;
   ac();
+  if (rbTrick(e)) return;
   retrigger(rbEl, 'bop', 600);
   rbPose({ head: -14, ls: -20, le: -30 }, 160, 'out');
   setTimeout(() => rbPose('rest', 420, 'back'), 360);
@@ -1161,6 +1442,7 @@ $('#rbBeacon').addEventListener('pointerdown', () => {
 $('#rbDrone').addEventListener('pointerdown', () => {
   ac();
   retrigger($('#rbDrone'), 'flip', 750);
+  rbCrate();
   sweep(500, 1500, 0.3, 'square', 0.04);
   tone(1568, 0.3, 0.1, 'square', 0.04);
   logTap('drone');
