@@ -637,6 +637,377 @@ function resetBite() {
   sg.style.transition = '';
 }
 
+// ================= play time in the ocean =================
+// Between trials: tap the water and a snack drops, and the shark swims over to eat it. The shark can be
+// tickled, bubbles pop, the treasure chest opens, and each friend does a trick that crosses the screen.
+// None of it runs during a trial: ocLive() is false then, and ocHome() clears whatever is still about.
+const OC = { on: false, x: 0, y: 0, snacks: [], raf: 0, last: 0, tick: 0, watch: 0, notes: 0, timers: [] };
+const ocFxEl = $('#ocFx'),
+  ocChest = $('#ocChest');
+const ocLive = () => theme === 'ocean' && GAME.playTime();
+const ocAt = (ms, fn) => OC.timers.push(setTimeout(fn, ms));
+// once something is about, watch for the trial starting and clear it all away at that moment
+function ocWatch() {
+  if (OC.watch) return;
+  OC.watch = setInterval(() => {
+    if (ocLive()) return;
+    ocClear();
+  }, 60);
+}
+function ocClear() {
+  clearInterval(OC.watch);
+  OC.watch = 0;
+  OC.timers.forEach(clearTimeout);
+  OC.timers = [];
+  ocFxEl.innerHTML = '';
+  if (OC.snacks.length) {
+    OC.snacks = [];
+    clearInterval(OC.tick);
+    setMouth(true);
+  }
+  ocChest.classList.remove('open');
+  document.querySelectorAll('.buddy').forEach(b => {
+    if (b._go) b._go.finish();
+    b._go = null;
+  });
+}
+const OC_SCALE = [523, 587, 659, 784, 880, 1047, 1175, 1319];
+const ocNote = () => tone(OC_SCALE[OC.notes++ % 8], 0, 0.16, 'sine', 0.14);
+// a drawing that flies about: keys are [dx, dy, scale, turn, opacity, offset] from (x, y), in px of the scene
+function ocFly(html, x, y, w, ms, keys, easing) {
+  if (ocFxEl.childElementCount > 60) return;
+  ocWatch();
+  const d = document.createElement('div');
+  d.innerHTML = html;
+  d.style.width = w + 'px';
+  ocFxEl.appendChild(d);
+  const h = d.offsetHeight;
+  d.animate(
+    keys.map(([dx, dy, s, r, o, offset]) => ({
+      transform: `translate(${x + dx - w / 2}px,${y + dy - h / 2}px) rotate(${r || 0}deg) scale(${s})`,
+      opacity: o === undefined ? 1 : o,
+      ...(offset === undefined ? {} : { offset }),
+    })),
+    { duration: ms, easing: easing || 'ease-out', fill: 'both' }
+  ).onfinish = () => d.remove();
+}
+const ocPt = e => {
+  const r = sceneEl.getBoundingClientRect();
+  return [e.clientX - r.left, e.clientY - r.top];
+};
+const ocMid = el => {
+  const r = el.getBoundingClientRect(),
+    s = sceneEl.getBoundingClientRect();
+  return [r.left + r.width / 2 - s.left, r.top + r.height / 2 - s.top, r.width];
+};
+const OC_BUB = `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#fff" fill-opacity=".14" stroke="#fff" stroke-opacity=".75" stroke-width="2.5"/><path d="M10 16Q12 9 19 8" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`;
+const OC_COIN = `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#e9a92c"/><circle cx="19" cy="19" r="16" fill="#ffd23f"/><path d="M19 9l3 6.5 7 .8-5.2 4.8 1.4 7-6.2-3.5-6.2 3.5 1.4-7L9 16.3l7-.8z" fill="#f0b429"/></svg>`;
+const OC_FISH = c =>
+  `<svg viewBox="0 0 60 36"><path d="M42 18L58 6V30Z" fill="${c}"/><ellipse cx="26" cy="18" rx="22" ry="14" fill="${c}"/><circle cx="15" cy="14" r="5" fill="#fff"/><circle cx="14" cy="14" r="2.5" fill="#12304a"/></svg>`;
+const OC_STAR = c =>
+  `<svg viewBox="0 0 100 100"><polygon points="${ring(50, 54, 5, 44, 20, -Math.PI / 2)}" fill="${c}" stroke="${c}" stroke-width="8" stroke-linejoin="round"/></svg>`;
+const OC_COL = ['#ff7b9c', '#ffd23f', '#8fe9f5', '#ff9f5a', '#b98cf5'];
+function ocBubbles(x, y, n, wide) {
+  for (let i = 0; i < n; i++) {
+    const dx = (Math.random() - 0.5) * (wide || 60);
+    ocFly(OC_BUB, x, y, 12 + Math.random() * 22, 900 + Math.random() * 900, [
+      [0, 0, 0.3],
+      [dx, -50 - Math.random() * 40, 1, 0, 1, 0.3],
+      [dx * 1.4, -170 - Math.random() * 120, 1.1, 0, 0],
+    ]);
+  }
+}
+function ocBurst(art, x, y, n, w, far) {
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + Math.random() * 0.4,
+      d = far * (0.6 + Math.random() * 0.5);
+    ocFly(typeof art === 'function' ? art(i) : art, x, y, w, 900 + Math.random() * 300, [
+      [0, 0, 0.3],
+      [Math.cos(a) * d, Math.sin(a) * d, 1, 160, 1, 0.55],
+      [Math.cos(a) * d * 1.1, Math.sin(a) * d * 1.1 + 40, 0.5, 260, 0],
+    ]);
+  }
+}
+
+// ---------- feeding: the shark goes to the nearest snack ----------
+function ocDrop(x, y) {
+  if (OC.snacks.length >= 6) return;
+  const d = document.createElement('div'),
+    w = Math.max(46, Math.min(78, innerWidth * 0.06));
+  d.className = 'ocSnack';
+  d.innerHTML = `<svg viewBox="0 0 100 100">${nextFood()[1]}</svg>`;
+  d.style.width = w + 'px';
+  ocFxEl.appendChild(d);
+  OC.snacks.push({ el: d, x, y, w, t: 0, r: Math.random() * 40 - 20 });
+  ocBubbles(x, y, 3);
+  sweep(700, 300, 0.18, 'sine', 0.12);
+  ocRun();
+}
+function ocRun() {
+  if (OC.raf) return;
+  OC.last = performance.now();
+  OC.raf = requestAnimationFrame(ocFrame);
+}
+function ocEat(s) {
+  OC.snacks.splice(OC.snacks.indexOf(s), 1);
+  s.el.remove();
+  crunch(0);
+  ocNote();
+  ocBurst(`<svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" fill="#ffd9a0"/></svg>`, s.x, s.y, 6, 10, 46);
+  clearInterval(OC.tick);
+  let n = 0;
+  OC.tick = setInterval(() => {
+    openAmt = n % 2 ? 0.7 : 0;
+    drawMouth();
+    if (++n < 5) return;
+    clearInterval(OC.tick);
+    setMouth(false);
+    if (!OC.snacks.length) joy(700);
+  }, 80);
+}
+function ocFrame(now) {
+  const dt = Math.min(0.05, (now - OC.last) / 1000),
+    live = ocLive();
+  OC.last = now;
+  OC.raf = 0;
+  const H = sceneEl.clientHeight,
+    W = sceneEl.clientWidth;
+  OC.snacks.forEach(s => {
+    s.t += dt;
+    s.y = Math.min(H * 0.9, s.y + 60 * dt);
+    s.el.style.transform = `translate(${s.x - s.w / 2}px,${s.y - s.w / 2}px) rotate(${s.r + Math.sin(s.t * 3) * 10}deg) scale(${Math.min(1, s.t * 5)})`;
+  });
+  let tx = 0,
+    ty = 0;
+  if (OC.snacks.length) {
+    const [mx, my] = ocMid($('#mouth')),
+      far = s => Math.hypot(s.x - mx, s.y - my),
+      s = OC.snacks.reduce((a, b) => (far(b) < far(a) ? b : a));
+    tx = Math.max(-W * 0.45, Math.min(W * 0.45, OC.x + s.x - mx));
+    ty = Math.max(-H * 0.32, Math.min(H * 0.5, OC.y + s.y - my));
+    lookAt(s.x + sceneEl.getBoundingClientRect().left, s.y + sceneEl.getBoundingClientRect().top);
+    lastLook = Date.now();
+    const near = far(s) < Math.max(24, sg.getBoundingClientRect().width * 0.09);
+    if (!mouthOpen && far(s) < W * 0.25) {
+      openAmt = 1.3;
+      mouthOpen = true;
+      drawMouth();
+    }
+    if (near) {
+      mouthOpen = false;
+      ocEat(s);
+    }
+  }
+  const k = 1 - Math.exp(-dt * (live ? 5 : 7));
+  OC.x += (tx - OC.x) * k;
+  OC.y += (ty - OC.y) * k;
+  const home = !OC.snacks.length && Math.hypot(OC.x, OC.y) < 0.6;
+  if (home) OC.x = OC.y = 0;
+  shark.style.translate = home ? '' : `${OC.x.toFixed(1)}px ${OC.y.toFixed(1)}px`;
+  if (!home) OC.raf = requestAnimationFrame(ocFrame);
+}
+// tidy up: a new game, another channel, or the ending
+function ocHome() {
+  cancelAnimationFrame(OC.raf);
+  clearInterval(OC.tick);
+  ocClear();
+  Object.assign(OC, { x: 0, y: 0, raf: 0 });
+  shark.style.translate = '';
+}
+
+// ---------- tickling the shark: three different things, in turn ----------
+function ocTickle(x, y) {
+  const k = (OC.tk = ((OC.tk === undefined ? -1 : OC.tk) + 1) % 3);
+  logTap('shark');
+  if (k === 0) {
+    [880, 988, 1175, 988, 1175, 1319].forEach((f, i) => tone(f, i * 0.08, 0.09, 'sine', 0.14));
+    joy(900);
+    shark.animate([0, -5, 5, -5, 5, -3, 0].map(r => ({ rotate: r + 'deg' })), { duration: 650 });
+  } else if (k === 1) {
+    sweep(300, 1200, 0.6, 'sine', 0.14);
+    shark.animate([{ rotate: '0deg' }, { rotate: '360deg' }], {
+      duration: 850,
+      easing: 'cubic-bezier(.4,0,.2,1.2)',
+    });
+    ocBubbles(x, y, 8, 240);
+  } else {
+    // blows one enormous bubble
+    const [mx, my, w] = [...ocMid($('#mouth')).slice(0, 2), sg.getBoundingClientRect().width];
+    sweep(160, 620, 0.7, 'sine', 0.16);
+    ocFly(OC_BUB, mx, my, w * 0.6, 1900, [
+      [0, 0, 0.05],
+      [0, 10, 0.8, 0, 1, 0.35],
+      [30, -w * 0.5, 1, 6, 1, 0.8],
+      [40, -w * 0.7, 1.25, 8, 0],
+    ]);
+    ocAt(1650, () => {
+      tone(1200, 0, 0.06, 'square', 0.1, 300);
+      ocBurst(OC_BUB, mx + 35, my - w * 0.6, 9, 18, w * 0.4);
+    });
+  }
+}
+
+// ---------- what each friend does in play time (as well as its little animation) ----------
+const OC_TRICK = {
+  jelly(el, x, y) {
+    ocBurst(i => `<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" fill="${['#8fe9f5', '#f7a8ff'][i % 2]}"/></svg>`, x, y, 14, 16, 190);
+    el._go = el.animate([{ translate: '0 0' }, { translate: '0 -16vh' }, { translate: '0 0' }], {
+      duration: 1500,
+      easing: 'ease-in-out',
+    });
+  },
+  // full steam ahead: off one side and back in from the other
+  sub(el, x, y) {
+    const W = sceneEl.clientWidth;
+    for (let i = 0; i < 6; i++) ocAt(i * 110, () => ocBubbles(x - i * 60, y, 2, 40));
+    el._go = el.animate(
+      [
+        { translate: '0 0' },
+        { translate: '20px 0', offset: 0.12 },
+        { translate: `${-W * 1.1}px 0`, offset: 0.55, easing: 'step-end' },
+        { translate: `${W * 0.5}px 0`, offset: 0.56, easing: 'ease-out' },
+        { translate: '0 0' },
+      ],
+      { duration: 2600, easing: 'ease-in' }
+    );
+  },
+  // up the spout come fish, and down they rain
+  whale(el, x, y, w) {
+    for (let i = 0; i < 9; i++)
+      ocAt(200 + i * 90, () => {
+        const dx = (Math.random() - 0.3) * sceneEl.clientWidth * 0.7;
+        tone(500 + i * 70, 0, 0.08, 'sine', 0.1);
+        ocFly(OC_FISH(OC_COL[i % 5]), x - w * 0.2, y - w * 0.2, 46, 1700, [
+          [0, 0, 0.3, 90],
+          [dx * 0.5, -90, 1, 60, 1, 0.3],
+          [dx, sceneEl.clientHeight * 0.7, 1, -60, 1, 0.9],
+          [dx, sceneEl.clientHeight * 0.75, 1, -60, 0],
+        ]);
+      });
+  },
+  // blows up like a balloon, lets go, and whizzes about
+  puffer(el) {
+    const W = sceneEl.clientWidth,
+      H = sceneEl.clientHeight,
+      at = [[0.3, -0.35, 200], [0.62, 0.05, 420], [0.35, 0.12, 600], [0.1, -0.4, 800], [0.55, -0.45, 980]];
+    noiseBurst(1.3, 0.08, 0.7);
+    el._go = el.animate(
+      [
+        { translate: '0 0', scale: 1, rotate: '0deg' },
+        { translate: '0 0', scale: 2, rotate: '0deg', offset: 0.28 },
+        ...at.map(([x, y, r], i) => ({
+          translate: `${x * W}px ${y * H}px`,
+          scale: 1.8 - i * 0.2,
+          rotate: r + 'deg',
+          offset: 0.38 + i * 0.11,
+        })),
+        { translate: '0 0', scale: 1, rotate: '1080deg' },
+      ],
+      { duration: 2800 }
+    );
+  },
+  octo(el, x, y, w) {
+    [0, 1, 2, 3, 4].forEach(i =>
+      ocAt(i * 160, () => {
+        const c = OC_COL[i];
+        ocFly(`<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="${c}"/><path d="M4 14Q20 24 36 14" stroke="#fff" stroke-width="5" fill="none"/></svg>`, x, y - w * 0.3, w * 0.36, 1700, [
+          [-w * 0.4, 0, 0.6],
+          [0, -w * 1.5, 1, 180, 1, 0.25],
+          [w * 0.4, 0, 1, 360, 1, 0.5],
+          [0, -w * 1.9, 1, 540, 1, 0.75],
+          [-w * 0.4, 0, 0.4, 720, 0],
+        ], 'linear');
+      })
+    );
+  },
+  crab(el) {
+    const W = sceneEl.clientWidth;
+    el._go = el.animate(
+      [
+        { translate: '0 0' },
+        { translate: `${-W * 0.3}px 0`, offset: 0.4 },
+        { translate: `${-W * 0.3}px -40px`, offset: 0.5 },
+        { translate: `${-W * 0.3}px 0`, offset: 0.6 },
+        { translate: '0 0' },
+      ],
+      { duration: 2200 }
+    );
+    [0.9, 1, 1.1].forEach(t => tone(1700, t, 0.03, 'square', 0.1));
+  },
+  duck(el, x, y, w) {
+    const svg = `<svg viewBox="0 0 100 90">${BUDDIES.find(b => b.k === 'duck').svg}</svg>`;
+    [0, 1, 2, 3, 4].forEach(i =>
+      ocAt(i * 220, () => {
+        sweep(1500 + i * 150, 900 + i * 100, 0.12, 'sine', 0.16);
+        const s = i % 2 ? 1 : -1;
+        ocFly(svg, x, y + sceneEl.clientHeight * 0.75, w * (0.6 + (i % 3) * 0.2), 2300, [
+          [s * i * 60, 40, 0.8, 0, 0],
+          [s * i * 70 + 20, -sceneEl.clientHeight * 0.35, 1, 14, 1, 0.5],
+          [s * i * 60, -sceneEl.clientHeight * 0.95, 1, -14, 1, 0.95],
+          [s * i * 60, -sceneEl.clientHeight, 1, 0, 0],
+        ], 'linear');
+      })
+    );
+  },
+  star(el, x, y) {
+    ocBurst(i => OC_STAR(OC_COL[i % 5]), x, y, 14, 44, Math.min(420, sceneEl.clientWidth * 0.35));
+  },
+};
+$('#buddies').addEventListener('pointerdown', e => {
+  const el = e.target.closest('.buddy');
+  if (!el || !ocLive() || Date.now() - (el._trick || 0) < 1500) return;
+  el._trick = Date.now();
+  ocWatch();
+  const [x, y, w] = ocMid(el);
+  OC_TRICK[el.dataset.k](el, x, y, w);
+});
+ocChest.addEventListener('pointerdown', () => {
+  if (!ocLive()) return;
+  logTap('treasure chest');
+  ocWatch();
+  const [x, y, w] = ocMid(ocChest);
+  ocChest.classList.add('open');
+  clearTimeout(ocChest._t);
+  ocChest._t = setTimeout(() => ocChest.classList.remove('open'), 1600);
+  [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, i * 0.07, 0.25, 'triangle', 0.12));
+  for (let i = 0; i < 9; i++) {
+    const dx = (Math.random() - 0.5) * w * 3.6;
+    ocFly(OC_COIN, x, y - w * 0.1, w * 0.26, 1300 + Math.random() * 400, [
+      [0, 0, 0.4],
+      [dx * 0.6, -w * (1.2 + Math.random()), 1, 200, 1, 0.4],
+      [dx, w * 0.3, 1, 500, 1, 0.9],
+      [dx, w * 0.35, 0.6, 520, 0],
+    ]);
+  }
+  ocBubbles(x, y, 5, w);
+});
+sceneEl.addEventListener('pointerdown', e => {
+  if (!ocLive() || e.target.closest('button,.chest')) return;
+  ac();
+  const [x, y] = ocPt(e);
+  // a bubble under the finger pops
+  const near = [...document.querySelectorAll('#bubbles .bub')].find(b => {
+    const [bx, by, bw] = ocMid(b);
+    return Math.hypot(bx - x, by - y) < bw / 2 + 22;
+  });
+  if (near) {
+    const [bx, by] = ocMid(near);
+    tone(900 + Math.random() * 600, 0, 0.06, 'sine', 0.2, 300);
+    ocBurst(OC_BUB, bx, by, 8, 12, 60);
+    near.style.visibility = 'hidden';
+    setTimeout(() => (near.style.visibility = ''), 2500);
+    logTap('bubble');
+    return;
+  }
+  const b = sg.getBoundingClientRect(),
+    s = sceneEl.getBoundingClientRect(),
+    cx = b.left + b.width / 2 - s.left,
+    cy = b.top + b.height * 0.55 - s.top;
+  if (((x - cx) / (b.width * 0.32)) ** 2 + ((y - cy) / (b.height * 0.42)) ** 2 < 1) return ocTickle(x, y);
+  logTap('snack');
+  ocDrop(x, y);
+});
+
 registerChannel('ocean', {
   name: 'Ocean',
   thumb: `<defs><linearGradient id="tO" x2="0" y2="1"><stop offset="0" stop-color="#3cc0e0"/><stop offset="1" stop-color="#0d4f7c"/></linearGradient></defs><rect width="160" height="100" fill="url(#tO)"/><path d="M0 88Q80 78 160 88V100H0Z" fill="#f4d79e"/><circle cx="24" cy="26" r="4" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2"/><circle cx="134" cy="40" r="5" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2"/><path d="M80 14L94 32H66Z" fill="#7fa6bf"/><ellipse cx="80" cy="52" rx="38" ry="28" fill="#8fb3c9"/><ellipse cx="80" cy="62" rx="25" ry="15" fill="#fff"/><circle cx="68" cy="45" r="5" fill="#12304a"/><circle cx="92" cy="45" r="5" fill="#12304a"/><circle cx="69.5" cy="43.5" r="1.7" fill="#fff"/><circle cx="93.5" cy="43.5" r="1.7" fill="#fff"/><path d="M64 58Q80 74 96 58Z" fill="#12304a"/><path d="M68 59l3 5 3-5zM78 60l2 5 3-5zM87 59l3 5 3-5z" fill="#fff"/>`,
@@ -665,6 +1036,7 @@ registerChannel('ocean', {
     OF.i = 0;
   },
   reset() {
+    ocHome();
     $('#buddies').innerHTML = '';
     resetBite();
     approach(0);
@@ -690,6 +1062,7 @@ registerChannel('ocean', {
     return r < 0.15 ? 'ninja' : r < 0.45 ? 'hi' : 'plain';
   },
   finish(perfect, mode) {
+    ocHome();
     if (perfect) {
       bite(mode);
       return mode === 'hi' ? 5300 : mode === 'ninja' ? 4600 : 3000;
