@@ -346,6 +346,37 @@ async def train_jobs(b, url):
     check(not pg.errs, f'no page errors {pg.errs}')
     await pg.close()
 
+async def cube_view(b, url):
+    print('\n[cube] he can turn the cube to look at it in play time, never twist it; the answers solve it')
+    pg = await fresh(b, url, 'cube')
+    await pg.evaluate("localStorage.setItem('sharkSnack',JSON.stringify({theme:'cube',freePlay:30,perGame:5,flip:false}))")
+    await pg.reload(); await pg.wait_for_timeout(400)
+    view, puzzle = "__cube.CB.V.toString()", "__cube.state().join('')"
+    async def drag():
+        x, y = await pg.evaluate("(r=>[r.x+r.width/2,r.y+r.height/2])(document.querySelector('.cbStage').getBoundingClientRect())")
+        await pg.mouse.move(x, y); await pg.mouse.down(); await pg.mouse.move(x + 90, y - 60, steps=8); await pg.mouse.up()
+        await pg.wait_for_timeout(150)
+    await pg.click('#play'); await wait_ready(pg)
+    v, p = await pg.evaluate(view), await pg.evaluate(puzzle)
+    await drag()
+    check(v == await pg.evaluate(view), 'the cube does not turn during a trial')
+    w = await pg.evaluate("__t.G().cur.word")
+    await pg.click(f'#tiles .tile[data-w="{w}"]')
+    for _ in range(80):
+        if await pg.evaluate("!!__t.G().free&&!__cube.RC.busy"): break
+        await pg.wait_for_timeout(100)
+    q = await pg.evaluate(puzzle)
+    check(p != q and await pg.evaluate("__cube.RC.pi") > 0, 'a correct answer solves the next part by itself')
+    v = await pg.evaluate(view)
+    await drag()
+    check(v != await pg.evaluate(view), 'in play time a drag turns the whole cube')
+    check(q == await pg.evaluate(puzzle), 'and leaves the puzzle as it was')
+    check('cube turned to look' in await pg.evaluate("JSON.stringify(__t.G().taps)"), 'looking round the cube is logged with scene taps')
+    await pg.evaluate("__cube.run(16,true)")
+    check(await pg.evaluate("__cube.solved()"), 'the last part leaves every side matching')
+    check(not pg.errs, f'no page errors {pg.errs}')
+    await pg.close()
+
 async def boot_and_fallback(b, url):
     print('\n[startup] opens on the channel guide; picture mode without photos plays word matching')
     pg = await fresh(b, url, 'ocean', guide=True)
@@ -550,7 +581,7 @@ async def main():
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome')
         pg = await fresh(b, url, 'ocean'); order = await pg.evaluate("__t.order()"); await pg.close()
         print('channels:', order)
-        jobs = [previews(b, url, c) for c in order] + [settings_keep_channel(b, url, order), chan_states(b, url, order), music_states(b, url, order), guide_and_offered(b, url, order), pic_mode(b, url), settings_mid_game(b, url), free_play(b, url, order), sd_first(b, url), device_photos(b, url), train_jobs(b, url), boot_and_fallback(b, url), exemplars(b, url), quick_rid(b, url), contingencies(b, url)]
+        jobs = [previews(b, url, c) for c in order] + [settings_keep_channel(b, url, order), chan_states(b, url, order), music_states(b, url, order), guide_and_offered(b, url, order), pic_mode(b, url), settings_mid_game(b, url), free_play(b, url, order), sd_first(b, url), device_photos(b, url), train_jobs(b, url), cube_view(b, url), boot_and_fallback(b, url), exemplars(b, url), quick_rid(b, url), contingencies(b, url)]
         if ONLY: jobs += [full_game(b, url, ONLY, order)]
         elif not QUICK: jobs += [full_game(b, url, c, order) for c in order]
         for j in jobs: await j
