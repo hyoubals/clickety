@@ -74,8 +74,8 @@
 .rbDoor::before{content:"";position:absolute;left:-8px;right:-8px;top:-22px;height:14px;background:repeating-linear-gradient(-45deg,#ffd23f 0 12px,#1d2230 12px 24px)}
 .rbBehind{position:absolute;inset:0;overflow:hidden;background:#141824}
 .rbBehind svg{position:absolute;inset:0;width:100%;height:100%;display:block}
-.rbShutter{position:absolute;inset:0;background:repeating-linear-gradient(0deg,#4b5470 0 10px,#434b64 10px 20px);transition:transform 1s cubic-bezier(.5,0,.3,1);transform-origin:top}
-.rbDoor.open .rbShutter{transform:translateY(-100%)}
+.rbShutter{position:absolute;inset:0;background:repeating-linear-gradient(0deg,#4b5470 0 10px,#434b64 10px 20px);transition:transform 1s cubic-bezier(.5,0,.3,1),clip-path 1s cubic-bezier(.5,0,.3,1);transform-origin:top;clip-path:inset(0)}
+.rbDoor.open .rbShutter{transform:translateY(-100%);clip-path:inset(100% 0 0 0)}
 .rbDoor.open .rbBehind{overflow:hidden}
 .rbDoorLight{position:absolute;right:-26px;top:-4px;width:14px;height:14px;border-radius:50%;background:#e63946;box-shadow:0 0 8px 2px rgba(230,57,70,.7);transition:background .3s,box-shadow .3s}
 .rbDoor.ready .rbDoorLight{background:#43e06a;box-shadow:0 0 10px 3px rgba(67,224,106,.8);animation:blink 1.4s steps(2) infinite}
@@ -117,6 +117,34 @@
 .rbBrush{width:clamp(20px,3vw,32px);aspect-ratio:1;display:block}.rbBrush svg{width:100%;height:100%;display:block}
 #robotWorld.painting .rbPaint button{pointer-events:none}
 /* the garage peeks open now and then between trials, to show it can be opened */
-.rbDoor.peek .rbShutter{transform:translateY(-16%);transition:transform .45s cubic-bezier(.3,1.4,.5,1)}
+.rbDoor.peek .rbShutter{transform:translateY(-16%);clip-path:inset(16% 0 0 0);transition:transform .45s ease-out,clip-path .45s ease-out}
 .rbPeekEyes circle{animation:rbBlink 1.2s steps(1) infinite}
 @keyframes rbBlink{0%,70%{opacity:1}72%,80%{opacity:0}}
+
+/* the workshop: the stage he is built on, tools on the wall, crates */
+.rbStage{position:absolute;left:6%;bottom:3%;height:min(80%,70vw);aspect-ratio:300/420;z-index:3;overflow:visible;pointer-events:none}
+.rbTools{position:absolute;left:35%;top:22%;width:min(17%,40vh);z-index:1;overflow:visible;pointer-events:none}
+.rbCrates{position:absolute;right:1.5%;bottom:13%;width:clamp(76px,14vw,170px);z-index:3;overflow:visible;pointer-events:none}
+@media(max-aspect-ratio:3/4){.rbTools{left:5%;top:33%;width:34%}.rbCrates{bottom:20%}}
+/* play time */
+#rbToys{position:absolute;inset:0;z-index:5;pointer-events:none;overflow:hidden}
+#rbToys>*{position:absolute;left:0;top:0;will-change:transform}
+#rbToys svg{width:100%;height:auto;display:block;overflow:visible}
+.rbFl{transform-box:fill-box;transform-origin:50% 0;animation:rbFl .08s linear infinite alternate}
+@keyframes rbFl{to{transform:scaleY(.72)}}
+.rbSay{position:absolute;z-index:8;pointer-events:none;font:800 clamp(20px,3.6vw,38px)/1 Fredoka,ui-rounded,system-ui,sans-serif;color:#fff;text-shadow:0 3px 0 #2f6fd6,0 0 12px rgba(0,0,0,.4);white-space:nowrap;animation:rbSayUp 1.4s ease-out forwards}
+@keyframes rbSayUp{0%{opacity:0;transform:translate(-20%,20%) scale(.4)}15%{opacity:1;transform:translate(-20%,-30%) scale(1.12)}75%{opacity:1}100%{opacity:0;transform:translate(-20%,-110%)}}
+#robot .jetFl{opacity:0}
+#robot.jets .jetFl{opacity:1}#robot.jets .jetFl path{transform-box:fill-box;transform-origin:50% 0;animation:rbFl .07s linear infinite alternate}
+#robot.fistL #rbArmL .fist,#robot.fistR #rbArmR .fist{visibility:hidden}
+#rbHead.whirl .headG{transform-box:fill-box;transform-origin:50% 50%;animation:rbWhirl .9s cubic-bezier(.3,.1,.3,1)}
+@keyframes rbWhirl{0%{transform:scaleX(1)}16%{transform:scaleX(.05)}33%{transform:scaleX(-1)}50%{transform:scaleX(.05)}66%{transform:scaleX(1)}76%{transform:scaleX(.05)}88%{transform:scaleX(-1)}100%{transform:scaleX(1)}}
+.rbDiscoL{position:absolute;inset:0;z-index:2;opacity:0;transition:opacity .25s;pointer-events:none;overflow:hidden}
+.disco .rbDiscoL{opacity:1}
+.rbDiscoL i{position:absolute;top:-6%;width:26%;height:125%;transform-origin:50% 0;clip-path:polygon(44% 0,56% 0,100% 100%,0 100%);opacity:.42}
+.disco .rbDiscoL i{animation:rbDisco .76s ease-in-out infinite alternate}
+.rbDiscoL i:nth-child(1){left:0;background:linear-gradient(#ff4fa0,transparent)}
+.rbDiscoL i:nth-child(2){left:24%;background:linear-gradient(#ffd23f,transparent);animation-delay:-.4s!important}
+.rbDiscoL i:nth-child(3){left:50%;background:linear-gradient(#4cf2ff,transparent);animation-delay:-.2s!important}
+.rbDiscoL i:nth-child(4){left:74%;background:linear-gradient(#6bff8a,transparent);animation-delay:-.6s!important}
+@keyframes rbDisco{from{transform:rotate(-22deg)}to{transform:rotate(22deg)}}

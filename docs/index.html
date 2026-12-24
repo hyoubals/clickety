@@ -558,8 +558,8 @@ details.exp summary{font-weight:700;cursor:pointer}
 .rbDoor::before{content:"";position:absolute;left:-8px;right:-8px;top:-22px;height:14px;background:repeating-linear-gradient(-45deg,#ffd23f 0 12px,#1d2230 12px 24px)}
 .rbBehind{position:absolute;inset:0;overflow:hidden;background:#141824}
 .rbBehind svg{position:absolute;inset:0;width:100%;height:100%;display:block}
-.rbShutter{position:absolute;inset:0;background:repeating-linear-gradient(0deg,#4b5470 0 10px,#434b64 10px 20px);transition:transform 1s cubic-bezier(.5,0,.3,1);transform-origin:top}
-.rbDoor.open .rbShutter{transform:translateY(-100%)}
+.rbShutter{position:absolute;inset:0;background:repeating-linear-gradient(0deg,#4b5470 0 10px,#434b64 10px 20px);transition:transform 1s cubic-bezier(.5,0,.3,1),clip-path 1s cubic-bezier(.5,0,.3,1);transform-origin:top;clip-path:inset(0)}
+.rbDoor.open .rbShutter{transform:translateY(-100%);clip-path:inset(100% 0 0 0)}
 .rbDoor.open .rbBehind{overflow:hidden}
 .rbDoorLight{position:absolute;right:-26px;top:-4px;width:14px;height:14px;border-radius:50%;background:#e63946;box-shadow:0 0 8px 2px rgba(230,57,70,.7);transition:background .3s,box-shadow .3s}
 .rbDoor.ready .rbDoorLight{background:#43e06a;box-shadow:0 0 10px 3px rgba(67,224,106,.8);animation:blink 1.4s steps(2) infinite}
@@ -601,9 +601,37 @@ details.exp summary{font-weight:700;cursor:pointer}
 .rbBrush{width:clamp(20px,3vw,32px);aspect-ratio:1;display:block}.rbBrush svg{width:100%;height:100%;display:block}
 #robotWorld.painting .rbPaint button{pointer-events:none}
 /* the garage peeks open now and then between trials, to show it can be opened */
-.rbDoor.peek .rbShutter{transform:translateY(-16%);transition:transform .45s cubic-bezier(.3,1.4,.5,1)}
+.rbDoor.peek .rbShutter{transform:translateY(-16%);clip-path:inset(16% 0 0 0);transition:transform .45s ease-out,clip-path .45s ease-out}
 .rbPeekEyes circle{animation:rbBlink 1.2s steps(1) infinite}
 @keyframes rbBlink{0%,70%{opacity:1}72%,80%{opacity:0}}
+
+/* the workshop: the stage he is built on, tools on the wall, crates */
+.rbStage{position:absolute;left:6%;bottom:3%;height:min(80%,70vw);aspect-ratio:300/420;z-index:3;overflow:visible;pointer-events:none}
+.rbTools{position:absolute;left:35%;top:22%;width:min(17%,40vh);z-index:1;overflow:visible;pointer-events:none}
+.rbCrates{position:absolute;right:1.5%;bottom:13%;width:clamp(76px,14vw,170px);z-index:3;overflow:visible;pointer-events:none}
+@media(max-aspect-ratio:3/4){.rbTools{left:5%;top:33%;width:34%}.rbCrates{bottom:20%}}
+/* play time */
+#rbToys{position:absolute;inset:0;z-index:5;pointer-events:none;overflow:hidden}
+#rbToys>*{position:absolute;left:0;top:0;will-change:transform}
+#rbToys svg{width:100%;height:auto;display:block;overflow:visible}
+.rbFl{transform-box:fill-box;transform-origin:50% 0;animation:rbFl .08s linear infinite alternate}
+@keyframes rbFl{to{transform:scaleY(.72)}}
+.rbSay{position:absolute;z-index:8;pointer-events:none;font:800 clamp(20px,3.6vw,38px)/1 Fredoka,ui-rounded,system-ui,sans-serif;color:#fff;text-shadow:0 3px 0 #2f6fd6,0 0 12px rgba(0,0,0,.4);white-space:nowrap;animation:rbSayUp 1.4s ease-out forwards}
+@keyframes rbSayUp{0%{opacity:0;transform:translate(-20%,20%) scale(.4)}15%{opacity:1;transform:translate(-20%,-30%) scale(1.12)}75%{opacity:1}100%{opacity:0;transform:translate(-20%,-110%)}}
+#robot .jetFl{opacity:0}
+#robot.jets .jetFl{opacity:1}#robot.jets .jetFl path{transform-box:fill-box;transform-origin:50% 0;animation:rbFl .07s linear infinite alternate}
+#robot.fistL #rbArmL .fist,#robot.fistR #rbArmR .fist{visibility:hidden}
+#rbHead.whirl .headG{transform-box:fill-box;transform-origin:50% 50%;animation:rbWhirl .9s cubic-bezier(.3,.1,.3,1)}
+@keyframes rbWhirl{0%{transform:scaleX(1)}16%{transform:scaleX(.05)}33%{transform:scaleX(-1)}50%{transform:scaleX(.05)}66%{transform:scaleX(1)}76%{transform:scaleX(.05)}88%{transform:scaleX(-1)}100%{transform:scaleX(1)}}
+.rbDiscoL{position:absolute;inset:0;z-index:2;opacity:0;transition:opacity .25s;pointer-events:none;overflow:hidden}
+.disco .rbDiscoL{opacity:1}
+.rbDiscoL i{position:absolute;top:-6%;width:26%;height:125%;transform-origin:50% 0;clip-path:polygon(44% 0,56% 0,100% 100%,0 100%);opacity:.42}
+.disco .rbDiscoL i{animation:rbDisco .76s ease-in-out infinite alternate}
+.rbDiscoL i:nth-child(1){left:0;background:linear-gradient(#ff4fa0,transparent)}
+.rbDiscoL i:nth-child(2){left:24%;background:linear-gradient(#ffd23f,transparent);animation-delay:-.4s!important}
+.rbDiscoL i:nth-child(3){left:50%;background:linear-gradient(#4cf2ff,transparent);animation-delay:-.2s!important}
+.rbDiscoL i:nth-child(4){left:74%;background:linear-gradient(#6bff8a,transparent);animation-delay:-.6s!important}
+@keyframes rbDisco{from{transform:rotate(-22deg)}to{transform:rotate(22deg)}}
 /* ---------- space channel: over-the-shoulder satellite repair (busy board) ---------- */
 #spaceWorld{display:none;position:absolute;inset:0;overflow:hidden;background:#0d1433}
 #app.theme-space #spaceWorld{display:block}
@@ -1065,6 +1093,15 @@ details.exp summary{font-weight:700;cursor:pointer}
       <div class="rbRail"></div>
       <div class="rbLamps"><i></i><i></i><i></i><i></i></div>
       <div class="rbFloor"></div>
+      <svg class="rbTools" viewBox="0 0 200 150" aria-hidden="true"><rect width="200" height="104" rx="7" fill="#8a6846"/><rect x="5" y="5" width="190" height="94" rx="4" fill="#a37d55"/><g fill="#7d5e3e"><circle cx="20" cy="20" r="2"/><circle cx="60" cy="20" r="2"/><circle cx="100" cy="20" r="2"/><circle cx="140" cy="20" r="2"/><circle cx="180" cy="20" r="2"/><circle cx="20" cy="84" r="2"/><circle cx="100" cy="84" r="2"/><circle cx="180" cy="84" r="2"/></g>
+        <path d="M26 22a11 11 0 1 0 12 0v9h-12z" fill="#cfd6e4"/><rect x="28" y="38" width="8" height="46" rx="4" fill="#cfd6e4"/><rect x="33" y="38" width="3" height="46" fill="#a9b3c6"/>
+        <rect x="56" y="22" width="34" height="15" rx="4" fill="#9aa3b5"/><rect x="69" y="34" width="8" height="50" rx="4" fill="#e63946"/><rect x="74" y="36" width="3" height="46" fill="#b5212e"/>
+        <rect x="107" y="20" width="10" height="30" rx="5" fill="#ffb020"/><rect x="110" y="48" width="4" height="34" fill="#cfd6e4"/><path d="M106 26h12M106 33h12" stroke="#d98a10" stroke-width="2"/>
+        <path d="M134 24h48l8 14h-40l-4 8h-12z" fill="#4cc9f0"/><path d="M150 38h40l-3 4h-39z" fill="#cfd6e4"/><path d="M150 42l4 4 4-4 4 4 4-4 4 4 4-4 4 4 4-4" stroke="#8a93a3" stroke-width="2" fill="none"/><path d="M152 60h28v22h-28z" fill="#43b05c"/><path d="M152 60h28v7h-28z" fill="#2f8a45"/><rect x="161" y="54" width="10" height="7" rx="3" fill="none" stroke="#2f8a45" stroke-width="3"/>
+        <path d="M-6 122H206V132H-6Z" fill="#5a6380"/><path d="M-6 130H206V134H-6Z" fill="#454d66"/><path d="M14 134v14M186 134v14" stroke="#454d66" stroke-width="8"/>
+        <rect x="16" y="108" width="24" height="15" rx="3" fill="#e63946"/><rect x="46" y="102" width="13" height="21" rx="3" fill="#ffd23f"/><rect x="62" y="106" width="13" height="17" rx="3" fill="#43c96a"/><path d="M96 122a11 11 0 0 1 22 0z" fill="#9aa3b5"/><circle cx="107" cy="115" r="3" fill="#5a6380"/><path d="M140 122V108h34v14z" fill="#3a86ff"/><path d="M146 108v-5h22v5" stroke="#cfd6e4" stroke-width="3" fill="none"/></svg>
+      <svg class="rbCrates" viewBox="0 0 170 120" aria-hidden="true"><ellipse cx="86" cy="115" rx="84" ry="6" fill="rgba(0,0,0,.28)"/><g id="rbCr1"><rect x="6" y="50" width="64" height="64" rx="5" fill="#b8793f"/><path d="M14 58L62 106M62 58L14 106" stroke="#9a6230" stroke-width="7"/><rect x="9" y="53" width="58" height="58" rx="4" fill="none" stroke="#83501f" stroke-width="6"/></g><rect x="20" y="8" width="42" height="42" rx="4" fill="#c98a4e"/><path d="M20 28H62" stroke="#a8682f" stroke-width="4"/><rect x="22.5" y="10.5" width="37" height="37" rx="3" fill="none" stroke="#93602c" stroke-width="5"/><path d="M96 46Q96 38 126 38T156 46V108Q156 115 126 115T96 108Z" fill="#2a9d8f"/><path d="M130 38Q156 39 156 46V108Q156 114 132 115Z" fill="#21867a"/><path d="M96 62Q126 71 156 62M96 90Q126 99 156 90" stroke="#1a6b61" stroke-width="5" fill="none"/><ellipse cx="126" cy="46" rx="30" ry="8" fill="#3dbdae"/><ellipse cx="126" cy="47" rx="22" ry="5" fill="#1a6b61"/></svg>
+      <div class="rbDiscoL" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
       <div id="rbBeacon" role="button" aria-label="alarm light"><span></span></div>
       <div id="rbDrone" role="button" aria-label="helper drone"><svg viewBox="0 0 100 60">
         <rect class="rot" x="2" y="4" width="36" height="5" rx="2.5" fill="#cfd6e4"/><rect class="rot" x="62" y="4" width="36" height="5" rx="2.5" fill="#cfd6e4"/>
@@ -1073,12 +1110,13 @@ details.exp summary{font-weight:700;cursor:pointer}
         <circle cx="42" cy="28" r="4" fill="#4cf2ff"/><circle cx="58" cy="28" r="4" fill="#4cf2ff"/>
         <path d="M40 42l-6 12M60 42l6 12" stroke="#9aa3b5" stroke-width="4" stroke-linecap="round"/></svg></div>
       <div class="rbDim"></div>
+      <svg class="rbStage" viewBox="0 0 300 420" aria-hidden="true"><path d="M-6 404V416Q-6 446 150 446T306 416V404Z" fill="#1b2030"/><ellipse cx="150" cy="404" rx="156" ry="26" fill="#4a546e"/><ellipse cx="150" cy="402" rx="138" ry="21" fill="#39425a"/><ellipse cx="150" cy="402" rx="138" ry="21" fill="none" stroke="#ffd23f" stroke-width="4" stroke-dasharray="16 12"/><g fill="#4cf2ff"><circle cx="24" cy="427" r="3.5"/><circle cx="66" cy="435" r="3.5"/><circle cx="110" cy="440" r="3.5"/><circle cx="150" cy="441" r="3.5"/><circle cx="190" cy="440" r="3.5"/><circle cx="234" cy="435" r="3.5"/><circle cx="276" cy="427" r="3.5"/></g><ellipse cx="150" cy="406" rx="104" ry="10" fill="rgba(0,0,0,.28)"/></svg>
       <div id="robot" role="button" aria-label="robot"><svg viewBox="0 0 300 420">
         <defs>
           <filter id="rbGlowF" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
           <filter id="rbPrimer"><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncR type="linear" slope=".7"/><feFuncG type="linear" slope=".7"/><feFuncB type="linear" slope=".75"/></feComponentTransfer></filter>
         </defs>
-        <ellipse cx="150" cy="412" rx="110" ry="9" fill="rgba(0,0,0,.3)"/>
+        <g class="jetFl"><path d="M92 404Q116 500 140 404Z" fill="#ff9f3a"/><path d="M102 404Q116 460 130 404Z" fill="#fff6c2"/><path d="M160 404Q184 500 208 404Z" fill="#ff9f3a"/><path d="M170 404Q184 460 198 404Z" fill="#fff6c2"/></g>
         <!-- legs -->
         <g class="rb-part" id="rbLegs">
           <g class="hook"><path d="M150 -480V236" stroke="#9aa3b5" stroke-width="3"/><path d="M140 226h20v12h-20z" style="fill:var(--rbC,#ffd23f)"/></g>
@@ -1105,7 +1143,7 @@ details.exp summary{font-weight:700;cursor:pointer}
           <g class="elL">
             <circle cx="67" cy="207" r="15" fill="#5a6380"/>
             <rect x="44" y="204" width="46" height="64" rx="11" style="fill:var(--rbA,#3a86ff)"/>
-            <rect x="49" y="262" width="36" height="32" rx="11" fill="#eef2f7"/>
+            <rect class="fist" x="49" y="262" width="36" height="32" rx="11" fill="#eef2f7"/>
             <rect class="glow" x="60" y="214" width="14" height="42" rx="5" fill="#4cf2ff" filter="url(#rbGlowF)"/>
           </g>
           <rect x="38" y="110" width="56" height="44" rx="15" style="fill:var(--rbA,#3a86ff)"/><rect x="46" y="118" width="40" height="8" rx="4" style="fill:var(--rbC,#ffd23f)"/>
@@ -1118,7 +1156,7 @@ details.exp summary{font-weight:700;cursor:pointer}
             <g class="sword"><rect class="beam" x="226" y="306" width="14" height="190" rx="7" fill="#9ff7ff" filter="url(#rbGlowF)"/><rect class="beam" x="231" y="308" width="4" height="184" rx="2" fill="#fff"/><rect x="225" y="284" width="16" height="26" rx="4" fill="#5a6380"/><rect x="219" y="282" width="28" height="6" rx="3" style="fill:var(--rbC,#ffd23f)"/></g>
             <circle cx="233" cy="207" r="15" fill="#5a6380"/>
             <rect x="210" y="204" width="46" height="64" rx="11" style="fill:var(--rbA,#3a86ff)"/>
-            <rect x="215" y="262" width="36" height="32" rx="11" fill="#eef2f7"/>
+            <rect class="fist" x="215" y="262" width="36" height="32" rx="11" fill="#eef2f7"/>
             <rect class="glow" x="226" y="214" width="14" height="42" rx="5" fill="#4cf2ff" filter="url(#rbGlowF)"/>
           </g>
           <rect x="206" y="110" width="56" height="44" rx="15" style="fill:var(--rbA,#3a86ff)"/><rect x="214" y="118" width="40" height="8" rx="4" style="fill:var(--rbC,#ffd23f)"/>
@@ -1137,6 +1175,7 @@ details.exp summary{font-weight:700;cursor:pointer}
           <rect class="glow" x="146" y="60" width="8" height="10" rx="3" fill="#4cf2ff" filter="url(#rbGlowF)"/>
         </g></g>
       </svg></div>
+      <div id="rbToys"></div>
       <div id="rbFx"><svg id="rbTrail" width="100%" height="100%" style="position:absolute;inset:0;overflow:visible"></svg></div>
       <div id="rbBowl"><svg viewBox="0 0 200 110">
         <g><circle cx="58" cy="44" r="18" fill="#ff4d6d"/><circle cx="92" cy="34" r="20" fill="#ffc04d"/><circle cx="128" cy="40" r="18" fill="#8fd14f"/><circle cx="150" cy="50" r="14" fill="#fff4d6"/><circle cx="76" cy="56" r="14" fill="#8fd14f"/><circle cx="112" cy="54" r="15" fill="#ff4d6d"/><path d="M44 40l6-10 6 10z" fill="#2e9e4f"/></g>
@@ -6558,6 +6597,7 @@ function rbCurrentPart() {
 const BOLT_SVG =
   '<path d="M50 8L88 30V70L50 92L12 70V30Z" fill="#cfd6e4" stroke="#7b8498" stroke-width="6"/><circle cx="50" cy="50" r="16" fill="#7b8498"/>';
 function robotReward(tile) {
+  rbPlayWatch();
   const from = RB.shown,
     to = rbTarget(GAME.good());
   RB.shown = to;
@@ -7327,6 +7367,7 @@ function rbGiantFlurry() {
 // ---------- endings ----------
 function robotFinish(perfect, mode) {
   RB.ending = true;
+  rbPlayStop();
   RB.timers.forEach(clearTimeout);
   RB.timers = [];
   if (!perfect) {
@@ -7385,6 +7426,7 @@ function robotFinish(perfect, mode) {
   return 8800;
 }
 function robotReset() {
+  rbPlayStop();
   RB.timers.forEach(clearTimeout);
   RB.timers = [];
   RB.ending = false;
@@ -7601,10 +7643,288 @@ setInterval(() => {
   }, 1300);
 }, 500);
 
+// ================= play time in the hangar =================
+// Between trials every finished part of the robot does its own trick: the boots are jets, the fists fly,
+// the chest is a boombox, the head spins. A tap anywhere else drops a bouncy ball, and the drone delivers
+// a crate of them. It all stops the moment the next trial starts.
+const RBP2 = { on: false, balls: [], raf: 0, last: 0, watch: 0, busy: 0, timers: [], n: 0 };
+const rbLive = () => theme === 'robot' && GAME.playTime() && !RB.ending;
+const rbLater = (ms, fn) => RBP2.timers.push(setTimeout(fn, ms));
+// called with every correct answer: opens with play time, closes when the next trial starts
+function rbPlayWatch() {
+  const t0 = performance.now();
+  clearInterval(RBP2.watch);
+  RBP2.watch = setInterval(() => {
+    const live = rbLive();
+    if (live) RBP2.on = true;
+    else if (RBP2.on) rbPlayStop();
+    else if (performance.now() - t0 > 20000) clearInterval(RBP2.watch);
+  }, 80);
+}
+function rbPlayStop() {
+  clearInterval(RBP2.watch);
+  cancelAnimationFrame(RBP2.raf);
+  RBP2.timers.forEach(clearTimeout);
+  Object.assign(RBP2, { on: false, balls: [], raf: 0, busy: 0, timers: [] });
+  $('#rbToys').innerHTML = '';
+  rbWorld.classList.remove('disco');
+  rbEl.classList.remove('jets', 'fistL', 'fistR', 'happy', 'bop');
+  $('#rbHead').classList.remove('whirl');
+  rbEl.getAnimations().forEach(a => a.cancel());
+  if (!RB.ending) rbPose('rest', 250, 'inout');
+}
+// ---------- bouncy things ----------
+const RB_BALLS = [
+  c => `<circle cx="30" cy="30" r="28" fill="${c}"/><path d="M4 22Q30 40 56 22M4 38Q30 56 56 38" stroke="#fff" stroke-width="6" fill="none"/><ellipse cx="20" cy="15" rx="8" ry="5" fill="#fff" opacity=".7"/>`,
+  c => `<circle cx="30" cy="30" r="28" fill="${c}"/><path d="M30 10l6 13 14 2-10 10 2 14-12-7-12 7 2-14-10-10 14-2z" fill="#fff"/><ellipse cx="19" cy="13" rx="7" ry="4" fill="#fff" opacity=".6"/>`,
+  c => `<path d="M30 2L54 16V44L30 58L6 44V16Z" fill="#cfd6e4"/><path d="M30 2L54 16V44L30 58Z" fill="#a9b3c6"/><circle cx="30" cy="30" r="12" fill="#3a4258"/><circle cx="30" cy="30" r="12" fill="none" stroke="${c}" stroke-width="4"/>`,
+];
+const RB_BCOL = ['#ff6b8b', '#ffd23f', '#43c96a', '#4cc9f0', '#b17cf0', '#ff9f3a'];
+function rbBall(x, y, vx, vy) {
+  const el = document.createElement('div'),
+    W = rbWorld.clientWidth,
+    s = Math.max(34, Math.min(66, W * 0.05)) * (0.8 + Math.random() * 0.5),
+    k = RBP2.n++;
+  if (RBP2.balls.length >= 16) RBP2.balls.shift().el.remove();
+  el.className = 'rbBall';
+  el.style.width = el.style.height = s + 'px';
+  el.innerHTML = `<svg viewBox="0 0 60 60">${RB_BALLS[k % 3](RB_BCOL[k % 6])}</svg>`;
+  $('#rbToys').appendChild(el);
+  RBP2.balls.push({ el, x, y, vx, vy, s, a: 0, f: [523, 587, 659, 784, 880, 1047][k % 6], fl: 0.84 + Math.random() * 0.11, b: 0 });
+  if (!RBP2.raf) {
+    RBP2.last = performance.now();
+    RBP2.raf = requestAnimationFrame(rbBallFrame);
+  }
+}
+function rbBallFrame(now) {
+  const dt = Math.min(0.04, (now - RBP2.last) / 1000),
+    W = rbWorld.clientWidth,
+    H = rbWorld.clientHeight;
+  RBP2.last = now;
+  let moving = false;
+  RBP2.balls.forEach(b => {
+    b.vy += H * 2.6 * dt;
+    b.x += b.vx * dt;
+    b.y += b.vy * dt;
+    const fl = H * b.fl - b.s / 2;
+    if (b.y > fl) {
+      b.y = fl;
+      if (b.vy > H * 0.12) tone(b.f, 0, 0.07, 'triangle', Math.min(0.13, (b.vy / H) * 0.09));
+      b.vy = b.vy > H * 0.1 ? -b.vy * 0.76 : 0;
+      b.vx *= 0.96;
+    }
+    if (b.x < b.s / 2 || b.x > W - b.s / 2) {
+      b.x = Math.max(b.s / 2, Math.min(W - b.s / 2, b.x));
+      b.vx *= -0.85;
+    }
+    if (!b.vy) b.vx *= 1 - 1.4 * dt;
+    b.a += (b.vx / b.s) * 115 * dt;
+    if (Math.abs(b.vx) > 4 || b.vy) moving = true;
+    b.el.style.transform = `translate(${(b.x - b.s / 2).toFixed(1)}px,${(b.y - b.s / 2).toFixed(1)}px) rotate(${b.a.toFixed(0)}deg)`;
+  });
+  RBP2.raf = moving ? requestAnimationFrame(rbBallFrame) : 0;
+}
+function rbKick(power) {
+  const H = rbWorld.clientHeight;
+  RBP2.balls.forEach(b => {
+    b.vy = -H * (0.9 + Math.random() * 0.7) * power;
+    b.vx += (Math.random() - 0.5) * H * 1.4;
+  });
+  if (RBP2.balls.length && !RBP2.raf) {
+    RBP2.last = performance.now();
+    RBP2.raf = requestAnimationFrame(rbBallFrame);
+  }
+}
+// ---------- the robot's tricks, one for each part ----------
+const rbSay = txt => {
+  const r = $('#rbHead').getBoundingClientRect(),
+    b = r.width ? r : rbEl.getBoundingClientRect();
+  popText(rbWorld, 'rbSay', txt, b.right + 24, b.top + 8);
+};
+const RB_TRICK = {
+  // the boots are jets: up he goes, and the landing bounces every ball on the floor
+  rbLegs() {
+    RBP2.busy = performance.now() + 1500;
+    rbEl.classList.add('jets');
+    noiseBurst(0.8, 0.14);
+    sweep(90, 420, 0.7, 'sawtooth', 0.05);
+    rbPose({ s: -22, ls: 22, e: -14, le: 14, head: -6 }, 300, 'out');
+    rbEl.animate(
+      [
+        { transform: 'translateY(0)' },
+        { transform: 'translateY(2%) scaleY(.96)', offset: 0.1 },
+        { transform: 'translateY(-24%)', offset: 0.45, easing: 'ease-in-out' },
+        { transform: 'translateY(-20%)', offset: 0.65, easing: 'ease-in' },
+        { transform: 'translateY(0)', offset: 0.92 },
+        { transform: 'translateY(0)' },
+      ],
+      { duration: 1300, easing: 'ease-out' }
+    );
+    rbLater(1190, () => {
+      rbEl.classList.remove('jets');
+      tone(70, 0, 0.35, 'sine', 0.4, 38);
+      clank();
+      retrigger(rbWorld, 'shake', 300);
+      rbKick(1);
+      rbPose('rest', 400, 'back');
+    });
+  },
+  // the chest is a boombox: coloured lights and a dance
+  rbTorso() {
+    RBP2.busy = performance.now() + 3300;
+    rbWorld.classList.add('disco');
+    const bass = [45, 45, 57, 45, 48, 48, 60, 52, 45, 45, 57, 45, 52, 55, 57, 64];
+    bass.forEach((m, i) => {
+      tone(midi(m), i * 0.19, 0.16, 'square', 0.07);
+      if (i % 2) noiseBurst(0.04, 0.1, i * 0.19);
+      else tone(110, i * 0.19, 0.12, 'sine', 0.3, 45);
+      if (i % 4 === 2) tone(midi([69, 72, 76, 81][i >> 2]), i * 0.19, 0.3, 'triangle', 0.09);
+    });
+    const moves = [
+      { s: -120, e: -30, ls: 20, le: -70, lean: -4, head: 10 },
+      { s: -20, e: 70, ls: 120, le: 30, lean: 4, head: -10 },
+      { s: -150, e: 20, ls: 150, le: -20, lean: 0, head: 0 },
+      { s: -60, e: -70, ls: 60, le: 70, lean: 0, head: 12 },
+    ];
+    for (let i = 0; i < 8; i++)
+      rbLater(i * 380, () => {
+        rbPose(moves[i % 4], 260, 'back');
+        retrigger(rbEl, 'bop', 360);
+        if (i % 2 === 0) rbKick(0.45);
+      });
+    rbLater(3080, () => {
+      rbPose('rest', 400, 'back');
+      rbWorld.classList.remove('disco');
+    });
+  },
+  rbArmL() {
+    rbFist('L');
+  },
+  rbArmR() {
+    rbFist('R');
+  },
+  // the head goes all the way round, and has something to say
+  rbHead() {
+    RBP2.busy = performance.now() + 1100;
+    retrigger($('#rbHead'), 'whirl', 900);
+    retrigger(rbEl, 'happy', 1700);
+    const w = pick(['BEEP BOOP!', 'BZZT!', 'HA HA HA!', 'WOW!', 'I AM ROBOT!']);
+    [0, 1, 2, 3, 4, 5].forEach(i => tone([660, 880, 740, 990, 830, 1320][i], i * 0.11, 0.09, 'square', 0.06));
+    rbLater(450, () => rbSay(w));
+  },
+};
+// rocket fists: the left one goes up through the roof, the right one bonks the garage door
+function rbFist(side) {
+  RBP2.busy = performance.now() + 1500;
+  const R = side === 'R',
+    aim = R ? { s: -86, e: -4, lean: 4, head: 4 } : { ls: 168, le: 4, lean: -3, head: -8 };
+  rbPose(aim, 260, 'back');
+  sweep(200, 500, 0.24, 'sine', 0.08);
+  rbLater(330, () => {
+    const W = rbWorld.clientWidth,
+      H = rbWorld.clientHeight,
+      f = $(R ? '#rbArmR .fist' : '#rbArmL .fist').getBoundingClientRect(),
+      w = rbWorld.getBoundingClientRect(),
+      x = f.left + f.width / 2 - w.left,
+      y = f.top + f.height / 2 - w.top,
+      s = rbEl.offsetWidth * 0.14,
+      tx = R ? Math.max(40, Math.min(W * 0.72, W - s * 2) - x) : 0,
+      ty = R ? H * 0.36 - y : -y - s * 3,
+      el = document.createElement('div');
+    el.className = 'rbFist';
+    el.style.width = s + 'px';
+    el.innerHTML = `<svg viewBox="0 0 60 110" style="transform:rotate(${R ? 90 : 0}deg)"><path class="rbFl" d="M14 58Q30 116 46 58Z" fill="#ff9f3a"/><path class="rbFl" d="M21 58Q30 92 39 58Z" fill="#fff6c2"/><rect x="6" y="4" width="48" height="50" rx="15" fill="#eef2f7"/><path d="M18 6v18M30 5v20M42 6v18" stroke="#b9c2d0" stroke-width="4" stroke-linecap="round"/><rect x="10" y="48" width="40" height="12" rx="4" fill="#5a6380"/></svg>`;
+    $('#rbToys').appendChild(el);
+    rbEl.classList.add('fist' + side);
+    noiseBurst(0.4, 0.14);
+    sweep(300, 900, 0.35, 'sawtooth', 0.05);
+    const at = (dx, dy) => `translate(${x + dx - s / 2}px,${y + dy - s / 2}px)`;
+    el.animate(
+      [
+        { transform: at(0, 0), easing: 'cubic-bezier(.4,0,.9,.6)' },
+        { transform: at(tx, ty), offset: 0.42, easing: 'ease-out' },
+        { transform: at(tx, ty), offset: 0.5, easing: 'cubic-bezier(.4,0,.4,1)' },
+        { transform: at(0, 0) },
+      ],
+      { duration: 1050 }
+    ).onfinish = () => {
+      el.remove();
+      rbEl.classList.remove('fist' + side);
+      clank();
+      if (RBP2.on) rbPose('rest', 400, 'back');
+    };
+    rbLater(440, () => {
+      if (R) {
+        tone(140, 0, 0.3, 'square', 0.12, 90);
+        noiseBurst(0.2, 0.2);
+        retrigger(rbDoor, 'nope', 320);
+        popText(rbWorld, 'rbSay', 'BONK!', w.left + x + tx, w.top + y + ty - 30);
+        rbKick(0.4);
+      } else {
+        clank();
+        for (let i = 0; i < 3; i++) rbBall(x + (i - 1) * 40, -30 - i * 40, (Math.random() - 0.3) * W * 0.4, 0);
+      }
+    });
+  });
+}
+// true if a tap on the robot was used for a trick
+function rbTrick(e) {
+  if (!rbLive()) return false;
+  const p = e.target.closest('.rb-part');
+  if (!p || !p.classList.contains('on')) return false;
+  RBP2.on = true;
+  if (performance.now() < RBP2.busy) return true;
+  logTap('robot ' + { rbLegs: 'boots', rbTorso: 'boombox', rbArmL: 'left fist', rbArmR: 'right fist', rbHead: 'head' }[p.id]);
+  RB_TRICK[p.id]();
+  return true;
+}
+rbWorld.addEventListener('pointerdown', e => {
+  if (!rbLive()) return;
+  if (e.target.closest('button,.rbDoor,#robot,#rbBeacon,#rbDrone')) return;
+  ac();
+  RBP2.on = true;
+  const w = rbWorld.getBoundingClientRect();
+  sweep(300, 620, 0.1, 'sine', 0.12);
+  rbBall(e.clientX - w.left, e.clientY - w.top, (Math.random() - 0.5) * w.width * 0.5, -w.height * 0.5);
+  logTap('bouncy ball');
+});
+// the drone brings a crate; it bursts open on the floor
+function rbCrate() {
+  if (!rbLive() || $('#rbToys .rbCrate')) return;
+  RBP2.on = true;
+  const d = $('#rbDrone').getBoundingClientRect(),
+    w = rbWorld.getBoundingClientRect(),
+    s = Math.max(56, w.width * 0.08),
+    x = d.left + d.width / 2 - w.left,
+    y = d.bottom - w.top,
+    fl = w.height * 0.86 - s,
+    el = document.createElement('div');
+  el.className = 'rbCrate';
+  el.style.width = s + 'px';
+  el.innerHTML =
+    '<svg viewBox="0 0 80 80"><rect x="2" y="2" width="76" height="76" rx="6" fill="#c98444"/><path d="M2 24H78M2 54H78" stroke="#9c6129" stroke-width="3"/><path d="M8 8L72 72M72 8L8 72" stroke="#a8682f" stroke-width="9"/><rect x="5" y="5" width="70" height="70" rx="4" fill="none" stroke="#8f5524" stroke-width="7"/></svg>';
+  $('#rbToys').appendChild(el);
+  sweep(900, 200, 0.55, 'sine', 0.1);
+  el.animate([{ transform: `translate(${x - s / 2}px,${y}px)` }, { transform: `translate(${x - s / 2}px,${fl}px) rotate(8deg)` }], {
+    duration: 620,
+    easing: 'ease-in',
+    fill: 'forwards',
+  }).onfinish = () => {
+    el.remove();
+    if (!RBP2.on) return;
+    noiseBurst(0.25, 0.25);
+    tone(90, 0, 0.2, 'sine', 0.3, 50);
+    [659, 784, 1047].forEach((f, i) => tone(f, 0.05 + i * 0.07, 0.2, 'triangle', 0.1));
+    for (let i = 0; i < 6; i++) rbBall(x, fl + s * 0.4, (Math.random() - 0.5) * w.width * 0.9, -w.height * (0.8 + Math.random() * 0.7));
+    retrigger(rbWorld, 'shake', 300);
+  };
+}
+
 // ---------- taps ----------
-rbEl.addEventListener('pointerdown', () => {
+rbEl.addEventListener('pointerdown', e => {
   if (RB.ending) return;
   ac();
+  if (rbTrick(e)) return;
   retrigger(rbEl, 'bop', 600);
   rbPose({ head: -14, ls: -20, le: -30 }, 160, 'out');
   setTimeout(() => rbPose('rest', 420, 'back'), 360);
@@ -7625,6 +7945,7 @@ $('#rbBeacon').addEventListener('pointerdown', () => {
 $('#rbDrone').addEventListener('pointerdown', () => {
   ac();
   retrigger($('#rbDrone'), 'flip', 750);
+  rbCrate();
   sweep(500, 1500, 0.3, 'square', 0.04);
   tone(1568, 0.3, 0.1, 'square', 0.04);
   logTap('drone');
