@@ -7,6 +7,7 @@
     python3 tests/smoke.py --channel dino   # also play full games starting on one channel
     python3 tests/smoke.py           # everything, including full games on every channel
     node --test tests/scoring.test.js        # scoring rules (instant)
+    python3 tests/play_time.py garden        # poke a channel at random during play time (~2 min each)
     python3 tests/characterize.py            # session data unchanged? (~5 min)
     python3 tests/stale_timers.py            # a new game is safe from the last one's timers (~1 min)
     python3 tests/channel_interface.py       # ocean friends, scene taps, dino note, ending previews (~1 min)
