@@ -1,125 +1,95 @@
 // ================= cube channel =================
-// Games alternate between two cubes.
-// Magic cube: each first-try correct answer fixes good/n of the scrambled stickers (they flip colour).
-// Real cube: 26 pieces that turn in layers; each correct answer plays the next part of a
-// beginner's-method solve (rubik.js), 16 milestones in all. Between trials he can spin the cube by
-// dragging and, on the real cube, turn layers by swiping; the solver carries on from wherever he left it.
+// A close-up of a desk at night. The puzzle cube hovers over a display pad; every first-try correct answer
+// plays the next part of a beginner's-method solve (rubik.js), 16 milestones in all. The solving is always
+// automatic: the player can't turn the layers, only turn the whole cube by dragging, any way he likes, to look
+// at it from every side. Everything is drawn to one scale, set by the cube (about 6 cm): the clock is twice as
+// wide, and the cat's head nearly so.
 const cbWorld = $('#cubeWorld'),
   cbCube = $('#cbCube'),
-  cbFx = $('#cbFx');
-const CB_FACES = [
-  ['front', 'rotateY(0deg)', '#2fbf71'],
-  ['right', 'rotateY(90deg)', '#e63946'],
-  ['back', 'rotateY(180deg)', '#3a86ff'],
-  ['left', 'rotateY(-90deg)', '#ff8c42'],
-  ['top', 'rotateX(90deg)', '#f4f4f4'],
-  ['bottom', 'rotateX(-90deg)', '#ffd23f'],
-];
+  cbFx = $('#cbFx'),
+  cbCat = $('#cbCat');
 const CB = {
-  st: [],
-  wrong0: 0,
-  rx: -24,
-  ry: -35,
-  spin: 8,
-  boost: 0,
+  V: new DOMMatrix(), // which way the cube is facing
+  boost: 0, // turning speed left and right, degrees a second
+  pitch: 0, // and up and down
   timers: [],
   ending: false,
   t0: 0,
   last: 0,
-  raf: 0,
-  kind: Math.random() < 0.5 ? 'magic' : 'real',
   gen: 0,
+  open: 0, // the scene is his from the moment an answer lands (until this time, then for as long as play time lasts)
 };
+const CB_COLS = ['#2fbf71', '#e63946', '#3a86ff', '#ff8c42', '#f4f4f4', '#ffd23f'];
 const cbAt = (ms, fn) => CB.timers.push(setTimeout(fn, ms));
 const cbTarget = () => GAME.progress();
+const cbLive = () => theme === 'cube' && !CB.ending && (GAME.playTime() || performance.now() < CB.open);
 
-function cbBuild() {
-  cbCube.innerHTML = CB_FACES.map(
-    ([n, r]) => `<div class="cbFace" style="--rot:${r}">${'<s></s>'.repeat(9)}</div>`
-  ).join('');
-  CB.els = [...cbCube.querySelectorAll('s')];
-}
-// every sticker: home color (its face) and current color
-function cbScramble() {
-  const st = [];
-  CB_FACES.forEach(([, , c], f) => {
-    for (let i = 0; i < 9; i++) st.push({ home: c, cur: c, center: i === 4 });
-  });
-  const movable = st.filter(s => !s.center),
-    cols = shuffle(movable.map(s => s.home));
-  movable.forEach((s, i) => (s.cur = cols[i]));
-  CB.st = st;
-  CB.wrong0 = st.filter(s => s.cur !== s.home).length;
-  cbPaint();
-}
-function cbPaint() {
-  CB.st.forEach((s, i) => CB.els[i].style.setProperty('--c', s.cur));
-}
-const cbWrong = () => CB.st.map((s, i) => i).filter(i => CB.st[i].cur !== CB.st[i].home);
-// Fix stickers by swapping pairs (keeps the color counts right) until only `left` are wrong.
-function cbSolveTo(left, animate) {
-  const changed = new Set();
-  let guard = 200;
-  while (cbWrong().length > left && guard--) {
-    const w = cbWrong(),
-      a = pick(w),
-      A = CB.st[a];
-    const b =
-      w.find(j => CB.st[j].cur === A.home && CB.st[j].home === A.cur) ?? w.find(j => CB.st[j].cur === A.home);
-    if (b === undefined) break;
-    [A.cur, CB.st[b].cur] = [CB.st[b].cur, A.cur];
-    changed.add(a);
-    changed.add(b);
-  }
-  if (!animate) {
-    cbPaint();
-    return 0;
-  }
-  [...changed].forEach((i, k) => {
-    const el = CB.els[i];
-    setTimeout(() => {
-      el.classList.add('flip');
-      setTimeout(() => el.style.setProperty('--c', CB.st[i].cur), 200);
-      setTimeout(() => el.classList.remove('flip'), 430);
-      tone(1800 + Math.random() * 500, 0, 0.03, 'square', 0.035);
-      noiseBurst(0.03, 0.05);
-    }, k * 90);
-  });
-  return changed.size;
-}
-const cbLeftFor = p => Math.round(CB.wrong0 * (1 - p));
-
-// ---------- size + slow turn ----------
+// ---------- where things stand ----------
+// Scene units. The back edge of the desk is y = 400 in both layouts. cube: centre x, y and edge.
+const CB_WIDE = {
+    box: [0, 0, 1000, 620],
+    cube: [500, 262, 158],
+    cat: [0, 0, 1],
+    clock: [0, 0, 1],
+    lamp: [0, 0, 1],
+  },
+  CB_TALL = {
+    box: [190, -290, 620, 1202],
+    cube: [392, 252, 158],
+    cat: [-128, 0, 1],
+    clock: [176, 292, 0.8],
+    lamp: [40, -150, 1],
+  };
 function cbSize() {
   const r = cbWorld.getBoundingClientRect();
-  if (r.width) cbWorld.style.setProperty('--cs', Math.round(Math.min(r.height * 0.34, r.width * 0.3)) + 'px');
+  if (!r.width) return;
+  const L = (CB.L = r.height > r.width ? CB_TALL : CB_WIDE),
+    [x, y, w, h] = L.box,
+    k = Math.min(r.width / w, r.height / h);
+  CB.k = k;
+  cbWorld.querySelectorAll('.cbArt').forEach(s => s.setAttribute('viewBox', L.box.join(' ')));
+  const put = (sel, [tx, ty, s]) =>
+    cbWorld.querySelectorAll(sel).forEach(g => g.setAttribute('transform', `translate(${tx} ${ty}) scale(${s})`));
+  put('.cbCatAt', L.cat);
+  put('.cbClockAt', L.clock);
+  put('.cbLampAt', L.lamp);
+  put('.cbPadAt', [L.cube[0] - 500, 0, 1]);
+  // the lamp's light: from the two ends of its mouth to either side of the pad
+  const [lx, ly] = L.lamp,
+    px = L.cube[0];
+  $('#cbBeam').setAttribute(
+    'd',
+    `M${202 + lx} ${214 + ly}L${384 + lx} ${72 + ly}L${px + 150} 468Q${px} 520 ${px - 150} 468Z`
+  );
+  const st = cbWorld.style;
+  st.setProperty('--cs', Math.round(L.cube[2] * k) + 'px');
+  st.setProperty('--cx', r.width / 2 + (L.cube[0] - x - w / 2) * k + 'px');
+  st.setProperty('--cy', r.height / 2 + (L.cube[1] - y - h / 2) * k + 'px');
+}
+const cbHomeView = () => new DOMMatrix().rotateAxisAngle(1, 0, 0, -26).rotateAxisAngle(0, 1, 0, -36);
+// turn the cube as seen from the front, whichever way it is facing now
+function cbTurnView(yaw, pitch) {
+  CB.V = new DOMMatrix().rotateAxisAngle(0, 1, 0, yaw).rotateAxisAngle(1, 0, 0, pitch).multiply(CB.V);
 }
 function cbLoop(now) {
-  CB.raf = requestAnimationFrame(cbLoop);
-  const dt = Math.min(50, now - (CB.last || now));
+  requestAnimationFrame(cbLoop);
+  const dt = Math.min(50, now - (CB.last || now)) / 1000;
   CB.last = now;
   if (theme !== 'cube') return;
-  CB.ry += (dt / 1000) * (CB.spin + CB.boost);
-  CB.boost *= Math.pow(0.2, dt / 1000);
-  cbCube.style.transform = `rotateX(${CB.rx}deg) rotateY(${CB.ry}deg)`;
-  const t = CB.frozen != null ? CB.frozen : GAME.playing() && CB.t0 ? (Date.now() - CB.t0) / 1000 : 0;
-  $('#cbTime').textContent = t < 600 ? t.toFixed(2) : '9:59.99';
-}
-
-function cbReward() {
-  if (CB.kind === 'real') {
-    whenCardsClear(() => rcRunTo(rcMile(), false));
-    return;
+  if (!cbDrag && (Math.abs(CB.boost) > 1 || Math.abs(CB.pitch) > 1)) {
+    // at the ending it spins upright, like a top
+    if (CB.ending) CB.V = CB.V.rotateAxisAngle(0, 1, 0, CB.boost * dt);
+    else cbTurnView(CB.boost * dt, CB.pitch * dt);
+    // it glides in play time and at the ending; once a trial starts it settles at once
+    const calm = !CB.ending && !cbLive();
+    CB.boost *= Math.pow(calm ? 1e-7 : 0.2, dt);
+    CB.pitch *= Math.pow(calm ? 1e-7 : 0.12, dt);
   }
-  const left = cbLeftFor(cbTarget());
-  whenCardsClear(() => {
-    CB.boost = 120;
-    const n = cbSolveTo(left, true);
-    if (!n) tone(988, 0, 0.15, 'triangle', 0.08);
-    setTimeout(() => tone(1319, 0, 0.12, 'sine', 0.07, 1760), n * 90 + 250);
-  });
+  cbCube.style.transform = CB.V.toString();
+  const t = CB.frozen != null ? CB.frozen : GAME.playing() && CB.t0 ? (Date.now() - CB.t0) / 1000 : 0,
+    s = CB.frozen != null ? Math.min(t, 599.99).toFixed(2) : Math.min(t, 599.9).toFixed(1);
+  if (s !== CB.shown) $('#cbTime').textContent = CB.shown = s;
 }
-
 function cbConfetti(n) {
   const r = cbCube.getBoundingClientRect(),
     w = cbWorld.getBoundingClientRect(),
@@ -128,7 +98,7 @@ function cbConfetti(n) {
   for (let i = 0; i < (n || 40); i++) {
     const b = document.createElement('i');
     b.className = 'cbBit';
-    b.style.background = CB_FACES[i % 6][2];
+    b.style.background = CB_COLS[i % 6];
     b.style.left = cx + 'px';
     b.style.top = cy + 'px';
     const a = Math.random() * 6.28,
@@ -145,137 +115,8 @@ function cbFanfare(t) {
   [523, 659, 784, 1047].forEach(f => tone(f, (t || 0) + 0.5, 1.2, 'sine', 0.06));
 }
 
-function cubeFinish(perfect, mode) {
-  if (CB.kind === 'real') return rcFinish(perfect, mode);
-  CB.ending = true;
-  CB.timers.forEach(clearTimeout);
-  CB.timers = [];
-  if (!perfect) {
-    CB.boost = 200;
-    [523, 659, 784].forEach((f, i) => tone(f, i * 0.12, 0.15, 'triangle', 0.08));
-    return 900;
-  }
-  app.classList.add('biting');
-  CB.frozen = CB.t0 ? (Date.now() - CB.t0) / 1000 : 0;
-  cbAt(200, () => {
-    CB.boost = 300;
-    cbSolveTo(0, true);
-  });
-  cbAt(1600, () => {
-    cbWorld.classList.add('solved');
-    CB.boost = 900;
-    cbFanfare();
-    ding(0.3);
-    $('#cbTimer').classList.add('press');
-    cbShow(true);
-  });
-  if (mode === 'burst') {
-    // the cube pops open into its six faces, hangs there, then snaps back together
-    cbAt(2700, () => {
-      cbWorld.style.setProperty('--gap', `calc(var(--cs) * .55)`);
-      sweep(300, 900, 0.5, 'sine', 0.08);
-      cbConfetti(30);
-    });
-    cbAt(3300, () => {
-      CB.rx = -24;
-      CB.boost = -200;
-    });
-    cbAt(4700, () => {
-      cbWorld.style.setProperty('--gap', '0px');
-      [0, 0.09, 0.18].forEach(t => tone(1500, t, 0.05, 'square', 0.06));
-      noiseBurst(0.1, 0.12, 0.2);
-    });
-    cbAt(5400, () => {
-      CB.boost = 1200;
-      cbConfetti(60);
-      cbFanfare();
-    });
-    return 7400;
-  }
-  cbAt(2000, () => cbConfetti(50));
-  [4, 13, 22, 31].forEach((k, i) => cbAt(2700 + i * 560, () => cbRipple(CB.els[k])));
-  cbAt(4900, () => {
-    CB.boost = 1000;
-    cbConfetti(60);
-    cbFanfare();
-  });
-  return 6600;
-}
-function cubeReset() {
-  CB.timers.forEach(clearTimeout);
-  CB.timers = [];
-  CB.ending = false;
-  CB.boost = 0;
-  CB.t0 = 0;
-  CB.frozen = null;
-  cbWorld.classList.remove('solved');
-  cbShow(false);
-  cbCat.classList.remove('up');
-  cbCat.firstElementChild.getAnimations().forEach(a => a.cancel());
-  cbWorld.style.setProperty('--gap', '0px');
-  cbFx.innerHTML = '';
-  $('#cbTimer').classList.remove('press');
-  CB.gen++;
-  CB.kind = CB.kind === 'real' ? 'magic' : 'real';
-  cbWorld.classList.toggle('real', CB.kind === 'real');
-  if (CB.kind === 'real') {
-    CB.spin = 0;
-    CB.rx = -28;
-    CB.ry = -38;
-    rcBuild();
-    RC.spread = 0;
-    RC.scr = rcScramble(25);
-    rcFresh();
-  } else {
-    CB.spin = 8;
-    cbBuild();
-    cbScramble();
-  }
-}
-function cubeSync() {
-  if (CB.ending) return;
-  cbSize();
-  if (GAME.playing() && !CB.t0) CB.t0 = Date.now();
-  if (CB.kind === 'real') {
-    rcSync();
-    return;
-  }
-  // keep the stickers matching progress (channel switches can change it)
-  const left = cbLeftFor(cbTarget());
-  if (cbWrong().length > left) cbSolveTo(left, false);
-  else if (cbWrong().length < left) {
-    cbScramble();
-    cbSolveTo(left, false);
-  }
-}
-
-// ---------- things to tap during play time ----------
-$('#cbTimer').addEventListener('pointerdown', () => {
-  ac();
-  retrigger($('#cbTimer'), 'press', 300);
-  tone(1760, 0, 0.08, 'square', 0.05);
-  tone(2350, 0.1, 0.1, 'square', 0.05);
-  logTap('timer');
-  if (!cbLive()) return;
-  if (CB.kind === 'real') cbShowOff();
-  else {
-    [4, 13, 22, 31].forEach((k, i) => cbAt(i * 260, () => cbLive() && cbRipple(CB.els[k])));
-    CB.boost = 900;
-  }
-});
-$('#cbLamp').addEventListener('pointerdown', () => {
-  ac();
-  cbWorld.classList.toggle('dark');
-  tone(cbWorld.classList.contains('dark') ? 300 : 600, 0, 0.06, 'square', 0.06);
-  noiseBurst(0.03, 0.08);
-  logTap('lamp');
-});
-addEventListener('resize', () => {
-  if (theme === 'cube') cbSize();
-});
-
-// ================= the real cube =================
-const RC = { cubies: [], busy: false, dirty: false, plan: null, pi: 0, scr: [], spread: 0, gen: 0 };
+// ================= the cube =================
+const RC = { cubies: [], busy: false, plan: null, pi: 0, scr: [], spread: 0 };
 const RC_COL = { U: '#f4f4f4', D: '#ffd23f', F: '#2fbf71', B: '#3a86ff', R: '#e63946', L: '#ff8c42' };
 const RC_FROT = {
   F: '',
@@ -408,11 +249,10 @@ function rcFresh() {
   RC.scr.forEach(m => rcModelTurn(...rcMoveSpec(m)));
   RC.plan = rcSolve(rcState());
   RC.pi = 0;
-  RC.dirty = false;
   rcRenderAll();
 }
 const rcEnd = m => (m <= 0 || !RC.plan ? 0 : RC.plan.marks[Math.min(16, m) - 1]);
-// play the solve up to milestone m (from wherever the cube is, if he has turned it)
+// play the solve up to milestone m
 async function rcRunTo(m, fast) {
   if (RC.busy) {
     RC.want = Math.max(RC.want || 0, m);
@@ -421,12 +261,6 @@ async function rcRunTo(m, fast) {
   RC.busy = true;
   const gen = CB.gen;
   try {
-    if (RC.dirty || !RC.plan) {
-      RC.plan = rcSolve(rcState());
-      RC.pi = 0;
-      RC.dirty = false;
-    }
-    if (!RC.plan) return;
     const end = rcEnd(m),
       n = end - RC.pi;
     if (n <= 0) {
@@ -435,40 +269,46 @@ async function rcRunTo(m, fast) {
     }
     const dur = fast ? 60 : Math.max(45, Math.min(170, 1800 / n));
     while (RC.pi < end && gen === CB.gen) {
-      // he started turning it himself: finish this part instantly and let him play
-      if (RC.skip) {
-        while (RC.pi < end) {
-          rcModelTurn(...rcMoveSpec(RC.plan.moves[RC.pi]));
-          RC.pi++;
-        }
-        rcRenderAll();
-        break;
-      }
       const [ax, l, s, q] = rcMoveSpec(RC.plan.moves[RC.pi]);
       await rcTurn(ax, l, s, q, dur * (q === 2 ? 1.4 : 1));
+      if (gen !== CB.gen) return;
       RC.pi++;
     }
-    if (gen === CB.gen) {
-      CB.boost = 40;
-      tone(1319, 0, 0.12, 'sine', 0.07, 1760);
-    }
+    if (gen === CB.gen) tone(1319, 0, 0.12, 'sine', 0.07, 1760);
   } finally {
-    RC.busy = false;
-    RC.skip = false;
-    if (RC.want && gen === CB.gen) {
+    if (gen === CB.gen) {
+      RC.busy = false;
       const w = RC.want;
       RC.want = 0;
-      rcRunTo(w, fast);
-    } else RC.want = 0;
-    const ps = RC.pendingSwipe;
-    RC.pendingSwipe = null;
-    if (ps && gen === CB.gen && !CB.ending) rcSwipe(...ps);
+      if (w) rcRunTo(w, fast);
+    }
   }
 }
-function rcSync() {
+function cbReward() {
+  CB.open = performance.now() + 2700;
+  const gen = CB.gen;
+  whenCardsClear(() => gen === CB.gen && rcRunTo(rcMile(), false));
+}
+function cubeReset() {
+  CB.timers.forEach(clearTimeout);
+  CB.gen++;
+  Object.assign(CB, { timers: [], ending: false, boost: 0, pitch: 0, t0: 0, frozen: null, open: 0, V: cbHomeView() });
+  cbDrag = null;
+  cbWorld.classList.remove('solved', 'show', 'dark');
+  cbFx.innerHTML = '';
+  cbCatRest();
+  Object.assign(RC, { busy: false, want: 0, spread: 0 });
+  rcBuild();
+  RC.scr = rcScramble(25);
+  rcFresh();
+}
+// make the cube match his progress (switching channels mid-game, ending previews)
+function cubeSync() {
+  if (CB.ending) return;
+  cbSize();
+  if (GAME.playing() && !CB.t0) CB.t0 = Date.now();
   if (RC.busy || !RC.plan) return;
   const end = rcEnd(rcMile());
-  if (RC.dirty) return; // his twists stay; the next answer re-plans
   if (end < RC.pi) rcFresh();
   while (RC.pi < end) {
     rcModelTurn(...rcMoveSpec(RC.plan.moves[RC.pi]));
@@ -476,10 +316,26 @@ function rcSync() {
   }
   rcRenderAll();
 }
-function rcFinish(perfect, mode) {
+
+// ---------- endings: lamp off, the cube glows and throws beams round the room ----------
+const CB_SHOW = [
+  [0, 0, 1, 2],
+  [1, 0, 1, 2],
+  [2, 0, 1, 2],
+];
+async function cbTurns(list, dur, go) {
+  for (const m of list) {
+    if (!go()) return false;
+    await rcTurn(...m, dur);
+  }
+  return true;
+}
+function cubeFinish(perfect, mode) {
   CB.ending = true;
+  cbDrag = null;
   CB.timers.forEach(clearTimeout);
   CB.timers = [];
+  cbCatRest();
   if (!perfect) {
     CB.boost = 200;
     [523, 659, 784].forEach((f, i) => tone(f, i * 0.12, 0.15, 'triangle', 0.08));
@@ -491,16 +347,15 @@ function rcFinish(perfect, mode) {
     const gen = CB.gen;
     while (RC.busy && gen === CB.gen) await new Promise(r => setTimeout(r, 60));
     RC.want = 0;
-    RC.skip = false;
-    RC.pendingSwipe = null;
+    CB.V = cbHomeView();
     await rcRunTo(16, true);
     if (gen !== CB.gen) return 0;
-    cbWorld.classList.add('solved');
+    cbWorld.classList.add('solved', 'show');
     CB.boost = 900;
+    cbCat.classList.add('up', 'glad');
+    cbMeow(true);
     cbFanfare();
     ding(0.3);
-    $('#cbTimer').classList.add('press');
-    cbShow(true);
     if (mode === 'burst') {
       cbAt(1000, () => {
         RC.spread = 0.55;
@@ -512,7 +367,6 @@ function rcFinish(perfect, mode) {
         cbConfetti(30);
       });
       cbAt(1600, () => {
-        CB.rx = -24;
         CB.boost = -200;
       });
       cbAt(3000, () => {
@@ -546,47 +400,11 @@ function rcFinish(perfect, mode) {
   })();
 }
 
-// ---------- gestures: drag to spin the cube; on the real cube, swipe across it to turn a layer ----------
-const rcView = () => new DOMMatrix(`rotateX(${CB.rx}deg) rotateY(${CB.ry}deg)`);
-function rcSwipe(face, dx, dy) {
-  const c = face.parentNode.rc,
-    f = face.dataset.f,
-    n = rcWorldN(c, f),
-    P = [0, 1, 2].map(i => c.pos[i] + n[i] * 0.5),
-    V = rcView();
-  const proj = v => {
-    const q = V.transformPoint(new DOMPoint(v[0], v[1], v[2]));
-    return [q.x, q.y];
-  };
-  const p0 = proj(P),
-    dl = Math.hypot(dx, dy);
-  let best = null;
-  for (const a of [0, 1, 2]) {
-    if (n[a]) continue;
-    const w = [0, 0, 0];
-    w[a] = 1;
-    const v = [w[1] * P[2] - w[2] * P[1], w[2] * P[0] - w[0] * P[2], w[0] * P[1] - w[1] * P[0]];
-    const p1 = proj(P.map((x, i) => x + v[i] * 0.05)),
-      ex = p1[0] - p0[0],
-      ey = p1[1] - p0[1],
-      el = Math.hypot(ex, ey) || 1,
-      sc = (ex * dx + ey * dy) / (el * dl);
-    if (!best || Math.abs(sc) > Math.abs(best.sc)) best = { a, sc };
-  }
-  if (!best || Math.abs(best.sc) < 0.4) return false;
-  RC.dirty = true;
-  RC.busy = true;
-  rcTurn(best.a, c.pos[best.a], best.sc > 0 ? 1 : -1, 1, 170).then(() => {
-    RC.busy = false;
-  });
-  logTap('cube turn');
-  return true;
-}
+// ---------- looking at the cube: drag anywhere to turn it, let go and it glides to a stop ----------
 let cbDrag = null;
 cbWorld.addEventListener('pointerdown', e => {
-  if (e.target.closest('#cbLamp,#cbTimer,#cbCat') || CB.ending) return;
+  if (cbDrag || e.target.closest('.cbTap') || !cbLive()) return;
   ac();
-  const face = CB.kind === 'real' && e.target.closest('.rcF');
   cbDrag = {
     x: e.clientX,
     y: e.clientY,
@@ -594,143 +412,84 @@ cbWorld.addEventListener('pointerdown', e => {
     ly: e.clientY,
     lt: performance.now(),
     vx: 0,
-    moved: false,
-    face,
-    done: false,
-    onCube: !!e.target.closest('#cbCube'),
-    st: e.target.closest('.cbFace s'),
+    vy: 0,
     id: e.pointerId,
+    face: e.target.closest('.rcF'),
   };
+  CB.boost = CB.pitch = 0;
   try {
     cbWorld.setPointerCapture(e.pointerId);
   } catch (err) {}
 });
 cbWorld.addEventListener('pointermove', e => {
   const d = cbDrag;
-  if (!d || d.done || e.pointerId !== d.id) return;
-  const dx = e.clientX - d.x,
-    dy = e.clientY - d.y;
-  if (d.face) {
-    if (Math.hypot(dx, dy) > 14) {
-      d.done = true;
-      d.moved = true;
-      if (!RC.busy) rcSwipe(d.face, dx, dy);
-      else if (!CB.ending) {
-        RC.skip = true;
-        RC.pendingSwipe = [d.face, dx, dy];
-      }
-    }
+  if (!d || e.pointerId !== d.id) return;
+  if (!cbLive()) {
+    cbDrag = null; // a trial has started
     return;
   }
-  if (!d.moved && Math.hypot(dx, dy) < 8) return;
   if (!d.moved) {
+    if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 7) return;
     d.moved = true;
-    logTap('cube spin');
+    logTap('cube turned to look');
   }
   const now = performance.now(),
-    mx = e.clientX - d.lx,
-    my = e.clientY - d.ly;
-  d.vx = (mx / Math.max(8, now - d.lt)) * 1000;
-  d.lx = e.clientX;
-  d.ly = e.clientY;
-  d.lt = now;
-  CB.ry += mx * 0.45;
-  CB.rx = Math.max(-70, Math.min(70, CB.rx - my * 0.35));
-  CB.boost = 0;
+    // a drag as long as the cube is wide is a third of a turn, on any screen
+    k = 120 / Math.max(60, CB.L.cube[2] * CB.k),
+    mx = (e.clientX - d.lx) * k,
+    my = (e.clientY - d.ly) * k,
+    dt = Math.max(8, now - d.lt) / 1000;
+  d.vx = d.vx * 0.6 + (mx / dt) * 0.4;
+  d.vy = d.vy * 0.6 + (-my / dt) * 0.4;
+  Object.assign(d, { lx: e.clientX, ly: e.clientY, lt: now });
+  cbTurnView(mx, -my);
+  cbLook(e.clientX, e.clientY);
 });
 const cbUp = e => {
   const d = cbDrag;
   if (!d || e.pointerId !== d.id) return;
   cbDrag = null;
+  if (!cbLive()) return;
   if (!d.moved) {
-    if (cbLive() && d.onCube) {
-      if (d.face) cbPopPiece(d.face);
-      else if (d.st) cbRipple(d.st);
-      logTap('cube sticker');
-    } else if (CB.kind === 'magic' && d.onCube) {
-      CB.boost = CB.boost > 0 ? -600 : 600;
-      CB.rx = CB.rx < -10 ? 18 : -24;
-      sweep(400, 700, 0.25, 'triangle', 0.06);
-      [0, 0.08, 0.16].forEach(t => tone(1900, t, 0.03, 'square', 0.03));
-      logTap('cube');
-    } else if (d.face) {
-      tone(1700, 0, 0.03, 'square', 0.03);
-    }
+    if (d.face) cbPopPiece(d.face);
     return;
   }
-  if (!d.face) CB.boost = Math.max(-900, Math.min(900, d.vx * 0.45));
+  if (performance.now() - d.lt > 90) return; // he stopped before letting go: it stays just so
+  const lim = v => Math.max(-900, Math.min(900, v));
+  CB.boost = lim(d.vx);
+  CB.pitch = lim(d.vy);
 };
 cbWorld.addEventListener('pointerup', cbUp);
 cbWorld.addEventListener('pointercancel', cbUp);
 
-// ================= play time at the desk =================
-// Between trials: every sticker plays a note (the magic cube ripples, the real one pops the piece out),
-// the timer starts a show-off routine, and the cat wakes up to swat the cube. With the lamp off it all glows.
-const cbLive = () => theme === 'cube' && GAME.playTime() && !CB.ending;
+// ---------- other things to do in play time ----------
 const CB_NOTES = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568];
-function cbNote(i) {
-  tone(CB_NOTES[i], 0, 0.35, 'triangle', 0.15);
-  tone(CB_NOTES[i] * 2, 0, 0.2, 'sine', 0.05);
-}
-// magic cube: the sticker he touched flips, and the flip spreads across that side and round to the rest
-function cbRipple(s) {
-  const k = CB.els.indexOf(s);
-  if (k < 0) return;
-  const f = Math.floor(k / 9),
-    r = Math.floor((k % 9) / 3),
-    c = k % 3;
-  cbNote(k % 9);
-  [2, 4].forEach((n, j) => tone(CB_NOTES[(k + n) % 9], 0.1 + j * 0.09, 0.25, 'triangle', 0.07));
-  CB.els.forEach((el, i) => {
-    const same = Math.floor(i / 9) === f,
-      d = same ? Math.hypot(Math.floor((i % 9) / 3) - r, (i % 3) - c) * 85 : 260 + ((i * 37) % 9) * 45;
-    el.animate(
-      [
-        { transform: 'none', filter: 'brightness(1)' },
-        { transform: 'scale(.45) rotate(90deg)', filter: 'brightness(1.9)' },
-        { transform: 'scale(1.06) rotate(180deg)', filter: 'brightness(1.3)', offset: 0.8 },
-        { transform: 'rotate(180deg)', filter: 'brightness(1)' },
-      ],
-      { duration: 420, delay: d, easing: 'ease-out' }
-    );
-  });
-  CB.boost = (c - 1) * 220 || 60;
-}
-// real cube: the piece under the finger pops out and springs back
+// a tap on the cube: that piece pops out, plays its note and springs back where it was
 function cbPopPiece(face) {
   const c = face.parentNode.rc,
-    s = face.dataset.f;
-  if (!c || RC.busy) return;
-  cbNote((c.home[0] + 1) * 3 + ((c.home[1] + 1 + RC_FACES.indexOf(s)) % 3));
+    f = CB_NOTES[(c.home[0] + 1) * 3 + ((c.home[1] + 1 + RC_FACES.indexOf(face.dataset.f)) % 3)];
+  tone(f, 0, 0.35, 'triangle', 0.15);
+  tone(f * 2, 0, 0.2, 'sine', 0.05);
+  logTap('cube sticker');
+  if (RC.busy) return;
+  const gen = CB.gen;
   c.el.style.transition = 'transform .13s ease-out';
   c.el.style.transform = rcTf({ pos: c.pos.map(v => v * 1.5), M: c.M });
   const back = () => {
+    if (gen !== CB.gen) return;
     if (RC.busy) return void setTimeout(back, 120);
     c.el.style.transition = 'transform .4s cubic-bezier(.3,1.9,.5,1)';
     c.el.style.transform = rcTf(c);
   };
   setTimeout(back, 150);
 }
-// the show-off: a flurry of slice turns there and back, so the puzzle ends exactly as he left it
-const CB_SHOW = [
-  [0, 0, 1, 2],
-  [1, 0, 1, 2],
-  [2, 0, 1, 2],
-];
-async function cbTurns(list, dur, go) {
-  for (const m of list) {
-    if (!go()) return false;
-    await rcTurn(...m, dur);
-  }
-  return true;
-}
+// the clock sets off a show-off routine: slices there and back, so the puzzle ends exactly as it was
 async function cbShowOff() {
   if (RC.busy) return;
   RC.busy = true;
-  RC.skip = false;
   const gen = CB.gen,
     was = RC.cubies.map(c => ({ pos: c.pos.slice(), M: c.M.map(v => v.slice()) })),
-    go = () => gen === CB.gen && !RC.skip && cbLive(),
+    go = () => gen === CB.gen && !RC.want && cbLive(),
     twist = [
       [0, 1, 1, 1],
       [0, -1, -1, 1],
@@ -740,80 +499,111 @@ async function cbShowOff() {
     undo = l => l.map(([a, b, s, q]) => [a, b, -s, q]).reverse();
   CB.boost = 520;
   [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => tone(f, i * 0.16, 0.2, 'square', 0.05));
-  try {
-    const all = [...CB_SHOW, ...twist, ...undo(twist), ...undo(CB_SHOW)];
-    const ok = await cbTurns(all, 125, go);
-    if (ok) {
-      cbConfetti(24);
-      [1047, 1319, 1568].forEach((f, i) => tone(f, i * 0.07, 0.3, 'triangle', 0.1));
-    }
-  } finally {
-    if (gen === CB.gen) {
-      RC.cubies.forEach((c, i) => Object.assign(c, { pos: was[i].pos, M: was[i].M }));
-      rcRenderAll();
-      RC.busy = false;
-      RC.skip = false;
-      const w = RC.want,
-        ps = RC.pendingSwipe;
-      RC.want = 0;
-      RC.pendingSwipe = null;
-      if (w) rcRunTo(w, false);
-      else if (ps && !CB.ending) rcSwipe(...ps);
-    }
+  const ok = await cbTurns([...CB_SHOW, ...twist, ...undo(twist), ...undo(CB_SHOW)], 125, go);
+  if (gen !== CB.gen) return;
+  RC.cubies.forEach((c, i) => Object.assign(c, was[i]));
+  rcRenderAll();
+  RC.busy = false;
+  if (ok) {
+    cbConfetti(24);
+    [1047, 1319, 1568].forEach((f, i) => tone(f, i * 0.07, 0.3, 'triangle', 0.1));
   }
+  const w = RC.want;
+  RC.want = 0;
+  if (w) rcRunTo(w, false);
 }
-// the cat: asleep on the desk until he taps it, then it leaps up and gives the cube a good swat
-const cbCat = $('#cbCat');
+$('#cbTimer').addEventListener('pointerdown', () => {
+  if (!cbLive()) return;
+  ac();
+  retrigger($('#cbTimer'), 'press', 300);
+  tone(1760, 0, 0.08, 'square', 0.05);
+  tone(2350, 0.1, 0.1, 'square', 0.05);
+  logTap('clock');
+  cbShowOff();
+});
+$('#cbLamp').addEventListener('pointerdown', () => {
+  if (!cbLive()) return;
+  ac();
+  cbWorld.classList.toggle('dark');
+  tone(cbWorld.classList.contains('dark') ? 300 : 600, 0, 0.06, 'square', 0.06);
+  noiseBurst(0.03, 0.08);
+  logTap('lamp');
+});
+addEventListener('resize', () => {
+  if (theme === 'cube') cbSize();
+});
+
+// ---------- the cat: dozing with its chin on the desk until he taps it ----------
 function cbMeow(a) {
   sweep(a ? 620 : 520, a ? 1050 : 820, 0.16, 'triangle', 0.16, 0, 9, 25);
   sweep(a ? 1050 : 820, a ? 480 : 430, 0.3, 'triangle', 0.16, 0.16, 9, 25);
 }
+// its near arm runs from the shoulder to a paw at (x, y), both in the cat's own place in the scene
+function cbArm(x, y) {
+  const d = `M698 374Q${(698 + x) / 2 + (y - 374) * 0.12} ${(374 + y) / 2 + 24} ${x} ${y}`;
+  $('#cbArm').setAttribute('d', d);
+  const turn = Math.max(-70, Math.min(12, (y - 420) * 0.5));
+  $('#cbPaw').setAttribute('transform', `translate(${x} ${y}) rotate(${turn})`);
+}
+// eyes on the finger, or on the cube
+function cbLook(px, py) {
+  const r = $('#cbHead').getBoundingClientRect(),
+    dx = px - r.left - r.width / 2,
+    dy = py - r.top - r.height / 2,
+    d = Math.hypot(dx, dy) || 1;
+  $('#cbPupils').setAttribute('transform', `translate(${((dx / d) * 11).toFixed(1)} ${((dy / d) * 8).toFixed(1)})`);
+}
+function cbCatRest() {
+  clearTimeout(CB.catT);
+  cancelAnimationFrame(CB.swat);
+  cbCat.classList.remove('up', 'glad', 'meow');
+  cbArm(712, 424);
+}
 cbCat.addEventListener('pointerdown', () => {
-  if (CB.ending || cbCat.classList.contains('up')) return;
+  if (!cbLive() || cbCat.classList.contains('up')) return;
   ac();
   logTap('cat');
-  const live = cbLive();
-  cbCat.classList.add('up');
-  cbMeow(live);
-  clearTimeout(CB.catT);
-  CB.catT = setTimeout(() => cbCat.classList.remove('up'), live ? 1900 : 1000);
-  if (!live) return;
-  const a = cbCat.getBoundingClientRect(),
-    b = cbCube.getBoundingClientRect(),
-    dx = b.right - a.left - a.width * 0.35,
-    dy = b.top + b.height * 0.55 - (a.top + a.height / 2);
-  cbCat.firstElementChild.animate(
-    [
-      { transform: 'none', easing: 'ease-out' },
-      { transform: 'scale(1.06,.86)', offset: 0.14, easing: 'cubic-bezier(.3,.6,.5,1)' },
-      { transform: `translate(${dx}px,${dy - 40}px) rotate(-16deg)`, offset: 0.36 },
-      { transform: `translate(${dx - 18}px,${dy}px) rotate(12deg)`, offset: 0.46, easing: 'ease-in' },
-      { transform: 'translate(0,0) scale(1.06,.9)', offset: 0.78 },
-      { transform: 'none' },
-    ],
-    { duration: 1500 }
-  );
-  cbAt(620, () => {
-    if (!cbLive()) return;
-    noiseBurst(0.12, 0.18);
-    sweep(500, 1400, 0.4, 'sine', 0.12);
-    CB.boost = -1100;
-    cbConfetti(14);
-    if (CB.kind === 'magic') cbRipple(CB.els[4]);
-  });
-  cbAt(1170, () => tone(110, 0, 0.12, 'sine', 0.25, 60));
+  const gen = CB.gen,
+    r = cbCube.getBoundingClientRect();
+  cbCat.classList.add('up', 'meow');
+  cbLook(r.left + r.width / 2, r.top + r.height / 2);
+  cbMeow(true);
+  cbAt(420, () => cbCat.classList.remove('meow'));
+  // reach out, bat the cube, and take the paw back
+  const [cx, cy, s] = CB.L.cube,
+    tx = cx - CB.L.cat[0] + s * 0.86,
+    ty = cy + 4,
+    t0 = performance.now() + 430;
+  let hit = false;
+  // how far along the reach: a little wind-up, a quick strike, then back
+  const reach = t =>
+    t < 0.3 ? -0.18 * Math.sin((t / 0.3) * Math.PI) : t < 0.44 ? (t - 0.3) / 0.14 : Math.max(0, Math.min(1, 2 - t * 2));
+  const step = now => {
+    if (gen !== CB.gen || !cbCat.classList.contains('up')) return;
+    if (!cbLive()) return cbCatRest();
+    const t = Math.max(0, (now - t0) / 1000),
+      k = reach(t),
+      e = k > 0 ? k * k * (3 - 2 * k) : k;
+    cbArm(712 + (tx - 712) * e, 424 + (ty - 424) * e);
+    if (t > 0.42 && !hit) {
+      hit = true;
+      noiseBurst(0.12, 0.18);
+      sweep(500, 1400, 0.4, 'sine', 0.12);
+      CB.boost = -1100;
+      CB.pitch = 160;
+      cbConfetti(14);
+    }
+    if (t < 1.05) CB.swat = requestAnimationFrame(step);
+  };
+  CB.swat = requestAnimationFrame(step);
+  CB.catT = setTimeout(cbCatRest, 2400);
 });
-
-// ---------- the light show at the end: lamp off, the cube glows and throws beams round the room ----------
-function cbShow(on) {
-  cbWorld.classList.toggle('show', !!on);
-}
 
 window.__cube = { CB, RC, run: rcRunTo, sync: cubeSync, state: rcState, solved: () => rcIsSolved(rcState()) }; // for tests
 
 registerChannel('cube', {
   name: 'Cube',
-  thumb: `<rect width="160" height="100" fill="#34446b"/><circle cx="26" cy="24" r="16" fill="#3d4f7c"/><circle cx="138" cy="30" r="10" fill="#3d4f7c"/><rect y="72" width="160" height="28" fill="#a8744a"/><rect y="72" width="160" height="4" fill="#c48a5a"/><ellipse cx="80" cy="84" rx="46" ry="6" fill="#7a5233" opacity=".6"/><path d="M80 13L125.1 39.5L125.1 90.5L80.0 117.0L34.9 90.5L34.9 39.5Z" fill="#1d2230"/><path d="M80.0 15.4L92.3 22.5L80.0 29.6L67.7 22.5Z" fill="#f4f4f4"/><path d="M65.3 23.9L77.6 31.0L65.3 38.1L53.0 31.0Z" fill="#f4f4f4"/><path d="M50.6 32.4L62.9 39.5L50.6 46.6L38.3 39.5Z" fill="#f4f4f4"/><path d="M94.7 23.9L107.0 31.0L94.7 38.1L82.4 31.0Z" fill="#f4f4f4"/><path d="M80.0 32.4L92.3 39.5L80.0 46.6L67.7 39.5Z" fill="#f4f4f4"/><path d="M65.3 40.9L77.6 48.0L65.3 55.1L53.0 48.0Z" fill="#f4f4f4"/><path d="M109.4 32.4L121.7 39.5L109.4 46.6L97.1 39.5Z" fill="#f4f4f4"/><path d="M94.7 40.9L107.0 48.0L94.7 55.1L82.4 48.0Z" fill="#f4f4f4"/><path d="M80.0 49.4L92.3 56.5L80.0 63.6L67.7 56.5Z" fill="#f4f4f4"/><path d="M37.1 41.5L49.4 48.7L49.4 63.0L37.1 55.8Z" fill="#2fbf71"/><path d="M37.1 58.5L49.4 65.7L49.4 80.0L37.1 72.8Z" fill="#2fbf71"/><path d="M37.1 75.5L49.4 82.7L49.4 97.0L37.1 89.8Z" fill="#2fbf71"/><path d="M51.8 50.0L64.1 57.2L64.1 71.5L51.8 64.3Z" fill="#2fbf71"/><path d="M51.8 67.0L64.1 74.2L64.1 88.5L51.8 81.3Z" fill="#2fbf71"/><path d="M51.8 84.0L64.1 91.2L64.1 105.5L51.8 98.3Z" fill="#2fbf71"/><path d="M66.5 58.5L78.8 65.7L78.8 80.0L66.5 72.8Z" fill="#2fbf71"/><path d="M66.5 75.5L78.8 82.7L78.8 97.0L66.5 89.8Z" fill="#2fbf71"/><path d="M66.5 92.5L78.8 99.7L78.8 114.0L66.5 106.8Z" fill="#2fbf71"/><path d="M81.2 65.7L93.5 58.5L93.5 72.8L81.2 80.0Z" fill="#e63946"/><path d="M81.2 82.7L93.5 75.5L93.5 89.8L81.2 97.0Z" fill="#e63946"/><path d="M81.2 99.7L93.5 92.5L93.5 106.8L81.2 114.0Z" fill="#e63946"/><path d="M95.9 57.2L108.2 50.0L108.2 64.3L95.9 71.5Z" fill="#e63946"/><path d="M95.9 74.2L108.2 67.0L108.2 81.3L95.9 88.5Z" fill="#e63946"/><path d="M95.9 91.2L108.2 84.0L108.2 98.3L95.9 105.5Z" fill="#e63946"/><path d="M110.6 48.7L122.9 41.5L122.9 55.8L110.6 63.0Z" fill="#e63946"/><path d="M110.6 65.7L122.9 58.5L122.9 72.8L110.6 80.0Z" fill="#e63946"/><path d="M110.6 82.7L122.9 75.5L122.9 89.8L110.6 97.0Z" fill="#e63946"/><path d="M58 22l3-6 3 6-6-3h6z" fill="#ffd23f" opacity=".9"/>`,
+  thumb: `<rect width="160" height="100" fill="#2b3a86"/><circle cx="104" cy="14" r="7" fill="#fff3c4"/><g fill="#fff"><circle cx="60" cy="12" r="1"/><circle cx="84" cy="8" r="1"/><circle cx="14" cy="34" r="1"/></g><path d="M112 34L114 12 127 22ZM152 34L150 12 137 22Z" fill="#5d6884"/><ellipse cx="132" cy="42" rx="25" ry="21" fill="#5d6884"/><ellipse cx="122" cy="40" rx="6" ry="6.5" fill="#ffe07a"/><ellipse cx="142" cy="40" rx="6" ry="6.5" fill="#ffe07a"/><ellipse cx="120.5" cy="41" rx="3" ry="4.5" fill="#22283a"/><ellipse cx="140.5" cy="41" rx="3" ry="4.5" fill="#22283a"/><ellipse cx="132" cy="54" rx="11" ry="7" fill="#eef2f8"/><path d="M129.5 49h5l-2.5 3z" fill="#ff7eb6"/><rect y="64" width="160" height="36" fill="#c98f62"/><rect y="64" width="160" height="3" fill="#e0ab7c"/><ellipse cx="119" cy="67" rx="7" ry="5" fill="#eef2f8"/><ellipse cx="146" cy="67" rx="7" ry="5" fill="#eef2f8"/><rect x="8" y="46" width="44" height="28" rx="6" fill="#ff6b5b"/><rect x="12" y="51" width="36" height="14" rx="3" fill="#10161f"/><path d="M17 58h26" stroke="#8fff9f" stroke-width="4" stroke-dasharray="5 2"/><path d="M8 8L30 -2 44 20 26 32Z" fill="#ffb020"/><ellipse cx="80" cy="83" rx="24" ry="6" fill="#3a4463"/><ellipse cx="80" cy="83" rx="17" ry="4" fill="none" stroke="#6ff0ff" stroke-width="1.6"/><path d="M80 25L99.5 35V60L80 70 60.5 60V35Z" fill="#14161d"/><path d="M80 27l6 3-6 3-6-3z" fill="#3a86ff"/><path d="M74 30l6 3-6 3-6-3z" fill="#3a86ff"/><path d="M68 33l6 3-6 3-6-3z" fill="#f4f4f4"/><path d="M86 30l6 3-6 3-6-3z" fill="#e63946"/><path d="M80 33l6 3-6 3-6-3z" fill="#ffd23f"/><path d="M74 36l6 3-6 3-6-3z" fill="#f4f4f4"/><path d="M92 33l6 3-6 3-6-3z" fill="#ffd23f"/><path d="M86 36l6 3-6 3-6-3z" fill="#f4f4f4"/><path d="M80 39l6 3-6 3-6-3z" fill="#3a86ff"/><path d="M62 37l5.2 2.6v5.8l-5.2-2.6z" fill="#3a86ff"/><path d="M62 44l5.2 2.6v5.8l-5.2-2.6z" fill="#ff8c42"/><path d="M62 51l5.2 2.6v5.8l-5.2-2.6z" fill="#3a86ff"/><path d="M68 40l5.2 2.6v5.8l-5.2-2.6z" fill="#2fbf71"/><path d="M68 47l5.2 2.6v5.8l-5.2-2.6z" fill="#ff8c42"/><path d="M68 54l5.2 2.6v5.8l-5.2-2.6z" fill="#2fbf71"/><path d="M74 43l5.2 2.6v5.8l-5.2-2.6z" fill="#ff8c42"/><path d="M74 50l5.2 2.6v5.8l-5.2-2.6z" fill="#3a86ff"/><path d="M74 57l5.2 2.6v5.8l-5.2-2.6z" fill="#2fbf71"/><path d="M80.8 45.6l5.2-2.6v5.8l-5.2 2.6z" fill="#ffd23f"/><path d="M80.8 52.6l5.2-2.6v5.8l-5.2 2.6z" fill="#f4f4f4"/><path d="M80.8 59.6l5.2-2.6v5.8l-5.2 2.6z" fill="#ffd23f"/><path d="M86.8 42.6l5.2-2.6v5.8l-5.2 2.6z" fill="#e63946"/><path d="M86.8 49.6l5.2-2.6v5.8l-5.2 2.6z" fill="#ffd23f"/><path d="M86.8 56.6l5.2-2.6v5.8l-5.2 2.6z" fill="#f4f4f4"/><path d="M92.8 39.6l5.2-2.6v5.8l-5.2 2.6z" fill="#ffd23f"/><path d="M92.8 46.6l5.2-2.6v5.8l-5.2 2.6z" fill="#ffd23f"/><path d="M92.8 53.6l5.2-2.6v5.8l-5.2 2.6z" fill="#e63946"/>`,
   label: 'Cube cam 6',
   lead: 'Listen carefully and solve the cube!',
   win: 'Solved! Every side matches!',
