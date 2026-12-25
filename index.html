@@ -7710,6 +7710,7 @@ function rbCurrentPart() {
   return rbPart(Math.max(0, RB.shown - 1));
 }
 function robotReward() {
+  setTimeout(rgWarm, 900);
   rbPlayWatch();
   const from = RB.shown,
     to = rbTarget(GAME.good());
@@ -8038,9 +8039,14 @@ function rgThird(n) {
 }
 // one plucked string as a sound buffer; soft: how fast its brightness dies, keep: how long it rings
 const RG_STR = new Map();
+const RG = { want: null, warm: false };
 function rgString(a, note, secs, soft, keep, take) {
   const key = [a.sampleRate, note, secs, soft, keep, take].join();
   if (RG_STR.has(key)) return RG_STR.get(key);
+  if (RG.want) {
+    RG.want.push([note, secs, soft, keep, take]);
+    return { b: a.createBuffer(1, 1, a.sampleRate), rate: 1 };
+  }
   const sr = a.sampleRate,
     f = midi(note),
     N = Math.max(8, Math.floor(sr / f - soft)),
@@ -8055,6 +8061,24 @@ function rgString(a, note, secs, soft, keep, take) {
   const out = { b, rate: f / (sr / (N + soft)) };
   RG_STR.set(key, out);
   return out;
+}
+// Making the strings takes a slow tablet a moment, so they are made one at a time early in the game: a dry run
+// through the theme lists the ones it needs.
+function rgWarm() {
+  const a = ac();
+  if (RG.warm || !a || !S.sfx || MUTED || !window.OfflineAudioContext) return;
+  RG.warm = true;
+  const dry = new OfflineAudioContext(2, 1, a.sampleRate);
+  RG.want = [];
+  rockTheme(dry, dry.destination, 0);
+  const todo = RG.want;
+  RG.want = null;
+  const next = () => {
+    if (!todo.length) return;
+    rgString(a, ...todo.shift());
+    setTimeout(next, 50);
+  };
+  next();
 }
 function rgCurve(k) {
   const c = new Float32Array(2048);
