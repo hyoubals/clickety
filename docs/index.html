@@ -7514,6 +7514,7 @@ function rbCurrentPart() {
   return rbPart(Math.max(0, RB.shown - 1));
 }
 function robotReward() {
+  setTimeout(rgWarm, 900);
   rbPlayWatch();
   const from = RB.shown,
     to = rbTarget(GAME.good());
@@ -7777,7 +7778,6 @@ function rbSlash(f, big) {
   RB.timers.push(setTimeout(() => rbPose('guard', 480, 'back'), hit + 280));
 }
 
-// ---------- fanfare with aura (original): riser, wide brass, strings, timpani, sub boom, bells, hall ----------
 function noiseBuf(a) {
   if (!a._nb) {
     const b = a.createBuffer(1, a.sampleRate, a.sampleRate),
@@ -7787,177 +7787,318 @@ function noiseBuf(a) {
   }
   return a._nb;
 }
-function fanfare() {
-  const a = ac();
-  if (!a || !S.sfx) return;
-  const T = a.currentTime + 0.05,
-    bus = a.createGain(),
-    comp = a.createDynamicsCompressor(),
-    send = a.createGain(),
-    rv = reverb();
-  bus.gain.value = 0.72;
-  send.gain.value = 0.55;
-  bus.connect(comp);
-  comp.connect(a.destination);
-  if (rv) {
-    bus.connect(send);
-    send.connect(rv);
+// ---------- the winning theme (original): electric guitars, bass and drums, 148 bpm in E ----------
+// Four bars and a last chord that lands just as the plate comes up. Two rhythm guitars, one on each side, chug
+// and hit power chords; a lead guitar sings on top and a second one joins it in thirds from bar three. The
+// guitars are plucked strings (Karplus-Strong) driven hard through a make-believe amplifier.
+const RG_BEAT = 6.5 / 16;
+// rhythm: [beat, root note, beats, muted chug?]
+const RG_RIFF = [];
+[
+  [0, 40, 'X...mmm.X.mmX.mm'],
+  [4, 0, 'C...cccc' + 'D...dddd'],
+  [8, 40, 'X...mmmmX.mmX.mm'],
+  [12, 0, 'C...ccccD...D.D.'],
+].forEach(([at, , bar], b) =>
+  [...bar].forEach((c, n) => {
+    if (c === '.') return;
+    const hit = c === c.toUpperCase(),
+      root = { C: 36, D: 38, X: [40, 40, 43, 45][Math.floor(n / 4)], M: 40 }[c.toUpperCase()];
+    let len = 1;
+    while (n + len < 16 && bar[n + len] === '.') len++;
+    RG_RIFF.push([at + n / 4, root, hit ? len / 4 : 0.2, !hit]);
+  })
+);
+// lead: [beat, note, beats, slide up from this many notes below]
+const RG_LEAD = [
+  [0, 76, 1.5, 2],
+  [1.5, 78, 0.5],
+  [2, 79, 1],
+  [3, 81, 1],
+  [4, 83, 1.5, 2],
+  [5.5, 81, 0.5],
+  [6, 78, 1],
+  [7, 74, 0.5],
+  [7.5, 78, 0.5],
+  [8, 76, 0.75],
+  [8.75, 71, 0.25],
+  [9, 76, 0.5],
+  [9.5, 79, 0.5],
+  [10, 83, 1, 2],
+  [11, 86, 1],
+  [12, 88, 1.5, 2],
+  [13.5, 86, 0.5],
+  [14, 81, 0.25],
+  [14.25, 83, 0.25],
+  [14.5, 86, 0.25],
+  [14.75, 88, 0.25],
+  [15, 86, 0.5],
+  [15.5, 87, 0.5],
+];
+const RG_SCALE = [0, 2, 3, 5, 7, 8, 10]; // E minor, for the second guitar a third below
+function rgThird(n) {
+  const k = n - 40,
+    d = RG_SCALE.indexOf(k % 12);
+  return d < 0 ? n - 4 : 40 + 12 * Math.floor(k / 12) + (d < 2 ? RG_SCALE[d + 5] - 12 : RG_SCALE[d - 2]);
+}
+// one plucked string as a sound buffer; soft: how fast its brightness dies, keep: how long it rings
+const RG_STR = new Map();
+const RG = { want: null, warm: false };
+function rgString(a, note, secs, soft, keep, take) {
+  const key = [a.sampleRate, note, secs, soft, keep, take].join();
+  if (RG_STR.has(key)) return RG_STR.get(key);
+  if (RG.want) {
+    RG.want.push([note, secs, soft, keep, take]);
+    return { b: a.createBuffer(1, 1, a.sampleRate), rate: 1 };
   }
-  const m = n => midi(n);
-  const brass = (f, t, d, vol, pan) => {
-    const t0 = T + t,
-      g = a.createGain(),
-      lp = a.createBiquadFilter(),
-      p = a.createStereoPanner ? a.createStereoPanner() : null;
-    lp.type = 'lowpass';
-    lp.Q.value = 1.5;
-    lp.frequency.setValueAtTime(500, t0);
-    lp.frequency.linearRampToValueAtTime(3200, t0 + 0.07);
-    lp.frequency.linearRampToValueAtTime(1600, t0 + d);
-    [-9, 0, 9].forEach(c => {
-      const o = a.createOscillator();
-      o.type = 'sawtooth';
-      o.frequency.value = f;
-      o.detune.value = c;
-      o.connect(lp);
-      o.start(t0);
-      o.stop(t0 + d + 0.2);
-    });
-    g.gain.setValueAtTime(0.0001, t0);
-    g.gain.exponentialRampToValueAtTime(vol, t0 + 0.05);
-    g.gain.setValueAtTime(vol * 0.85, t0 + d * 0.7);
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + 0.15);
-    lp.connect(g);
-    if (p) {
-      p.pan.value = pan || 0;
-      g.connect(p);
-      p.connect(bus);
-    } else g.connect(bus);
+  const sr = a.sampleRate,
+    f = midi(note),
+    N = Math.max(8, Math.floor(sr / f - soft)),
+    len = Math.floor(sr * secs),
+    b = a.createBuffer(1, len, sr),
+    d = b.getChannelData(0),
+    x = new Float32Array(N),
+    pick = Math.max(1, Math.round(N * 0.13));
+  for (let i = 0; i < N; i++) x[i] = Math.random() * 2 - 1;
+  for (let i = 0; i < N; i++) d[i] = 0.5 * (x[i] - x[(i + N - pick) % N]);
+  for (let i = N; i < len; i++) d[i] = keep * ((1 - soft) * d[i - N] + soft * d[i - N > 0 ? i - N - 1 : 0]);
+  const out = { b, rate: f / (sr / (N + soft)) };
+  RG_STR.set(key, out);
+  return out;
+}
+// Making the strings takes a slow tablet a moment, so they are made one at a time early in the game: a dry run
+// through the theme lists the ones it needs.
+function rgWarm() {
+  const a = ac();
+  if (RG.warm || !a || !S.sfx || MUTED || !window.OfflineAudioContext) return;
+  RG.warm = true;
+  const dry = new OfflineAudioContext(2, 1, a.sampleRate);
+  RG.want = [];
+  rockTheme(dry, dry.destination, 0);
+  const todo = RG.want;
+  RG.want = null;
+  const next = () => {
+    if (!todo.length) return;
+    rgString(a, ...todo.shift());
+    setTimeout(next, 50);
   };
-  const pad = (notes, t, d, vol) =>
-    notes.forEach(n => {
-      const t0 = T + t,
-        g = a.createGain(),
-        lp = a.createBiquadFilter();
-      lp.type = 'lowpass';
-      lp.frequency.value = 1800;
-      [-14, 14].forEach(c => {
-        const o = a.createOscillator();
-        o.type = 'sawtooth';
-        o.frequency.value = m(n);
-        o.detune.value = c;
-        o.connect(lp);
-        o.start(t0);
-        o.stop(t0 + d + 1);
-      });
-      g.gain.setValueAtTime(0.0001, t0);
-      g.gain.exponentialRampToValueAtTime(vol, t0 + 0.5);
-      g.gain.setValueAtTime(vol, t0 + d);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + 0.9);
-      lp.connect(g);
-      g.connect(bus);
-    });
-  const timp = (t, big) => {
-    const t0 = T + t,
-      o = a.createOscillator(),
-      g = a.createGain();
-    o.frequency.setValueAtTime(big ? 70 : 82, t0);
-    o.frequency.exponentialRampToValueAtTime(big ? 48 : 62, t0 + 0.4);
-    g.gain.setValueAtTime(big ? 0.55 : 0.3, t0);
-    g.gain.exponentialRampToValueAtTime(0.001, t0 + (big ? 0.9 : 0.4));
-    o.connect(g);
-    g.connect(bus);
-    o.start(t0);
-    o.stop(t0 + 1);
-  };
-  const noise = (t, d, type, f0, f1, vol, attack) => {
-    const t0 = T + t,
+  next();
+  reverb();
+}
+function rgCurve(k) {
+  const c = new Float32Array(2048);
+  for (let i = 0; i < 2048; i++) c[i] = Math.tanh(k * (i / 1023.5 - 1) + 0.12) - Math.tanh(0.12);
+  return c;
+}
+function rockTheme(a, dest, T) {
+  const at = b => T + b * RG_BEAT,
+    filt = (type, f, q, gain) => {
+      const n = a.createBiquadFilter();
+      n.type = type;
+      n.frequency.value = f;
+      if (q) n.Q.value = q;
+      if (gain) n.gain.value = gain;
+      return n;
+    },
+    vol = v => {
+      const n = a.createGain();
+      n.gain.value = v;
+      return n;
+    },
+    chain = (...n) => {
+      n.reduce((p, q) => (p.connect(q), q));
+      return n[0];
+    },
+    pan = v => {
+      if (!a.createStereoPanner) return vol(1);
+      const p = a.createStereoPanner();
+      p.pan.value = v;
+      return p;
+    },
+    // guitar in, pre-amp, clipping, speaker cabinet
+    amp = (drive, level, side, top) => {
+      const sh = a.createWaveShaper();
+      sh.curve = rgCurve(drive);
+      sh.oversample = '2x';
+      return chain(
+        filt('highpass', 130),
+        filt('peaking', 750, 0.8, 7),
+        sh,
+        filt('highpass', 85),
+        filt('peaking', 1900, 0.8, 3),
+        filt('lowpass', top, 0.6),
+        filt('lowpass', top * 1.15, 0.5),
+        vol(level),
+        pan(side),
+        dest
+      );
+    };
+  const pluck = (to, note, t, d, v, soft, keep, take, slide, vib) => {
+    const s = rgString(a, note, Math.max(0.3, Math.ceil((d + 0.1) * 5) / 5), soft, keep, take),
       src = a.createBufferSource(),
-      bp = a.createBiquadFilter(),
       g = a.createGain();
-    src.buffer = noiseBuf(a);
-    src.loop = true;
-    bp.type = type;
-    bp.frequency.setValueAtTime(f0, t0);
-    bp.frequency.exponentialRampToValueAtTime(f1, t0 + d);
-    g.gain.setValueAtTime(0.0001, t0);
-    g.gain.exponentialRampToValueAtTime(vol, t0 + (attack || 0.01));
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
-    src.connect(bp);
-    bp.connect(g);
-    g.connect(bus);
-    src.start(t0);
-    src.stop(t0 + d + 0.05);
+    src.buffer = s.b;
+    if (slide) {
+      src.playbackRate.setValueAtTime(s.rate * Math.pow(2, -slide / 12), t);
+      src.playbackRate.setValueAtTime(s.rate * Math.pow(2, -slide / 12), t + 0.03);
+      src.playbackRate.linearRampToValueAtTime(s.rate, t + 0.13);
+    } else src.playbackRate.setValueAtTime(s.rate, t);
+    if (vib) {
+      const o = a.createOscillator(),
+        og = a.createGain();
+      o.frequency.value = 5.6;
+      og.gain.setValueAtTime(0, t + 0.16);
+      og.gain.linearRampToValueAtTime(s.rate * 0.011, t + 0.42);
+      o.connect(og);
+      og.connect(src.playbackRate);
+      o.start(t);
+      o.stop(t + d + 0.05);
+    }
+    g.gain.setValueAtTime(v, t);
+    g.gain.setValueAtTime(v, t + Math.max(0.01, d - 0.02));
+    g.gain.linearRampToValueAtTime(0.0001, t + d);
+    src.connect(g);
+    g.connect(to);
+    src.start(t);
+    src.stop(t + d + 0.03);
   };
-  const bell = (n, t) => {
-    const t0 = T + t;
-    [
-      [1, 0.06],
-      [2.76, 0.025],
-      [5.4, 0.01],
-    ].forEach(([r, v]) => {
+  // rhythm guitars: the same part played twice, the right one a hair later
+  [-0.75, 0.75].forEach((side, k) => {
+    const to = amp(10, 0.185, side, 3500),
+      late = k * 0.011;
+    RG_RIFF.forEach(([b, root, len, mute]) => {
+      const t = at(b) + late;
+      if (mute) [0, 7].forEach(n => pluck(to, root + n, t, 0.13, 0.75, 0.5, 0.95, k));
+      else [0, 7, 12].forEach((n, i) => pluck(to, root + n, t + i * 0.006, len * RG_BEAT * 0.94, 0.62, 0.35, 0.998, k));
+    });
+    [40, 47, 52, 59].forEach((n, i) => pluck(to, n, at(16) + late + i * 0.014, 2.15, 0.6, 0.3, 0.9992, k));
+  });
+  // lead, and the second lead a third below from bar three
+  const lead = amp(16, 0.25, 0.08, 4300),
+    second = amp(14, 0.14, -0.3, 4000),
+    echo = a.createDelay(1),
+    send = vol(0.3),
+    fb = vol(0.3);
+  echo.delayTime.value = RG_BEAT * 0.75;
+  RG_LEAD.forEach(([b, n, len, slide]) => {
+    const d = len * RG_BEAT * 0.97,
+      vib = len >= 1;
+    pluck(lead, n, at(b), d, 0.9, 0.12, 0.9995, 5, slide, vib);
+    pluck(echo, n, at(b), d, 0.14, 0.4, 0.998, 5, slide, vib);
+    if (b >= 8) pluck(second, rgThird(n), at(b) + 0.008, d, 0.85, 0.14, 0.9995, 6, slide, vib);
+  });
+  chain(echo, send, dest);
+  chain(echo, fb, echo);
+  pluck(lead, 88, at(16), 2.1, 0.9, 0.08, 0.9998, 5, 1, true);
+  pluck(second, 80, at(16) + 0.01, 2.1, 0.85, 0.1, 0.9997, 6, 1, true);
+
+  // bass
+  const bass = chain(filt('lowpass', 900, 0.8), vol(0.17), dest),
+    low = (note, t, d) =>
+      ['sawtooth', 'triangle'].forEach((type, i) => {
+        const o = a.createOscillator(),
+          g = a.createGain();
+        o.type = type;
+        o.frequency.value = midi(note);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(i ? 1 : 0.55, t + 0.008);
+        g.gain.setTargetAtTime(0.0001, t + d * 0.8, 0.03);
+        o.connect(g);
+        g.connect(bass);
+        o.start(t);
+        o.stop(t + d + 0.15);
+      });
+  for (let i = 0; i < 32; i++) {
+    const b = i / 2,
+      r = RG_RIFF.filter(n => n[0] <= b && !n[3]).pop()[1];
+    low(r, at(b), RG_BEAT * 0.45);
+  }
+  low(40, at(16), 1.7);
+
+  // drums
+  const drum = (type, f0, f1, t, d, v) => {
       const o = a.createOscillator(),
         g = a.createGain();
-      o.frequency.value = m(n) * r;
-      g.gain.setValueAtTime(v, t0);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.4);
+      o.type = type;
+      o.frequency.setValueAtTime(f0, t);
+      o.frequency.exponentialRampToValueAtTime(f1, t + d * 0.6);
+      g.gain.setValueAtTime(v, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d);
       o.connect(g);
-      g.connect(bus);
-      o.start(t0);
-      o.stop(t0 + 1.5);
-    });
+      g.connect(dest);
+      o.start(t);
+      o.stop(t + d + 0.02);
+    },
+    hiss = (type, f, t, d, v, q) => {
+      const src = a.createBufferSource(),
+        g = a.createGain();
+      src.buffer = noiseBuf(a);
+      src.loop = true;
+      g.gain.setValueAtTime(v, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      chain(src, filt(type, f, q || 0.7), g, dest);
+      src.start(t, Math.random() * 0.5);
+      src.stop(t + d + 0.02);
+    },
+    kick = b => {
+      drum('sine', 160, 48, at(b), 0.24, 0.62);
+      drum('triangle', 900, 120, at(b), 0.03, 0.22);
+    },
+    snare = b => {
+      hiss('highpass', 1500, at(b), 0.17, 0.3);
+      hiss('bandpass', 900, at(b), 0.1, 0.24, 1);
+      drum('triangle', 230, 165, at(b), 0.13, 0.36);
+    },
+    crash = b => {
+      hiss('highpass', 5200, at(b), 1.5, 0.17);
+      hiss('bandpass', 7800, at(b), 0.9, 0.12, 0.6);
+    };
+  for (let b = 0; b < 16; b += 4) {
+    [0, 0.75, 2, 2.5].forEach(k => kick(b + k));
+    if (b >= 8) [1.5, 3.5].forEach(k => b + k < 15 && kick(b + k));
+    [1, 3].forEach(k => b + k < 15 && snare(b + k));
+    for (let h = 0; h < 8; h++) hiss('highpass', 7500, at(b + h / 2), h % 2 ? 0.035 : 0.055, h % 2 ? 0.07 : 0.1);
+  }
+  [0, 8, 16].forEach(crash);
+  // round the toms into the last chord
+  [15, 15.25, 15.5, 15.75].forEach((b, i) => {
+    drum('sine', 250 - i * 38, 120 - i * 16, at(b), 0.24, 0.5);
+    hiss('bandpass', 1200, at(b), 0.05, 0.14, 1);
+  });
+  kick(16);
+  snare(16);
+}
+function fanfare(wait) {
+  const a = ac();
+  if (!a || !S.sfx || MUTED) return;
+  const bus = a.createGain(),
+    comp = a.createDynamicsCompressor(),
+    out = a.createGain(),
+    rv = reverb();
+  const level = 0.5; // close to the other channels' winning music, and easy on the ears
+  bus.gain.value = 0.62;
+  out.gain.value = level;
+  comp.threshold.value = -16;
+  comp.ratio.value = 4;
+  bus.connect(comp);
+  comp.connect(out);
+  out.connect(a.destination);
+  if (rv) {
+    const send = a.createGain();
+    send.gain.value = 0.16;
+    out.connect(send);
+    send.connect(rv);
+  }
+  const T = a.currentTime + 0.05 + (wait || 0);
+  rockTheme(a, bus, T);
+  // let the last chord ring, then fade before the robot speaks; stop at once if the game is reset
+  const end = T + 7.85;
+  out.gain.setValueAtTime(level, end);
+  out.gain.linearRampToValueAtTime(0.0001, end + 0.6);
+  RB.song = () => {
+    out.gain.cancelScheduledValues(0);
+    out.gain.setTargetAtTime(0, a.currentTime, 0.05);
   };
-  // riser into the ignition (brass enters at 1.0 s)
-  noise(0, 1.05, 'bandpass', 300, 7000, 0.18, 1);
-  const B = 1.0;
-  [
-    [67, 0, 0.13],
-    [67, 0.15, 0.13],
-    [67, 0.3, 0.13],
-    [72, 0.45, 0.7],
-    [76, 1.2, 0.18],
-    [74, 1.4, 0.18],
-    [72, 1.6, 0.18],
-    [79, 1.8, 1],
-    [81, 2.9, 0.22],
-    [79, 3.15, 0.22],
-    [76, 3.4, 0.22],
-    [84, 3.7, 2.3],
-  ].forEach(([n, t, d]) => {
-    brass(m(n), B + t, d, 0.07, 0);
-    brass(m(n - 12), B + t, d, 0.045, -0.35);
-  });
-  [
-    [0.45, [48, 55, 64], 1.3],
-    [1.8, [47, 55, 62], 1.1],
-    [2.9, [45, 53, 57], 0.8],
-    [3.7, [48, 55, 60, 64], 2.4],
-  ].forEach(([t, ch, d]) => {
-    ch.forEach(n => brass(m(n), B + t, d, 0.03, 0.35));
-    pad(
-      ch.map(n => n + 12),
-      B + t,
-      d,
-      0.02
-    );
-  });
-  [0.45, 1.8].forEach(t => timp(B + t, true));
-  for (let i = 0; i < 9; i++) timp(B + 3.18 + i * 0.055, false);
-  timp(B + 3.7, true);
-  // the big chord: sub boom, cymbal, bells
-  const t3 = T + B + 3.7,
-    sb = a.createOscillator(),
-    sg = a.createGain();
-  sb.frequency.setValueAtTime(70, t3);
-  sb.frequency.exponentialRampToValueAtTime(32, t3 + 1.4);
-  sg.gain.setValueAtTime(0.6, t3);
-  sg.gain.exponentialRampToValueAtTime(0.001, t3 + 1.6);
-  sb.connect(sg);
-  sg.connect(bus);
-  sb.start(t3);
-  sb.stop(t3 + 1.7);
-  noise(B + 3.68, 2.6, 'highpass', 5000, 9000, 0.12, 0.02);
-  [84, 88, 91, 96, 91, 88, 84, 88, 91, 96, 100].forEach((n, i) => bell(n, B + 3.85 + i * 0.13));
 }
 
 // ---------- factory drum and bass for the trials (original), 172 bpm ----------
@@ -8301,9 +8442,9 @@ function robotFinish(perfect, mode) {
   }
   app.classList.add('biting');
   rbSet(RB_STEPS);
+  fanfare(0.3); // set up now, before anything moves; it starts as the lights flicker
   rbAt(300, () => {
     retrigger(rbWorld, 'flicker', 950);
-    fanfare();
     retrigger(rbEl, 'bop', 600);
     rbPose({ head: -8 }, 500, 'out');
   });
@@ -8328,7 +8469,7 @@ function robotFinish(perfect, mode) {
   $('#rbBowl').classList.toggle('sliced', mode === 'giant');
   rbAt(6800, () => {
     $('#rbBowl').classList.add('up');
-    [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * 0.08, 0.4, 'triangle', 0.12));
+    [659, 831, 988, 1319, 1661].forEach((f, i) => tone(f, i * 0.08, 0.4, 'triangle', 0.12)); // in the theme's key
   });
   if (mode === 'giant') {
     rbAt(7300, () => {
@@ -8350,6 +8491,8 @@ function robotFinish(perfect, mode) {
 }
 function robotReset() {
   rbPlayStop();
+  if (RB.song) RB.song();
+  RB.song = null;
   RB.timers.forEach(clearTimeout);
   RB.timers = [];
   RB.ending = false;
