@@ -1,16 +1,13 @@
 /* ---------- dino channel ---------- */
-#dinoWorld{display:none;position:absolute;inset:0;overflow:hidden;background:linear-gradient(#7cc8f6 0%,#b5e3fb 46%,#dff4ff 58%)}
+#dinoWorld{display:none;position:absolute;inset:0;overflow:hidden;background:#4fb3da}
 #app.theme-dino #dinoWorld{display:block}
-#app.theme-dino{background:#7cc8f6}
+#app.theme-dino{background:#4fb3da}
 #app.theme-dino.biting{background:#3d2a1a}
 #app.theme-dino .tile{box-shadow:0 7px 0 #7a4a22}
-.dw-sun{position:absolute;right:10%;top:13%;width:clamp(54px,9vw,96px);pointer-events:none;animation:spin 40s linear infinite}
-.dw-back{position:absolute;left:0;right:0;top:20%;height:46%;width:100%;pointer-events:none}
-.dw-mat{position:absolute;left:0;right:0;top:64%;bottom:0;background:#7fcf72;pointer-events:none}
-.dw-mat::before{content:"";position:absolute;left:0;right:0;top:46%;height:16%;background:#8b93a6}
-.dw-mat::after{content:"";position:absolute;left:0;right:0;top:53%;height:2.2%;background:repeating-linear-gradient(90deg,#fff 0 28px,transparent 28px 56px)}
+.dwArt{position:absolute;inset:0;width:100%;height:100%;overflow:visible;display:block;pointer-events:none}
+.dwLeaves{z-index:5}
 #dwCity{position:absolute;inset:0;width:100%;height:100%;z-index:2}
-#dino{position:absolute;left:1%;bottom:4%;height:min(54%,38vw);aspect-ratio:1;z-index:4;transform-origin:50% 100%;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#dino{position:absolute;z-index:4;transform-origin:50% 100%;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #dino svg{width:100%;height:100%;display:block;overflow:visible}
 #dino .bod{animation:dWaddle .7s ease-in-out infinite alternate;transform-origin:50% 95%}
 @keyframes dWaddle{from{transform:rotate(-2deg)}to{transform:rotate(2deg) translateY(-1.5%)}}
@@ -60,16 +57,14 @@
 @keyframes dwGlow{to{fill:#ffe066}}
 .dwMtn .wisp{transform-box:fill-box;transform-origin:50% 100%;animation:dwWisp 3.2s ease-out infinite}
 @keyframes dwWisp{0%{transform:translateY(6px) scale(.5);opacity:0}25%{opacity:.85}100%{transform:translateY(-26px) scale(1.4);opacity:0}}
-/* clouds, bushes and palms; toy cars in play time */
-.dwCloud{position:absolute;height:auto;pointer-events:none}
-.dwBush{position:absolute;left:0;width:100%;top:61.4%;height:3%;pointer-events:none}
-.dwPalm{position:absolute;bottom:31%;z-index:1;pointer-events:none}
+/* palms; toy cars in play time */
+.dwPalm{position:absolute;z-index:1;pointer-events:none}
 .dwPalm svg{width:100%;height:auto;display:block;overflow:visible}
 .dwPalm .fronds{transform-box:fill-box;transform-origin:50% 60%}
 .dwPalm.shake .fronds{animation:dwPalm .1s linear 5 alternate}
 @keyframes dwPalm{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
 .dwNut{position:absolute;left:44%;top:34%;width:14%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#a8713f,#7a4e2a 70%)}
-#dwCars{position:absolute;left:0;right:0;top:77.5%;height:8%;z-index:1;pointer-events:none}
-.dwCar{position:absolute;left:0;bottom:0;width:clamp(70px,10vw,124px)}
+#dwCars{position:absolute;left:0;right:0;z-index:1;pointer-events:none}
+.dwCar{position:absolute;left:0;bottom:0;width:var(--car,90px)}
 .dwCar svg{width:100%;height:auto;display:block;overflow:visible}
 #dwCity{touch-action:none}
