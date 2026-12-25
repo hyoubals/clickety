@@ -52,12 +52,27 @@
 
 
 
-.rw-finish{position:absolute;top:0;bottom:0;left:100%;width:30%;z-index:4;display:none;pointer-events:none;transition:left 1.1s cubic-bezier(.3,.9,.4,1)}
-.rw-finish.show{display:block}
-.fl-line{position:absolute;left:44%;width:10%;top:58%;bottom:0;background:repeating-conic-gradient(#111 0 25%,#fff 0 50%) 0 0/16px 16px;transform:skewX(-20deg);box-shadow:0 0 0 3px #fff}
-.fl-banner{position:absolute;left:4%;right:4%;top:31%;height:9%;background:#fff;color:#12304a;display:grid;place-items:center;font:italic 800 clamp(15px,3vw,30px)/1 Fredoka,ui-rounded,system-ui,sans-serif;letter-spacing:.06em;border-top:8px solid transparent;border-bottom:8px solid transparent;border-image:repeating-conic-gradient(#111 0 25%,#fff 0 50%) 0 0/8px 8px 8 repeat;box-shadow:0 4px 0 rgba(0,0,0,.25)}
-.fl-banner::before,.fl-banner::after{content:"";position:absolute;bottom:-60%;width:5px;height:60%;background:#ddd}
-.fl-banner::before{left:12%}.fl-banner::after{right:12%}
+/* the finish: a gate that comes down the road, with the car passing between its posts */
+.rw-gate{position:absolute;left:0;top:0;height:100%;z-index:4;display:none;pointer-events:none;will-change:transform}
+.rw-gate.front{z-index:7}
+.rw-gate.show{display:block}
+.rw-gate svg{width:100%;height:100%;display:block;overflow:visible}
+.gtTxt{font-family:Fredoka,ui-rounded,system-ui,sans-serif;font-weight:800;fill:#fff}
+.gtBulb circle:nth-child(2n){fill:#ff8fd0}
+.gtFlag{transform-origin:-10px 24px;animation:gtFlag .32s ease-in-out infinite alternate}
+@keyframes gtFlag{from{transform:rotate(-24deg)}to{transform:rotate(20deg) skewY(5deg)}}
+.gtRibF{transform-origin:375px 378px;transition:transform .9s cubic-bezier(.3,.6,.4,1)}
+.gtRibN{transform-origin:60px 628px;transition:transform .7s cubic-bezier(.3,.6,.4,1)}
+.rw-gate.cut .gtRibF{transform:rotate(-38deg) scaleX(.8)}
+.rw-gate.cut .gtRibN{transform:rotate(150deg) scaleX(1.5)}
+.rwBulb{position:absolute;width:26px;height:26px;margin:-13px;opacity:0;pointer-events:none;background:radial-gradient(circle,#fff 0 18%,rgba(255,255,255,.55) 30%,transparent 68%);animation:rwBulb .3s ease-out}
+@keyframes rwBulb{20%{opacity:1;transform:scale(1.5)}100%{opacity:0;transform:scale(.6)}}
+.rwPhoto{position:absolute;inset:0;z-index:20;pointer-events:none;border:clamp(9px,1.6vw,18px) solid #fff;box-shadow:inset 0 0 40px rgba(20,8,50,.45);animation:rwPhoto .75s ease-out both}
+.rwPhoto b{position:absolute;left:4%;top:25%;padding:.3em .55em;border-radius:.3em;background:#ffd23f;color:#1d1b4d;font:italic 800 clamp(24px,3.4vw,40px)/1 Fredoka,ui-rounded,system-ui,sans-serif;transform:rotate(-7deg);box-shadow:0 .14em 0 #c98a10}
+@keyframes rwPhoto{0%{transform:scale(1.12);opacity:0}25%,100%{transform:none;opacity:1}}
+.rwPhoto.off{transition:transform .35s ease-in,opacity .35s;animation:none;transform:scale(1.15);opacity:0}
+.rwWin{position:absolute;left:50%;top:21%;z-index:20;pointer-events:none;white-space:nowrap;font:italic 800 clamp(58px,10.5vw,124px)/1 Fredoka,ui-rounded,system-ui,sans-serif;color:#ffd23f;-webkit-text-stroke:.09em #1d1b4d;paint-order:stroke fill;text-shadow:0 .08em 0 #ff5e7e;animation:rwWin 1.7s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes rwWin{0%{transform:translate(-50%,-50%) scale(.2) rotate(-12deg);opacity:0}22%{transform:translate(-50%,-50%) scale(1.12) rotate(-5deg);opacity:1}34%,82%{transform:translate(-50%,-50%) scale(1) rotate(-5deg);opacity:1}100%{transform:translate(-50%,-110%) scale(.9) rotate(-5deg);opacity:0}}
 .rw-flash{position:absolute;inset:0;background:#fff;z-index:30;opacity:0;pointer-events:none;transition:opacity .25s}
 .rw-flash.on{opacity:1}
 #outrun{position:absolute;inset:0;z-index:25;display:none;overflow:hidden;background:#000}

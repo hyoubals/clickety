@@ -95,7 +95,7 @@ async def case_dino(browser):
     for _ in range(2):
         await answer(page, True)
         await page.clock.run_for(4500)
-    await page.clock.run_for(15000)
+    await page.clock.run_for(18000)
     text = await page.evaluate("(JSON.parse(localStorage.getItem('sharkSnackSessions')||'[]')[0]||{}).text||''")
     line = next((l for l in text.splitlines() if l.startswith('Dino built:')), '')
     check(bool(line), f'the session data has a "Dino built" line ({line!r})')
@@ -108,7 +108,7 @@ async def case_preview(browser):
         ctx, page, errors = await open_page(browser, settings(theme=theme))
         await page.evaluate("window.__t.openSettings()")
         await page.evaluate("document.querySelector('#endPreview [data-end]').click()")
-        await page.clock.run_for(15000)
+        await page.clock.run_for(18000)
         shown = await page.evaluate("!document.querySelector('#endScreen').hidden")
         check(shown and not errors, f'{theme}: an ending preview plays to the end screen, no page errors {errors}')
         await ctx.close()
