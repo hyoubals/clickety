@@ -2,7 +2,7 @@
 // Overhead view of a cutting board. Nobody is cooking: the tools come alive and do it
 // themselves (the knife chops, the spoon scoops, the masher mashes, the shaker shakes).
 // Ten steps make chips and guacamole; each first-try correct answer does round(10*good/n) of them,
-// so a perfect game always finishes. Art rule: one base colour, one shadow shape, one highlight.
+// so a perfect game always finishes. Everything is drawn to one scale (see KPLACE), light from the upper left.
 const kW = $('#kitchenWorld'),
   kBoard = $('#kBoard'),
   kBowl = $('#kBowl'),
@@ -28,17 +28,21 @@ const kTarget = () => Math.round(10 * GAME.progress());
 const kSvg = (inner, vb) => `<svg viewBox="${vb || '0 0 100 100'}">${inner}</svg>`;
 
 // ---------- art ----------
-const kShell =
-  '<path d="M50 8c15 0 22 20 27 40 8 28-9 42-27 42S15 76 23 48C28 28 35 8 50 8z" fill="#3f7a2c"/>';
+// Food and tools, all in a 100-wide box unless noted. The colours come from the gradients in scene.html (kg...).
+const kSpec = (x, y, rx, ry, a) =>
+  `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="#fff" opacity=".6" transform="rotate(${a} ${x} ${y})"/>`;
+const kPear = 'M50 6C66 6 72 26 79 46C90 76 74 95 50 95S10 76 21 46C28 26 34 6 50 6Z';
+const kPearIn = 'M50 14C62 14 67 31 73 49C82 73 69 88 50 88S18 73 27 49C33 31 38 14 50 14Z';
+const kShell = `<path d="${kPear}" fill="url(#kgAvo)"/>`;
 const kWedgeP = 'M50 92L19.4 18.1A80 80 0 0 1 80.6 18.1Z';
 const kTomFace = cx =>
-  `<circle cx="${cx}" cy="50" r="25" fill="#d93a2f"/><circle cx="${cx}" cy="50" r="21" fill="#ff6f61"/>${[0, 120, 240].map(a => `<ellipse cx="${cx}" cy="39" rx="6.5" ry="8" fill="#ffb0a5" transform="rotate(${a} ${cx} 50)"/><g transform="rotate(${a} ${cx} 50)" fill="#ffd36b"><circle cx="${cx - 2}" cy="37" r="1.7"/><circle cx="${cx + 2}" cy="41" r="1.7"/></g>`).join('')}<circle cx="${cx}" cy="50" r="4.5" fill="#ff8f80"/>`;
+  `<circle cx="${cx}" cy="51" r="24.5" fill="#a5201a"/><circle cx="${cx}" cy="50" r="24" fill="#ee4236"/><circle cx="${cx}" cy="50" r="19.5" fill="#ff8171"/>${[0, 72, 144, 216, 288].map(a => `<g transform="rotate(${a} ${cx} 50)"><path d="M${cx - 6} 42Q${cx - 7} 33 ${cx} 32.500Q${cx + 7} 33 ${cx + 6} 42Q${cx} 46 ${cx - 6} 42Z" fill="#e2352b"/><g fill="#ffdc8a"><ellipse cx="${cx - 2.4}" cy="37" rx="1.1" ry="1.9"/><ellipse cx="${cx + 2.4}" cy="39.5" rx="1.1" ry="1.9"/></g></g>`).join('')}<circle cx="${cx}" cy="50" r="4" fill="#ffc2b5"/>`;
 const kOniFace = cx =>
-  `<circle cx="${cx}" cy="50" r="25" fill="#86407e"/>` +
-  [22, 17, 12, 7]
+  `<circle cx="${cx}" cy="51" r="24.5" fill="#5b2458"/><circle cx="${cx}" cy="50" r="24" fill="#a5509b"/>` +
+  [21.5, 17, 12.5, 8, 4]
     .map(
       (r, i) =>
-        `<circle cx="${cx}" cy="50" r="${r}" fill="${i % 2 ? '#e8c6e4' : '#f8eef7'}" stroke="#c98ac2" stroke-width="1.4"/>`
+        `<circle cx="${cx}" cy="50" r="${r}" fill="${i % 2 ? '#f1d9ee' : '#fdf6fc'}" stroke="#c07ab8" stroke-width="1.2"/>`
     )
     .join('');
 const kPile = (n, fn) =>
@@ -47,86 +51,104 @@ const kPile = (n, fn) =>
       r = 6 + Math.sqrt(i) * 7.5;
     return fn(50 + Math.cos(a) * r, 50 + Math.sin(a) * r * 0.85, i);
   }).join('');
+// a cilantro leaf, about 20 across
+const kLeafP = 'M0 11Q-3 7-9 8Q-13 4-9 0Q-12-6-6-7Q-4-13 0-10Q4-13 6-7Q12-6 9 0Q13 4 9 8Q3 7 0 11Z';
+const kHandle = (x, y, w, h, g) =>
+  `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${w / 2}" fill="url(#${g})"/><rect x="${x + w * 0.2}" y="${y + w * 0.35}" width="${w * 0.16}" height="${h - w}" rx="${w * 0.08}" fill="#fff" opacity=".45"/><circle cx="${x + w / 2}" cy="${y + h - w * 0.65}" r="${w * 0.17}" fill="#fff" opacity=".75"/>`;
 const KA = {
-  avo: `<path d="M50 6c17 0 25 22 31 44 9 32-10 46-31 46S10 82 19 50C25 28 33 6 50 6z" fill="#3f7a2c"/><path d="M74 40c6 26-6 46-24 50 22 2 36-14 31-40-2-8-4-14-7-10z" fill="#2c5a1f"/><ellipse cx="38" cy="34" rx="6" ry="13" fill="#7fb24a" transform="rotate(14 38 34)"/><circle cx="36" cy="20" r="3" fill="#a8d46a"/><path d="M50 6l-2-6 6 2" stroke="#6b4a2b" stroke-width="4" stroke-linecap="round" fill="none"/>`,
+  avo: `${kShell}<g fill="#8fbf5c" opacity=".55"><circle cx="38" cy="30" r="1.6"/><circle cx="48" cy="22" r="1.4"/><circle cx="33" cy="46" r="1.7"/><circle cx="45" cy="40" r="1.5"/><circle cx="58" cy="34" r="1.5"/><circle cx="30" cy="62" r="1.7"/><circle cx="44" cy="58" r="1.6"/><circle cx="60" cy="52" r="1.6"/><circle cx="38" cy="76" r="1.6"/><circle cx="55" cy="72" r="1.6"/><circle cx="68" cy="66" r="1.5"/><circle cx="50" cy="86" r="1.5"/></g><path d="M46 8Q44-1 49-3L54-2Q51 3 54 8Z" fill="#7d5a34"/>${kSpec(37, 34, 5, 13, 16)}`,
   half: pit =>
-    kShell +
-    `<path d="M50 14c12 0 17 17 21 34 6 22-6 34-21 34S24 70 29 48C33 31 38 14 50 14z" fill="#b5d65a"/><path d="M50 22c9 0 13 13 16 27 4 17-5 26-16 26S30 66 34 49C37 35 41 22 50 22z" fill="#eef1a0"/>` +
+    `${kShell}<path d="${kPearIn}" fill="url(#kgFlesh)"/>` +
     (pit
-      ? '<circle cx="50" cy="54" r="13" fill="#8a5a2b"/><path d="M60 50a13 13 0 0 1-17 15a13 13 0 0 0 17-15z" fill="#6e4520"/><ellipse cx="45" cy="48" rx="4" ry="3" fill="#c48a55"/>'
-      : '<circle cx="50" cy="54" r="13" fill="#d6e486"/><path d="M38 50a13 13 0 0 1 24 0a13 10 0 0 0-24 0z" fill="#c2d46c"/>') +
-    '<ellipse cx="38" cy="30" rx="4" ry="9" fill="#fff" opacity=".45" transform="rotate(14 38 30)"/>',
-  skin:
-    kShell +
-    '<path d="M50 14c12 0 17 17 21 34 6 22-6 34-21 34S24 70 29 48C33 31 38 14 50 14z" fill="#9cbf4e"/><path d="M50 18c10 0 14 15 18 30 5 20-5 30-18 30S28 68 32 48C35 33 40 18 50 18z" fill="#6d9a34"/><path d="M33 46c3-14 8-24 14-27-5 8-8 18-10 28z" fill="#5a8429"/>',
-  pit: '<circle cx="50" cy="50" r="44" fill="#8a5a2b"/><path d="M84 36a44 44 0 0 1-60 50a44 44 0 0 0 60-50z" fill="#6e4520"/><ellipse cx="36" cy="32" rx="12" ry="9" fill="#c48a55"/>',
-  lime: '<circle cx="50" cy="50" r="36" fill="#7cc242"/><path d="M82 34a36 36 0 0 1-50 47a36 36 0 0 0 50-47z" fill="#5fa32c"/><ellipse cx="37" cy="35" rx="10" ry="6" fill="#b8e27a" transform="rotate(-35 37 35)"/><ellipse cx="87" cy="50" rx="5" ry="4" fill="#5fa32c"/><ellipse cx="13" cy="50" rx="4" ry="3" fill="#5fa32c"/>',
+      ? '<ellipse cx="51" cy="63" rx="17.5" ry="18" fill="#a9b757" opacity=".7"/><circle cx="50" cy="61" r="16" fill="url(#kgPit)"/><ellipse cx="44" cy="54" rx="5" ry="3.5" fill="#fff" opacity=".55" transform="rotate(-35 44 54)"/>'
+      : '<circle cx="50" cy="61" r="16" fill="#c9cf72"/><path d="M34 61a16 16 0 0 1 32 0a16.5 14 0 0 0-32 0z" fill="#a3ad4f"/><ellipse cx="53" cy="70" rx="7" ry="3" fill="#f3f3b4" opacity=".8"/>') +
+    kSpec(38, 34, 3, 9, 16),
+  skin: `${kShell}<path d="${kPearIn}" fill="#8aa945"/><path d="M50 18C60 18 65 33 70 50C78 71 66 84 50 84S22 71 30 50C35 33 40 18 50 18Z" fill="#5f8433"/><path d="M34 50C37 36 41 24 47 21C42 31 39 42 37 56Z" fill="#46682a"/>`,
+  pit: '<circle cx="50" cy="50" r="44" fill="url(#kgPit)"/>' + kSpec(35, 32, 11, 7, -35),
+  lime:
+    '<path d="M8 50Q10 43 16 41Q24 15 50 14Q78 15 85 41Q94 45 94 50Q94 55 85 59Q78 86 50 87Q24 86 16 59Q10 57 8 50Z" fill="url(#kgLime)"/><g fill="#4a922a" opacity=".45"><circle cx="40" cy="52" r="1.5"/><circle cx="54" cy="42" r="1.5"/><circle cx="62" cy="58" r="1.5"/><circle cx="48" cy="68" r="1.5"/><circle cx="70" cy="44" r="1.5"/><circle cx="33" cy="64" r="1.5"/></g>' +
+    kSpec(36, 34, 11, 6, -35),
   limeHalf:
-    '<circle cx="50" cy="50" r="34" fill="#5fa32c"/><circle cx="50" cy="50" r="29" fill="#eef7c2"/><circle cx="50" cy="50" r="25" fill="#c9e66b"/><g stroke="#eef7c2" stroke-width="3" stroke-linecap="round"><path d="M50 27v46M27 50h46M34 34l32 32M66 34L34 66"/></g><circle cx="50" cy="50" r="5" fill="#eef7c2"/><ellipse cx="38" cy="36" rx="7" ry="4" fill="#fff" opacity=".5" transform="rotate(-35 38 36)"/>',
-  limeRind:
-    '<circle cx="50" cy="50" r="34" fill="#5fa32c"/><circle cx="50" cy="50" r="28" fill="#d9ec9c"/><circle cx="50" cy="50" r="22" fill="#b9d873"/>',
-  tom:
-    '<circle cx="50" cy="52" r="36" fill="#ef4b3f"/><path d="M84 40a36 36 0 0 1-55 43a36 36 0 0 0 55-43z" fill="#c9342a"/><ellipse cx="35" cy="38" rx="10" ry="6" fill="#ff8c7f" transform="rotate(-35 35 38)"/><g fill="#4f9a3a">' +
-    [0, 72, 144, 216, 288]
-      .map(a => `<ellipse cx="50" cy="15" rx="4" ry="9" transform="rotate(${a} 50 24)"/>`)
+    '<circle cx="50" cy="51" r="35" fill="#3f7f22"/><circle cx="50" cy="50" r="34.5" fill="#6db53a"/><circle cx="50" cy="50" r="31" fill="#f6fbd8"/>' +
+    [0, 45, 90, 135, 180, 225, 270, 315]
+      .map(
+        a =>
+          `<path d="M50 46Q40 34 41 25Q50 19 59 25Q60 34 50 46Z" fill="${a % 90 ? '#b7dc55' : '#c8e76e'}" transform="rotate(${a} 50 50)"/>`
+      )
       .join('') +
-    '</g><circle cx="50" cy="24" r="4" fill="#3d7e2c"/>',
-  tomHalves: kTomFace(26) + kTomFace(74),
+    kSpec(37, 35, 7, 3.5, -35),
+  limeRind:
+    '<circle cx="50" cy="51" r="35" fill="#3f7f22"/><circle cx="50" cy="50" r="34.5" fill="#6db53a"/><circle cx="50" cy="50" r="30" fill="#e6f1ba"/><path d="M20 50a30 30 0 0 1 60 0a31 26 0 0 0-60 0z" fill="#b3c97c"/><path d="M50 30V72M30 50H70M36 36L64 64M64 36L36 64" stroke="#f8fce0" stroke-width="2.5" stroke-linecap="round"/>',
+  tom:
+    '<path d="M50 15Q66 9 78 22Q91 34 87 54Q84 82 60 87Q50 90 40 87Q16 82 13 54Q9 34 22 22Q34 9 50 15Z" fill="url(#kgTom)"/><g fill="#8f1d18" opacity=".22"><path d="M50 26Q74 30 80 60Q68 36 50 30Q32 36 20 60Q26 30 50 26Z"/></g>' +
+    '<g transform="translate(50 34)">' +
+    [8, 80, 152, 224, 296].map(a => `<path d="M0 0Q-7-10-2-24Q8-13 5-2Z" fill="#3f8f35" transform="rotate(${a})"/>`).join('') +
+    [20, 92, 164, 236, 308].map(a => `<path d="M0 0Q-3-8 0-17Q5-9 3-2Z" fill="#6bbd4d" transform="rotate(${a})"/>`).join('') +
+    '<circle r="4.5" fill="#2f6f28"/><circle cx="-1" cy="-1" r="2.5" fill="#9ad06d"/></g>' +
+    kSpec(28, 46, 6, 11, 28),
+  tomHalves: kTomFace(25) + kTomFace(75),
   tomDice: kPile(
-    11,
+    12,
     (x, y, i) =>
-      `<rect x="${x - 7}" y="${y - 7}" width="14" height="14" rx="3.5" fill="${i % 3 ? '#ef4b3f' : '#d93a2f'}" transform="rotate(${i * 23} ${x} ${y})"/><rect x="${x - 4.5}" y="${y - 4.5}" width="8" height="7" rx="2" fill="#ff8c7f" transform="rotate(${i * 23} ${x} ${y})"/><circle cx="${x + 1}" cy="${y + 1}" r="1.6" fill="#ffd36b"/>`
+      `<g transform="translate(${x} ${y}) rotate(${i * 23})"><rect x="-7.5" y="-6.5" width="15" height="15" rx="3.5" fill="#a5201a"/><rect x="-7.5" y="-7.5" width="15" height="14" rx="3.5" fill="${i % 3 ? '#f0493c' : '#dd372c'}"/><rect x="-5" y="-5.5" width="8" height="5" rx="2.2" fill="#ff9c8b"/><ellipse cx="2.5" cy="3" rx="1.3" ry="2" fill="#ffdc8a"/></g>`
   ),
   onion:
-    '<circle cx="50" cy="52" r="36" fill="#a8579f"/><path d="M84 40a36 36 0 0 1-55 43a36 36 0 0 0 55-43z" fill="#86407e"/><g stroke="#c97fc1" stroke-width="2" fill="none" opacity=".8"><path d="M50 18q-18 34 0 70"/><path d="M50 18q18 34 0 70"/></g><ellipse cx="35" cy="38" rx="10" ry="6" fill="#d99bd2" transform="rotate(-35 35 38)"/><path d="M50 17l-4-9M50 17l1-11M50 17l5-9" stroke="#e0c79a" stroke-width="3" stroke-linecap="round"/>',
-  onionHalves: kOniFace(26) + kOniFace(74),
+    '<path d="M50 88Q14 86 13 54Q14 24 44 18L50 6L56 18Q86 24 87 54Q86 86 50 88Z" fill="url(#kgOni)"/><g stroke="#e6b3df" stroke-width="1.8" fill="none" opacity=".6" stroke-linecap="round"><path d="M47 20Q22 40 32 80M50 18Q44 50 48 87M53 20Q80 42 68 80"/></g><path d="M44 19Q46 8 42 1M50 17V-1M56 19Q54 8 59 2" stroke="#d9b98a" stroke-width="3" stroke-linecap="round" fill="none"/><path d="M42 21Q50 14 58 21Q50 26 42 21Z" fill="#c99b67"/>' +
+    kSpec(28, 46, 5, 11, 26),
+  onionHalves: kOniFace(25) + kOniFace(75),
   onionDice: kPile(
-    13,
+    14,
     (x, y, i) =>
-      `<rect x="${x - 5.5}" y="${y - 5}" width="11" height="10" rx="2.5" fill="#f8eef7" stroke="#b86fb0" stroke-width="1.8" transform="rotate(${i * 31} ${x} ${y})"/>`
+      `<g transform="translate(${x} ${y}) rotate(${i * 37})"><path d="M-7 5Q-7-7 6-7V0Q0 0 0 5Z" fill="${i % 3 ? '#fdf6fc' : '#f1d9ee'}" stroke="#a5509b" stroke-width="1.7" stroke-linejoin="round"/></g>`
   ),
   cil:
-    '<g stroke="#5c9a3a" stroke-width="3" stroke-linecap="round" fill="none"><path d="M50 94L46 52M50 94L30 40M50 94L68 36M50 94L58 26M50 94L38 24"/></g><rect x="44" y="76" width="12" height="7" rx="3" fill="#ef9a5a"/>' +
+    '<g stroke-width="3" stroke-linecap="round" fill="none"><path d="M46 98Q48 70 40 44M52 99Q50 70 52 36M57 98Q54 72 66 46M50 98Q46 74 26 52M54 98Q58 76 78 56" stroke="#5f9f3c"/><path d="M49 98Q49 70 46 40M55 98Q54 74 60 42" stroke="#8cc95a"/></g>' +
     [
-      [46, 48],
-      [28, 38],
-      [68, 32],
-      [58, 22],
-      [38, 20],
-      [22, 54],
-      [76, 50],
+      [22, 52, -50, 0],
+      [80, 54, 48, 0],
+      [30, 34, -30, 0],
+      [70, 32, 26, 0],
+      [50, 20, 0, 0],
+      [36, 48, -18, 1],
+      [65, 48, 20, 1],
+      [40, 26, -14, 1],
+      [60, 24, 14, 1],
+      [50, 40, 4, 1],
+      [18, 36, -60, 1],
+      [82, 38, 58, 1],
+      [50, 10, 4, 1],
     ]
       .map(
-        ([x, y]) =>
-          `<g><circle cx="${x}" cy="${y}" r="9" fill="#4fa04a"/><circle cx="${x + 6}" cy="${y + 5}" r="6" fill="#3c8a3a"/><circle cx="${x - 6}" cy="${y + 4}" r="6" fill="#4fa04a"/><circle cx="${x - 2}" cy="${y - 3}" r="2.6" fill="#7cc46a"/></g>`
+        ([x, y, a, up]) =>
+          `<g transform="translate(${x} ${y}) rotate(${a}) scale(${up ? 1.05 : 1.2})"><path d="${kLeafP}" fill="${up ? '#4fae4c' : '#2f8a3c'}"/><path d="M0 9V-6M0 3L-5 0M0 3L5 0" stroke="${up ? '#9bdc80' : '#5fb45a'}" stroke-width="1.3" fill="none" stroke-linecap="round"/></g>`
       )
-      .join(''),
-  cilChop:
-    kPile(
-      18,
-      (x, y, i) =>
-        `<circle cx="${x}" cy="${y}" r="${4 + (i % 3)}" fill="${['#4fa04a', '#3c8a3a', '#5bb055'][i % 3]}"/>`
-    ) + kPile(6, (x, y) => `<circle cx="${x - 1}" cy="${y - 1}" r="1.6" fill="#7cc46a"/>`),
-  tort: '<circle cx="50" cy="50" r="40" fill="#f4d48f"/><path d="M86 34a40 40 0 0 1-61 47a40 40 0 0 0 61-47z" fill="#e8bf6e"/><g fill="#d9a45a" opacity=".55"><circle cx="38" cy="46" r="3"/><circle cx="60" cy="38" r="2.5"/><circle cx="56" cy="64" r="3"/><circle cx="34" cy="64" r="2.2"/><circle cx="68" cy="54" r="2"/></g><ellipse cx="34" cy="30" rx="12" ry="6" fill="#fff6d8" opacity=".7" transform="rotate(-35 34 30)"/>',
-  tortStack:
-    '<circle cx="54" cy="54" r="40" fill="#e8bf6e"/><circle cx="50" cy="50" r="40" fill="#f4d48f"/><g fill="#d9a45a" opacity=".55"><circle cx="38" cy="46" r="3"/><circle cx="60" cy="38" r="2.5"/><circle cx="56" cy="64" r="3"/></g><ellipse cx="34" cy="30" rx="12" ry="6" fill="#fff6d8" opacity=".7" transform="rotate(-35 34 30)"/>',
-  wedge: `<path d="${kWedgeP}" fill="#f4d48f" stroke="#e2b968" stroke-width="3" stroke-linejoin="round"/><g fill="#d9a45a" opacity=".55"><circle cx="44" cy="46" r="3"/><circle cx="58" cy="30" r="2.4"/><circle cx="52" cy="68" r="2.4"/></g>`,
-  chip: `<path d="${kWedgeP}" fill="#f5b942" stroke="#d98f1e" stroke-width="3" stroke-linejoin="round"/><path d="M47 80L30 28" stroke="#ffd877" stroke-width="5" stroke-linecap="round"/><g fill="#fff"><rect x="56" y="36" width="3.4" height="3.4"/><rect x="44" y="52" width="3.4" height="3.4"/><rect x="60" y="58" width="3.4" height="3.4"/><rect x="50" y="26" width="3" height="3"/></g>`,
-  // tools, drawn lying flat on the counter
+      .join('') +
+    '<path d="M41 76Q52 82 62 75L61 82Q52 88 42 83Z" fill="#f0695a"/><path d="M41 76Q52 82 62 75L62 78Q52 84 41 79Z" fill="#ff9486"/>',
+  cilChop: kPile(
+    22,
+    (x, y, i) =>
+      `<path d="${kLeafP}" fill="${['#4fae4c', '#2f8a3c', '#6cc25e'][i % 3]}" transform="translate(${x} ${y}) rotate(${i * 67}) scale(${0.42 + (i % 3) * 0.1})"/>`
+  ),
+  tort: '<circle cx="50" cy="50" r="40" fill="#d9a552"/><circle cx="49.5" cy="49" r="39.5" fill="url(#kgTort)"/><g fill="#c98a3c" opacity=".5"><path d="M34 40q7-5 11 2q-5 7-11-2ZM60 30q8-1 8 6q-8 2-8-6ZM56 62q8-6 13 2q-7 7-13-2ZM30 62q6-4 9 2q-5 5-9-2ZM48 24q5-3 7 1q-4 4-7-1ZM70 52q5-2 6 3q-5 2-6-3Z"/></g><g fill="#fffbe6" opacity=".6"><ellipse cx="42" cy="54" rx="4" ry="2.5"/><ellipse cx="64" cy="46" rx="3.5" ry="2.2"/><ellipse cx="46" cy="72" rx="4" ry="2.2"/></g>',
+  wedge: `<path d="${kWedgeP}" fill="#d9a552" transform="translate(1 2)"/><path d="${kWedgeP}" fill="url(#kgTort)" stroke="#edc67f" stroke-width="2" stroke-linejoin="round"/><g fill="#c98a3c" opacity=".5"><path d="M40 40q7-5 11 2q-5 7-11-2ZM54 26q7-2 9 4q-7 3-9-4ZM46 64q5-4 8 1q-4 5-8-1Z"/></g>`,
+  chip: `<path d="${kWedgeP}" fill="#b8701a" transform="translate(1.5 3)" stroke="#b8701a" stroke-width="3" stroke-linejoin="round"/><path d="${kWedgeP}" fill="url(#kgChip)" stroke="#f6bb48" stroke-width="3" stroke-linejoin="round"/><path d="M26 22Q50 12 74 22Q50 20 26 22Z" fill="#fff0b0"/><g fill="#d98a22" opacity=".6"><ellipse cx="40" cy="38" rx="6" ry="4"/><ellipse cx="60" cy="32" rx="4.5" ry="3"/><ellipse cx="53" cy="58" rx="4.5" ry="3.5"/></g><g fill="#ffe9a0"><ellipse cx="39" cy="36.5" rx="4.5" ry="2.4"/><ellipse cx="59.5" cy="31" rx="3" ry="1.6"/><ellipse cx="52" cy="56.5" rx="3" ry="1.8"/></g><g fill="#fff"><rect x="50" y="42" width="3.2" height="3.2"/><rect x="62" y="44" width="2.8" height="2.8"/><rect x="45" y="68" width="2.8" height="2.8"/><rect x="33" y="27" width="2.8" height="2.8"/></g>`,
+  // tools, lying flat; the handles match, except the knife's: that one means business
   knife:
-    '<path d="M10 100V34Q10 10 22 4Q30 26 30 52V100Z" fill="#e9eef5"/><path d="M10 100V34Q10 12 20 6Q16 30 16 52V100Z" fill="#fff"/><path d="M26 100V48Q26 28 24 14Q30 30 30 52V100Z" fill="#c9d3df"/><rect x="7" y="98" width="26" height="8" rx="4" fill="#9fb0c2"/><rect x="9" y="104" width="22" height="52" rx="11" fill="#2a9d8f"/><rect x="9" y="104" width="8" height="52" rx="4" fill="#4fc0b2"/><circle cx="20" cy="120" r="3" fill="#e9eef5"/><circle cx="20" cy="140" r="3" fill="#e9eef5"/>',
-  spoon:
-    '<ellipse cx="20" cy="26" rx="17" ry="23" fill="#dfe6ee"/><ellipse cx="20" cy="28" rx="13" ry="18" fill="#c3cfdb"/><ellipse cx="14" cy="18" rx="4" ry="8" fill="#fff"/><g class="blob"><ellipse cx="20" cy="28" rx="12" ry="16" fill="#b5d65a"/><ellipse cx="22" cy="31" rx="8" ry="11" fill="#d9e98c"/><ellipse cx="15" cy="22" rx="3" ry="5" fill="#fff" opacity=".6"/></g><path d="M17 48h6l3 64q0 6-6 6t-6-6z" fill="#f2a6c0"/><path d="M20 48h3l3 64q0 6-6 6z" fill="#e08aa8"/>',
-  masher:
-    '<rect x="4" y="4" width="36" height="26" rx="9" fill="#dfe6ee"/><rect x="4" y="18" width="36" height="12" rx="6" fill="#c3cfdb"/><g fill="#9fb0c2"><circle cx="13" cy="12" r="3"/><circle cx="22" cy="12" r="3"/><circle cx="31" cy="12" r="3"/><circle cx="13" cy="22" r="3"/><circle cx="22" cy="22" r="3"/><circle cx="31" cy="22" r="3"/></g><rect x="8" y="6" width="10" height="3" rx="1.5" fill="#fff"/><rect x="19" y="30" width="6" height="28" fill="#c3cfdb"/><rect x="19" y="30" width="3" height="28" fill="#dfe6ee"/><rect x="14" y="56" width="16" height="60" rx="8" fill="#ffb347"/><rect x="14" y="56" width="6" height="60" rx="3" fill="#ffd08a"/><circle cx="22" cy="106" r="3" fill="#e08f2a"/>',
+    '<path d="M9 102V30Q10 10 24 3Q32 26 32 54V102Z" fill="url(#kgSteel)"/><path d="M9 102V30Q10 12 21 5Q13 28 14 54V102Z" fill="#fff"/><path d="M14 102V54Q13 30 20 10" stroke="#b9c6d4" stroke-width="1" fill="none"/><path d="M28 102V50Q28 30 25 14" stroke="#8fa0b3" stroke-width="1.4" fill="none" opacity=".7"/><path d="M8 100H33V108Q33 111 30 111H13Q10 111 9 108Z" fill="#93a4b7"/><path d="M8 100H33V103H8Z" fill="#dbe4ec"/><path d="M11 110H31Q32 130 33 146Q33 158 22 158T10 146Q10 130 11 110Z" fill="url(#kgNavy)"/><path d="M14 114Q13 134 14 148" stroke="#8fa3c9" stroke-width="2.5" stroke-linecap="round" fill="none"/><g fill="#d9e2ec"><circle cx="22" cy="120" r="2.6"/><circle cx="22" cy="133" r="2.6"/><circle cx="22" cy="146" r="2.6"/></g>',
+  spoon: `<path d="M17 46h6l2.5 20h-11z" fill="#c3cfdb"/><ellipse cx="20" cy="26" rx="18" ry="24" fill="#93a4b7"/><ellipse cx="20" cy="25" rx="17.5" ry="23.5" fill="#f2f6fa"/><ellipse cx="20" cy="27" rx="14" ry="19.5" fill="url(#kgSpoon)"/><path d="M10 14Q14 7 21 6" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none"/><g class="blob"><ellipse cx="20" cy="28" rx="13" ry="17" fill="#a9ce50"/><ellipse cx="21" cy="26" rx="10" ry="13" fill="#d3e78a"/><ellipse cx="16" cy="20" rx="3" ry="5" fill="#fff" opacity=".7"/></g>${kHandle(12.5, 62, 15, 56, 'kgTeal')}`,
+  masher: `<path d="M9 30Q9 48 19 50V60H25V50Q35 48 35 30" fill="none" stroke="#b3c0ce" stroke-width="5" stroke-linecap="round"/><rect x="2" y="4" width="40" height="30" rx="9" fill="#93a4b7"/><rect x="2" y="3" width="40" height="28" rx="9" fill="#e9eff5"/><rect x="5" y="5" width="34" height="4" rx="2" fill="#fff"/><g fill="#8496aa"><rect x="8" y="12" width="6" height="6" rx="1.5"/><rect x="19" y="12" width="6" height="6" rx="1.5"/><rect x="30" y="12" width="6" height="6" rx="1.5"/><rect x="8" y="21" width="6" height="6" rx="1.5"/><rect x="19" y="21" width="6" height="6" rx="1.5"/><rect x="30" y="21" width="6" height="6" rx="1.5"/></g>${kHandle(14, 58, 16, 60, 'kgTeal')}`,
   shaker:
-    '<rect x="6" y="20" width="28" height="56" rx="10" fill="#e3f2fb"/><rect x="6" y="42" width="28" height="34" rx="10" fill="#fff"/><g fill="#dfe6ee"><circle cx="14" cy="52" r="1.4"/><circle cx="24" cy="58" r="1.4"/><circle cx="17" cy="66" r="1.4"/><circle cx="27" cy="68" r="1.4"/><circle cx="22" cy="48" r="1.4"/></g><rect x="25" y="23" width="6" height="50" rx="3" fill="#c7dfee" opacity=".8"/><rect x="10" y="25" width="4" height="44" rx="2" fill="#fff"/><path d="M8 22V12q0-9 12-9t12 9v10z" fill="#c9d3df"/><path d="M24 4q8 2 8 8v10h-6V12q0-5-2-8z" fill="#a9b7c6"/><rect x="5" y="18" width="30" height="6" rx="3" fill="#9fb0c2"/><g fill="#6f7d8d"><circle cx="15" cy="10" r="1.6"/><circle cx="20" cy="7" r="1.6"/><circle cx="25" cy="10" r="1.6"/></g>',
+    '<path d="M7 24H33L36 66Q36 78 26 78H14Q4 78 4 66Z" fill="#cfe2ee"/><path d="M6 44H34L36 66Q36 78 26 78H14Q4 78 4 66Z" fill="#fff"/><path d="M29 26L32 66Q32 72 28 75Q35 75 35 66L32 26Z" fill="#a9c4d6" opacity=".7"/><path d="M11 28L9 64" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/><g fill="#d5dfe8"><circle cx="14" cy="54" r="1.3"/><circle cx="23" cy="60" r="1.3"/><circle cx="17" cy="68" r="1.3"/><circle cx="26" cy="70" r="1.3"/><circle cx="21" cy="50" r="1.3"/></g><path d="M6 24V14Q6 2 20 2T34 14V24Z" fill="#f0695a"/><path d="M27 4Q34 7 34 14V24H28V13Q28 8 27 4Z" fill="#c8443a"/><path d="M10 20V13Q10 7 16 5" stroke="#ffb0a4" stroke-width="3" stroke-linecap="round" fill="none"/><rect x="4" y="21" width="32" height="6" rx="3" fill="#c8443a"/><g fill="#7d211b"><circle cx="15" cy="10" r="1.5"/><circle cx="20" cy="7" r="1.5"/><circle cx="25" cy="10" r="1.5"/><circle cx="20" cy="13" r="1.5"/></g>',
 };
 KA.chipDip =
   KA.chip +
-  '<path d="M28 30q22-16 44 0q4 16-22 22q-26-6-22-22z" fill="#9ccb48"/><path d="M50 52q20-4 22-22q2 14-22 22z" fill="#86b83a"/><rect x="40" y="30" width="6" height="6" rx="1.5" fill="#ef4b3f"/><rect x="55" y="36" width="5" height="5" rx="1.5" fill="#f8eef7"/><ellipse cx="40" cy="26" rx="7" ry="3" fill="#fff" opacity=".5"/>';
-const PREP = [KA.avo, KA.lime, null, KA.tom, KA.onion, KA.cil, KA.tortStack]; // straight on the counter above the board; slot 2 is where the shaker lies
-const PREP_STEP = [1, 3, 99, 6, 7, 8, 9]; // a dish is empty once this many steps are done
+  '<path d="M22 28Q28 10 44 14Q58 4 68 16Q82 20 76 34Q74 50 56 52Q50 60 42 51Q22 48 22 28Z" fill="#7dae34"/><path d="M23 26Q29 10 44 14Q58 5 67 16Q80 20 74 32Q71 46 55 47Q49 54 42 46Q24 44 23 26Z" fill="url(#kgGuac)"/><rect x="35" y="24" width="8" height="8" rx="2" fill="#f0493c" transform="rotate(14 39 28)"/><rect x="56" y="30" width="7" height="7" rx="2" fill="#f0493c" transform="rotate(-20 59 33)"/><path d="M48 34Q48 27 55 27V31Q52 31 52 34Z" fill="#fdf6fc" stroke="#a5509b" stroke-width="1"/><path d="' +
+  kLeafP +
+  '" fill="#2f8a3c" transform="translate(60 22) scale(.4)"/>' +
+  kSpec(36, 19, 6, 2.5, -14);
+KA.tortStack = `<g transform="translate(4 6)">${KA.tort}</g><g transform="translate(1 3) rotate(50 50 50)">${KA.tort}</g><g transform="rotate(130 50 50)">${KA.tort}</g>`;
+const PREP = [KA.avo, KA.lime, null, KA.tom, KA.onion, KA.cil, KA.tortStack]; // slot 2 is where the shaker stands
+const PREP_STEP = [1, 3, 99, 6, 7, 8, 9]; // an ingredient is gone once this many steps are done
 
 // ---------- particles (canvas) ----------
 const KP = [];
@@ -267,50 +289,163 @@ const kRect = el => {
 };
 const kDishEl = i => $('#kPrep').children[i];
 let KL = null;
+// Where everything stands, in scene units: a wide screen shows at least 1000 x 620, a tall one 620 x 1202.
+// S is the scale of it all: an avocado is one S long, on the counter and on the board alike. Circles are
+// [centre x, centre y, radius]; ingredients [x, y, size in S, turn]; tools [x, y, turn].
+const KPLACE = {
+  wide: {
+    box: [1000, 620],
+    board: [250, 156, 484, 354],
+    scrap: [838, 494, 80],
+    sponge: [950, 568, 86],
+    guac: {
+      pan: [116, 266, 110],
+      basket: [118, 498, 104],
+      bowl: [872, 264, 124],
+      prep: [
+        [196, 80, 1, 74],
+        [327, 86, 0.56, -12],
+        [785, 78, 0.6, 16],
+        [424, 78, 0.66, 0],
+        [533, 84, 0.66, 0],
+        [660, 78, 0.8, 78],
+        [118, 498, 1.05, 0],
+      ],
+      cloth: [232, 530, 520, 82],
+      masher: [368, 572, -90],
+      spoon: [628, 572, -90],
+    },
+    pbj: {
+      plate: [872, 264, 124],
+      prep: [
+        [142, 112, 1.36, 0],
+        [368, 78, 0.72, 0],
+        [514, 78, 0.72, 0],
+        [702, 74, 1.1, 0],
+      ],
+      cloth: [16, 214, 216, 262],
+      spreader: [76, 346, 0],
+      spoon: [172, 346, 0],
+      lids: [
+        [66, 548],
+        [192, 548],
+      ],
+    },
+  },
+  tall: {
+    box: [620, 1202],
+    board: [16, 452, 588, 352],
+    scrap: [530, 958, 80],
+    sponge: [545, 1130, 100],
+    guac: {
+      pan: [142, 318, 112],
+      basket: [98, 958, 96],
+      bowl: [468, 318, 124],
+      prep: [
+        [96, 136, 1, 74],
+        [208, 158, 0.56, -12],
+        [588, 132, 0.6, 10],
+        [292, 126, 0.66, 0],
+        [388, 150, 0.66, 0],
+        [492, 130, 0.8, 78],
+        [98, 958, 1, 0],
+      ],
+      cloth: [206, 834, 232, 160],
+      masher: [324, 876, -90],
+      spoon: [324, 950, -90],
+    },
+    pbj: {
+      plate: [472, 318, 122],
+      prep: [
+        [146, 138, 1.32, 0],
+        [82, 330, 0.72, 0],
+        [226, 330, 0.72, 0],
+        [452, 120, 1.15, 0],
+      ],
+      cloth: [16, 834, 266, 160],
+      spreader: [150, 876, -90],
+      spoon: [150, 950, -90],
+      lids: [
+        [366, 906],
+        [84, 1064],
+      ],
+    },
+  },
+};
+const kCirc = ([x, y, r], px) => ({ x: px.X(x - r), y: px.Y(y - r), w: 2 * r * px.k, h: 2 * r * px.k });
+// put the still things where they belong on this screen
+function kPlaceAll() {
+  const W = kW.offsetWidth,
+    H = kW.offsetHeight,
+    P = H > W ? KPLACE.tall : KPLACE.wide,
+    A = kPBJ() ? P.pbj : P.guac,
+    [bw, bh] = P.box,
+    k = Math.min(W / bw, H / bh),
+    side = (W / k - bw) / 2, // how much more than the box a wide screen shows on each side
+    out = x => (x < 240 ? -1 : x > 745 ? 1 : 0) * (P === KPLACE.wide ? Math.min(60, side * 0.35) : 0), // the side columns spread out
+    X = v => W / 2 + (v + out(v) - bw / 2) * k,
+    X0 = v => W / 2 + (v - bw / 2) * k,
+    Y = v => H / 2 + (v - bh / 2) * k,
+    px = { k, X: X0, Y },
+    circ = c => kCirc([c[0] + out(c[0]), c[1], c[2]], px),
+    put = (el, b) => ['left', 'top', 'width', 'height'].forEach((n, i) => (el.style[n] = [b.x, b.y, b.w, b.h][i] + 'px'));
+  $('#kitchenWorld .kScene').setAttribute('viewBox', `0 0 ${bw} ${bh}`);
+  const [x, y, w, h] = P.board;
+  put(kBoard, { x: X0(x), y: Y(y), w: w * k, h: h * k });
+  $('#kBoardArt').innerHTML = kBoardArt(x, y, w, h);
+  const [cx, cy, cw, ch] = A.cloth;
+  $('#kCloth').innerHTML =
+    `<g transform="translate(${cx + (cw < 300 ? out(cx) : 0)} ${cy})"><rect x="6" y="9" width="${cw}" height="${ch}" rx="7" fill="#17395a" opacity=".22"/><rect width="${cw}" height="${ch}" rx="7" fill="url(#kgCloth)"/><rect x="5" y="5" width="${cw - 10}" height="${ch - 10}" rx="4" fill="none" stroke="#d99a24" stroke-width="2" stroke-dasharray="7 5" opacity=".7"/></g>`;
+  $$('#kitchenWorld .kFarL,#kitchenWorld .kFarR').forEach(g => (g.style.display = P === KPLACE.wide ? '' : 'none'));
+  if (A.pan) put(kPan, circ(A.pan));
+  if (A.basket) put(kBasket, circ(A.basket));
+  if (A.bowl) put(kBowl, circ(A.bowl));
+  if (A.plate) put($('#kPlate'), circ(A.plate));
+  put(kScrap, circ(P.scrap));
+  const [sx, sy, sw] = P.sponge;
+  put(kSponge, { x: X(sx) - (sw / 2) * k, y: Y(sy) - (sw / 3) * k, w: sw * k, h: (sw * k * 2) / 3 });
+  A.prep.forEach(([a, b, z], i) => {
+    const d = z * 200 * k;
+    kDishEl(i) && put(kDishEl(i), { x: X(a) - d / 2, y: Y(b) - d / 2, w: d, h: d });
+  });
+  const spot = t => t && { x: X(t[0]), y: Y(t[1]), r: t[2] || 0, s: 1 };
+  return { S: 200 * k, A, spot };
+}
+const kBoardArt = (x, y, w, h) =>
+  `<g transform="translate(${x} ${y})"><rect x="9" y="22" width="${w}" height="${h}" rx="30" fill="#17395a" opacity=".26"/><rect y="13" width="${w}" height="${h}" rx="30" fill="#a86b34"/><rect y="9" width="${w}" height="${h}" rx="30" fill="#c98a4c"/><rect width="${w}" height="${h}" rx="30" fill="url(#kgBoard)"/>
+    <path d="M72 44q79 -8 242 0M113 86q90 -8 161 0M29 128q61 7 220 0M86 176q111 -8 178 0M145 222q94 7 185 0M56 268q112 -8 183 0M66 306q120 -8 256 0" stroke="#d9a062" stroke-width="3.5" stroke-linecap="round" fill="none" opacity=".6" transform="scale(${w / 484} ${h / 354})"/>
+    <rect x="15" y="15" width="${w - 30}" height="${h - 30}" rx="20" fill="none" stroke="#cf9455" stroke-width="7"/><rect x="16.5" y="18" width="${w - 33}" height="${h - 34}" rx="19" fill="none" stroke="#fbe0b8" stroke-width="2.5"/>
+    <path d="M32 3.500H${w - 32}" stroke="#fff3da" stroke-width="3" stroke-linecap="round" opacity=".8"/></g>`;
 function kLayout() {
-  const b = kRect(kBoard),
-    S = Math.min(b.w * 0.5, b.h * 0.66),
-    pan = kRect(kPan);
+  const { S, A, spot } = kPlaceAll(),
+    b = kRect(kBoard),
+    pan = kRect(kPan),
+    pe = $('#kPlate');
   KL = {
     S,
     b,
-    C: { x: b.cx, y: b.y + b.h * 0.5 },
+    C: { x: b.cx - S * 0.12, y: b.cy }, // a little left of the middle: the knife lies on the right
     bowl: kRect(kBowl),
     scrap: kRect(kScrap),
     basket: kRect(kBasket),
-    pan: { cx: pan.x + (pan.w * 88) / 140, cy: pan.cy, r: (pan.w * 34) / 140 },
-    knife: { x: b.x + b.w * 0.93, y: b.y + b.h * 0.56, r: 0 },
-  }; // upright along the right edge: handle toward you, edge facing out
-  // the chef's knife has the board to itself; the masher and spreader rest on the counter below it
-  KL.masher = { x: b.cx, y: b.y + b.h + S * 0.27, r: -90 };
-  // the plate waits off screen until the last step, so measure where it will land, not where it is now
-  const pe = $('#kPlate');
-  KL.plate = {
-    x: pe.offsetLeft,
-    y: pe.offsetTop,
-    w: pe.offsetWidth,
-    h: pe.offsetHeight,
-    cx: pe.offsetLeft + pe.offsetWidth / 2,
-    cy: pe.offsetTop + pe.offsetHeight / 2,
+    pan: { cx: pan.cx, cy: pan.cy, r: pan.w * 0.39 },
+    // upright near the right edge: handle toward you, edge facing out
+    knife: { x: b.x + b.w - S * 0.27, y: b.cy, r: 0, s: 1 },
+    masher: spot(A.masher),
+    spoon: spot(A.spoon),
+    spreaderRest: spot(A.spreader),
+    lids: A.lids && A.lids.map(spot),
+    prep: A.prep,
+    // the plate waits off screen until the last step, so measure where it will land, not where it is now
+    plate: {
+      x: pe.offsetLeft,
+      y: pe.offsetTop,
+      w: pe.offsetWidth,
+      h: pe.offsetHeight,
+      cx: pe.offsetLeft + pe.offsetWidth / 2,
+      cy: pe.offsetTop + pe.offsetHeight / 2,
+    },
   };
-  KL.spreaderRest = KL.masher;
-  // the spoon rests on the counter: right of the board (landscape) or between the pan and the bowl (portrait)
-  const bw = KL.bowl,
-    sc = KL.scrap;
-  KL.spoon =
-    kW.offsetWidth > kW.offsetHeight
-      ? { x: (b.x + b.w + sc.x) / 2 + sc.w * 0.05, y: (bw.y + bw.h + sc.y) / 2 + bw.h * 0.12, r: 12 }
-      : { x: (pan.x + pan.w + bw.x) / 2, y: bw.cy + bw.h * 0.05, r: 12 };
-  // sandwich: no bowl or pan, so the spreader and spoon lie on the counter below the board
-  if (kPBJ()) {
-    const land = kW.offsetWidth > kW.offsetHeight;
-    KL.spreaderRest = land
-      ? { x: b.x + b.w * 0.25, y: b.y + b.h + S * 0.27, r: -90 }
-      : { x: b.x + b.w * 0.32, y: b.y + b.h + S * 0.27, r: -90 };
-    KL.spoon = land
-      ? { x: b.x + b.w * 0.78, y: b.y + b.h + S * 0.27, r: -90 }
-      : { x: b.x + b.w * 0.32, y: b.y + b.h + S * 0.62, r: -90 };
-  }
 }
 // where to put a mover so that the point `off` px along its own axis (down = +) lands on (x,y)
 function kAnchor(x, y, off, r) {
@@ -354,8 +489,8 @@ function kSizzle(sec) {
 }
 
 // ---------- movers ----------
-const kSH0 = 'drop-shadow(3px 5px 0 rgba(90,60,30,.22))',
-  kSH1 = 'drop-shadow(16px 22px 0 rgba(90,60,30,.13))',
+const kSH0 = 'drop-shadow(3px 5px 0 rgba(28,42,66,.26))',
+  kSH1 = 'drop-shadow(16px 22px 0 rgba(28,42,66,.15))',
   kSPRING = 'cubic-bezier(.34,1.56,.64,1)';
 const kT = p => `translate(${p.x}px,${p.y}px) translate(-50%,-50%) rotate(${p.r}deg) scale(${p.s})`;
 function kMk(art, w, h, vb, cls) {
@@ -502,24 +637,28 @@ const kTwinkle = (x, y, n) =>
   kpSpawn('spark', x, y, n || 8, { spread: 40, speed: 40, life: 0.8, size: 9, colors: ['#fff', '#fffbd0'] });
 
 // ---------- the tools ----------
+// how long each one is, in S
+const KSZ = { knife: 1.5, spoon: 1.24, masher: 1.24, spreader: 1.2 };
 function kTools() {
   const S = KL.S,
-    it = KT.it,
-    d = kRect(kDishEl(2));
-  it.knife = kPut(kMk(KA.knife, S * 0.3, S * 1.2, '0 0 40 160', 'tool'), KL.knife);
-  it.spoon = kPut(kMk(KA.spoon, S * 0.37, S * 1.1, '0 0 40 120', 'tool'), KL.spoon);
+    it = KT.it;
+  it.knife = kPut(kMk(KA.knife, S * KSZ.knife * 0.25, S * KSZ.knife, '0 0 40 160', 'tool'), KL.knife);
+  it.spoon = kPut(kMk(KA.spoon, (S * KSZ.spoon) / 3, S * KSZ.spoon, '0 0 40 120', 'tool'), KL.spoon);
   if (kPBJ()) {
-    it.spreader = kPut(kMk(KB.spreader, S * 0.3, S * 1.1, '0 0 40 150', 'tool'), KL.spreaderRest);
+    it.spreader = kPut(
+      kMk(KB.spreader, (S * KSZ.spreader * 40) / 150, S * KSZ.spreader, '0 0 40 150', 'tool'),
+      KL.spreaderRest
+    );
     it.spoon
       .querySelectorAll('.blob ellipse')
       .forEach((e, k) => e.setAttribute('fill', ['#8e3fa8', '#c27ad8', '#fff'][k]));
   } else {
-    it.masher = kPut(kMk(KA.masher, S * 0.4, S * 1.1, '0 0 44 120', 'tool'), KL.masher);
+    const d = kRect(kDishEl(2));
+    it.masher = kPut(kMk(KA.masher, (S * KSZ.masher * 44) / 120, S * KSZ.masher, '0 0 44 120', 'tool'), KL.masher);
     it.shaker = kPut(kMk(KA.shaker, S * 0.3, S * 0.6, '0 0 40 80', 'tool'), {
       x: d.cx,
       y: d.cy,
-      r: 28,
-      s: (d.w * 1.05) / (S * 0.6),
+      r: KL.prep[2][3],
     });
     it.shaker.rest = { ...it.shaker.p };
   }
@@ -535,9 +674,9 @@ function kTools() {
     })
   );
 }
-const kKnifePos = (x, y, r) => kAnchor(x, y, -0.175 * KL.S * 1.2, r); // blade middle on (x,y)
-const kSpoonPos = (x, y, r) => kAnchor(x, y, -0.28 * KL.S * 1.1, r); // bowl of the spoon on (x,y)
-const kMasherPos = (x, y, r) => kAnchor(x, y, -0.36 * KL.S * 1.1, r); // masher head on (x,y)
+const kKnifePos = (x, y, r) => kAnchor(x, y, -0.175 * KL.S * KSZ.knife, r); // blade middle on (x,y)
+const kSpoonPos = (x, y, r) => kAnchor(x, y, -0.28 * KL.S * KSZ.spoon, r); // bowl of the spoon on (x,y)
+const kMasherPos = (x, y, r) => kAnchor(x, y, -0.36 * KL.S * KSZ.masher, r); // masher head on (x,y)
 async function kKnifeTo(g, x, y, r, wake) {
   const k = KT.it.knife;
   if (wake !== false) await g(kWake(k));
@@ -567,8 +706,8 @@ async function kStand(g, on) {
 // lift (bigger, shadow far away) then chop (shadow meets the blade); onHit runs at the moment of impact
 async function kChop(g, onHit) {
   const k = KT.it.knife,
-    UP = 'drop-shadow(20px 24px 0 rgba(90,60,30,.14))',
-    DN = 'drop-shadow(1px 1px 0 rgba(90,60,30,.3))';
+    UP = 'drop-shadow(20px 24px 0 rgba(28,42,66,.16))',
+    DN = 'drop-shadow(1px 1px 0 rgba(28,42,66,.34))';
   await g(
     k.art.animate(
       [
@@ -620,11 +759,11 @@ function kScrapSlot(k) {
     r: [30, -40, 150, 70, -20][k],
   };
 }
-const kScrapSize = { pit: 0.2, skin: 0.44, lime: 0.3, peel: 0.86 };
+const kScrapSize = { pit: 0.32, skin: 0.7, lime: 0.44, peel: 0.98 };
 function kToScrap(g, m, k, kind, size) {
   const s = KL.scrap;
   return g(
-    kHop(m, { ...kScrapSlot(k), s: (s.w * kScrapSize[kind]) / size }, 660, { lift: 1.5, arc: 0.3 })
+    kHop(m, { ...kScrapSlot(k), s: (s.w * kScrapSize[kind]) / size }, 660, { lift: 1.12, arc: 0.3 })
   ).then(() => {
     kThud();
     kWobble(kScrap);
@@ -636,7 +775,7 @@ function kScrapPut(name, art, size, k, kind) {
 }
 const kHalfPos = side => ({ x: KL.C.x + side * KL.S * 0.36, y: KL.C.y, r: side * 12 });
 // tortilla wedges: wedge k is a 45 degree slice; its box centre sits .42 box above the slice's tip
-const kWB = () => KL.S * 0.4;
+const kWB = () => KL.S * 0.55;
 function kWedgePos(k, spread) {
   const th = k * 45 + 22.5,
     a = (th * Math.PI) / 180,
@@ -659,7 +798,7 @@ function kBasketSlot(k) {
 async function kFetch(g, i, art, size) {
   const d = kRect(kDishEl(i)),
     m = kMk(art, size, size);
-  kPut(m, { x: d.cx, y: d.cy, s: (d.w * 0.95) / size });
+  kPut(m, { x: d.cx, y: d.cy, r: KL.prep[i][3], s: d.w / size });
   kDishEl(i).classList.add('used');
   kPopS();
   await g(kHop(m, { x: KL.C.x, y: KL.C.y, r: 0, s: 1 }, 560, { lift: 1.25, arc: 0.25 }));
@@ -764,8 +903,8 @@ async function sLime(g) {
   const { S, C } = KL,
     it = KT.it,
     b = KL.bowl,
-    L = S * 0.55;
-  const lime = await kFetch(g, 1, KA.lime, S * 0.6);
+    L = S * 0.56;
+  const lime = await kFetch(g, 1, KA.lime, S * 0.56);
   await kKnifeTo(g, C.x, C.y, 0);
   await kStand(g, true);
   let la, lb;
@@ -782,8 +921,8 @@ async function sLime(g) {
   // both halves float over the bowl and squeeze themselves
   await g(
     Promise.all([
-      kHop(la, { x: b.cx - b.w * 0.14, y: b.cy - b.w * 0.05, s: (b.w * 0.36) / L }, 560),
-      kHop(lb, { x: b.cx + b.w * 0.14, y: b.cy - b.w * 0.05, s: (b.w * 0.36) / L }, 560),
+      kHop(la, { x: b.cx - b.w * 0.18, y: b.cy - b.w * 0.05, s: (b.w * 0.46) / L }, 560),
+      kHop(lb, { x: b.cx + b.w * 0.18, y: b.cy - b.w * 0.05, s: (b.w * 0.46) / L }, 560),
     ])
   );
   for (let k = 0; k < 3; k++) {
@@ -844,7 +983,7 @@ async function sSalt(g) {
 async function sMash(g) {
   const m = KT.it.masher,
     b = KL.bowl,
-    UP = 'drop-shadow(18px 22px 0 rgba(90,60,30,.14))';
+    UP = 'drop-shadow(18px 22px 0 rgba(28,42,66,.16))';
   await g(kWake(m));
   for (let k = 0; k < 5; k++) {
     const x = b.cx + [0, -0.1, 0.1, -0.05, 0.06][k] * b.w,
@@ -872,7 +1011,8 @@ async function sDice(g, c) {
   const { S, C } = KL,
     b = KL.bowl,
     k = KT.it.knife;
-  const it = await kFetch(g, c.dish, c.whole, S * 0.66);
+  const z = S * (c.size || 0.66),
+    it = await kFetch(g, c.dish, c.whole, z);
   await kKnifeTo(g, C.x, C.y, 0);
   await kStand(g, true);
   const cuts = c.halves
@@ -901,7 +1041,7 @@ async function sDice(g, c) {
   // knife slides under the pile, flat, and carries it to the bowl
   await g(kHop(k, kKnifePos(C.x, C.y + S * 0.04, -90), 300, { arc: 0.05, trail: false, quiet: 1 }));
   it.style.zIndex = 7;
-  const to = { x: b.cx, y: b.cy, s: (b.w * 0.5) / (S * 0.66) };
+  const to = { x: b.cx, y: b.cy, s: (b.w * 0.5) / z };
   await g(Promise.all([kHop(it, to, 560), kHop(k, kKnifePos(b.cx, b.cy + S * 0.04, -90), 560)]));
   it.remove();
   kPlop();
@@ -915,7 +1055,7 @@ async function sTort(g) {
   const { S, C } = KL,
     k = KT.it.knife,
     it = KT.it;
-  const t = await kFetch(g, 6, KA.tort, S * 0.8);
+  const t = await kFetch(g, 6, KA.tort, S * 1.1);
   await kKnifeTo(g, C.x, C.y, 0);
   await kStand(g, true);
   for (let n = 0; n < 4; n++) {
@@ -950,7 +1090,7 @@ async function sFry(g) {
               x: P.cx + Math.cos(a) * P.r * rr,
               y: P.cy + Math.sin(a) * P.r * rr,
               r: w.p.r + 40,
-              s: (P.r * 0.95) / kWB(),
+              s: (P.r * 0.9) / kWB(),
             },
             520,
             { quiet: n > 0 }
@@ -1014,7 +1154,7 @@ const KSTEPS = [
       bits: ['#f8eef7', '#b86fb0'],
       cls: 'd7',
     }),
-  g => sDice(g, { dish: 5, whole: KA.cil, dice: KA.cilChop, bits: ['#4fa04a', '#3c8a3a'], cls: 'd8' }),
+  g => sDice(g, { dish: 5, size: 0.8, whole: KA.cil, dice: KA.cilChop, bits: ['#4fa04a', '#3c8a3a'], cls: 'd8' }),
   sTort,
   sFry,
 ];
@@ -1022,77 +1162,99 @@ const KSTEPS = [
 // ================= second recipe: peanut butter, jelly and banana sandwich =================
 // Same magic kitchen and step engine; its own art, steps, end state and endings.
 let kUid = 0;
+const kCrustP = 'M15 36Q9 9 33 7Q50 0 67 7Q91 9 85 36L83 88Q83 96 75 96H25Q17 96 17 88Z',
+  kCrumbP = 'M21 37Q17 15 35 13.500Q50 7 65 13.500Q83 15 79 37L77 85Q77 90 72 90H28Q23 90 23 85Z',
+  kSpreadP = 'M26 38Q23 20 37 19Q50 13 63 19Q77 20 74 38L73 60Q75 72 72 82Q66 87 58 84Q48 88 38 85Q30 87 28 81Q25 70 27 58Z';
+const kPores =
+  '<g fill="#e3bd80"><ellipse cx="37" cy="30" rx="2.6" ry="1.8"/><ellipse cx="58" cy="25" rx="2" ry="1.5"/><ellipse cx="66" cy="44" rx="2.6" ry="1.8"/><ellipse cx="45" cy="50" rx="2.2" ry="1.6"/><ellipse cx="32" cy="66" rx="2.4" ry="1.7"/><ellipse cx="58" cy="68" rx="2.8" ry="1.9"/><ellipse cx="42" cy="80" rx="2" ry="1.4"/><ellipse cx="70" cy="78" rx="1.8" ry="1.3"/></g>';
+const kBread = `<path d="${kCrustP}" fill="#8a5122" transform="translate(1 2.5)"/><path d="${kCrustP}" fill="url(#kgCrust)"/><path d="${kCrumbP}" fill="url(#kgCrumb)"/>${kPores}<path d="M20 26Q22 13 36 11.5" stroke="#ffe2b0" stroke-width="2.6" stroke-linecap="round" fill="none" opacity=".8"/>`;
 const KB = {
   slice: o => {
     o = o || {};
     return (
-      `<path d="M16 34Q12 10 34 8Q50 0 66 8Q88 10 84 34L82 88Q82 95 75 95H25Q18 95 18 88Z" fill="#c98a45"/><path d="M23 36Q21 17 37 16Q50 10 63 16Q79 17 77 36L75 84Q75 89 70 89H30Q25 89 25 84Z" fill="#f6deb0"/>` +
-      `<g fill="#e8c78f"><circle cx="38" cy="40" r="2"/><circle cx="58" cy="56" r="2.2"/><circle cx="44" cy="70" r="1.8"/><circle cx="64" cy="34" r="1.6"/><circle cx="34" cy="60" r="1.5"/></g>` +
+      kBread +
       (o.pb
-        ? `<g class="pb"><path d="M27 38Q26 22 39 21Q50 16 61 21Q74 22 73 38L71 81Q71 85 67 85H33Q29 85 29 81Z" fill="#b8752f"/><path d="M34 34q14-8 30 0M32 52q18-8 36 0M33 70q16-8 32 0" stroke="#d79a55" stroke-width="4" fill="none" stroke-linecap="round"/></g>`
+        ? `<g class="pb"><path d="${kSpreadP}" fill="#8f5420" transform="translate(0 1.5)"/><path d="${kSpreadP}" fill="url(#kgPB)"/><path d="M34 34Q46 24 64 31M33 48Q50 38 67 46M34 62Q50 52 68 61M36 75Q50 67 65 74" stroke="#e9b574" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M34 37Q46 28 64 34M33 51Q50 42 67 49M34 65Q50 56 68 64" stroke="#8f5420" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".5"/></g>`
         : '') +
       (o.jelly
-        ? `<g class="jam"><path d="M27 38Q26 22 39 21Q50 16 61 21Q74 22 73 38L71 81Q71 85 67 85H33Q29 85 29 81Z" fill="#8e3fa8"/><ellipse cx="40" cy="36" rx="8" ry="4" fill="#c27ad8" opacity=".8"/><ellipse cx="60" cy="62" rx="6" ry="3" fill="#c27ad8" opacity=".6"/></g>`
-        : '') +
-      `<path d="M24 22Q30 13 40 13" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none" opacity=".5"/>`
+        ? `<g class="jam"><path d="${kSpreadP}" fill="#54196f" transform="translate(0 1.5)"/><path d="${kSpreadP}" fill="url(#kgJam)"/><g fill="#5f1d7d" opacity=".55"><circle cx="58" cy="40" r="5"/><circle cx="38" cy="54" r="4.5"/><circle cx="62" cy="66" r="5"/><circle cx="44" cy="74" r="3.5"/></g><path d="M33 32Q38 24 50 23" stroke="#f0c6ff" stroke-width="4" stroke-linecap="round" fill="none"/><ellipse cx="60" cy="54" rx="6" ry="2.5" fill="#e3a9f7" opacity=".7"/><ellipse cx="36" cy="66" rx="4" ry="2" fill="#e3a9f7" opacity=".6"/></g>`
+        : '')
     );
   },
-  sandwich: `<path d="M19 37Q15 13 37 11Q53 3 69 11Q91 13 87 37L85 91Q85 98 78 98H28Q21 98 21 91Z" fill="#8e3fa8"/><path d="M15 33Q12 10 33 8Q49 1 65 8Q86 10 83 33L81 87Q81 93 75 93H25Q18 93 18 87Z" fill="#c98a45"/><path d="M22 35Q20 16 36 15Q49 9 62 15Q78 16 76 35L74 83Q74 88 69 88H29Q24 88 24 83Z" fill="#eccb94"/><g fill="#dcb578"><circle cx="38" cy="40" r="2"/><circle cx="58" cy="56" r="2.2"/><circle cx="44" cy="70" r="1.8"/></g><path d="M24 22Q30 13 40 13" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none" opacity=".5"/>`,
-  // a sandwich half, cut corner to corner; the cut edge shows jelly, peanut butter and a banana coin
-  half: bites => {
+  sandwich: `<path d="${kCrustP}" fill="#8a5122" transform="translate(5 7)"/><path d="${kCrustP}" fill="#e9c48c" transform="translate(4.5 5.5)"/><path d="${kCrustP}" fill="#8e3fa8" transform="translate(3.5 4)"/><path d="${kCrustP}" fill="#b8752f" transform="translate(2.2 2.2)"/>${kBread}`,
+  // one half of the sandwich, cut corner to corner: k 0 is the lower left half, k 1 the upper right.
+  // The cut side shows the layers and slices of banana.
+  half: (k, bites) => {
     const id = 'kb' + kUid++;
-    return `<defs><mask id="${id}"><rect x="-10" y="-10" width="120" height="120" fill="#fff"/>${(bites || []).map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#000"/>`).join('')}</mask></defs>
-    <g mask="url(#${id})"><path d="M14 16L88 86H14Z" fill="#8e3fa8"/><path d="M12 12L84 82L80 84H18Q12 84 12 78Z" fill="#c98a45"/><path d="M18 22L72 76H22Q18 76 18 72Z" fill="#eccb94"/>
-    <path d="M17 17L86 85" stroke="#b8752f" stroke-width="4"/><path d="M19 15L88 83" stroke="#8e3fa8" stroke-width="3.5"/><circle cx="54" cy="52" r="6" fill="#fff3c4"/><circle cx="54" cy="52" r="2" fill="#e8d9a0"/>
-    <g fill="#dcb578"><circle cx="30" cy="58" r="2"/><circle cx="26" cy="40" r="1.6"/></g></g>`;
+    return `<defs><clipPath id="${id}c"><path d="${k ? 'M12-20H130V108L4-18Z' : 'M-30-20L-4-4L98 98L112 130H-30Z'}"/></clipPath><mask id="${id}"><rect x="-20" y="-20" width="140" height="140" fill="#fff"/>${(bites || []).map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#000"/>`).join('')}</mask></defs>
+    <g mask="url(#${id})">${
+      k
+        ? `<g clip-path="url(#${id}c)">${KB.sandwich}</g><path d="M26 7L85 66" stroke="#fff3d6" stroke-width="2.5" stroke-linecap="round"/>`
+        : `<path d="M22 13L88 79L86 90Q85 97 77 98L19 40Z" fill="#8a5122"/><path d="M22 12L88 78L83 84L18 19Z" fill="#fbe5bb"/><path d="M21 15.500L86.5 81" stroke="#8e3fa8" stroke-width="3.5"/><path d="M19 18.500L84 83.5" stroke="#b8752f" stroke-width="3.5"/><g fill="#fffbe0" stroke="#dcc684" stroke-width="1"><ellipse cx="36" cy="33" rx="7" ry="3.4" transform="rotate(45 36 33)"/><ellipse cx="52" cy="49" rx="7" ry="3.4" transform="rotate(45 52 49)"/><ellipse cx="68" cy="65" rx="7" ry="3.4" transform="rotate(45 68 65)"/></g><g clip-path="url(#${id}d)">${KB.sandwich}</g><path d="M19 23L79 83" stroke="#fff3d6" stroke-width="2.5" stroke-linecap="round"/><defs><clipPath id="${id}d"><path d="M-30-26L110 114V130H-30Z"/></clipPath></defs>`
+    }</g>`;
   },
-  loaf: `<rect x="10" y="22" width="80" height="58" rx="26" fill="#c98a45"/><rect x="10" y="22" width="80" height="44" rx="22" fill="#e0a65e"/><g stroke="#c98a45" stroke-width="4" stroke-linecap="round"><path d="M30 34q4 10 0 20M48 32q4 12 0 24M66 34q4 10 0 20"/></g><ellipse cx="30" cy="30" rx="10" ry="4" fill="#fff" opacity=".35"/>`,
-  jar: (
-    lid,
-    inner,
-    shine
-  ) => `<circle cx="50" cy="52" r="40" fill="#dfe7ee"/><circle cx="50" cy="52" r="33" fill="${inner}"/><path d="M30 40q20-14 40 0" stroke="${shine}" stroke-width="6" stroke-linecap="round" fill="none"/><circle cx="50" cy="52" r="40" fill="none" stroke="#c3cfdb" stroke-width="4"/>
-    <g class="lid"><circle cx="50" cy="52" r="42" fill="${lid}"/><circle cx="50" cy="52" r="42" fill="none" stroke="rgba(0,0,0,.18)" stroke-width="5" stroke-dasharray="4 5"/><circle cx="50" cy="52" r="26" fill="rgba(255,255,255,.18)"/><ellipse cx="36" cy="36" rx="9" ry="5" fill="#fff" opacity=".45" transform="rotate(-35 36 36)"/></g>`,
-  lid: c =>
-    `<circle cx="50" cy="50" r="42" fill="${c}"/><circle cx="50" cy="50" r="42" fill="none" stroke="rgba(0,0,0,.18)" stroke-width="5" stroke-dasharray="4 5"/><circle cx="50" cy="50" r="26" fill="rgba(255,255,255,.18)"/><ellipse cx="36" cy="34" rx="9" ry="5" fill="#fff" opacity=".45" transform="rotate(-35 36 34)"/>`,
-  banana: `<path d="M10 72Q26 30 78 18Q88 16 90 24Q60 32 42 64Q30 84 16 82Q6 80 10 72Z" fill="#ffd84d"/><path d="M42 64Q60 32 90 24Q88 30 80 32Q58 40 46 66Q36 84 22 84Q34 80 42 64z" fill="#e9b92c"/><path d="M88 18l6-4" stroke="#6b4a2b" stroke-width="5" stroke-linecap="round"/><circle cx="12" cy="78" r="3.5" fill="#6b4a2b"/><path d="M24 64Q36 40 66 28" stroke="#fff2a8" stroke-width="4" stroke-linecap="round" fill="none"/>`,
-  peeled: `<g fill="#ffd84d"><path d="M50 50L8 30Q4 40 16 46Z"/><path d="M50 50L30 92Q42 94 46 82Z"/><path d="M50 50L94 70Q96 60 84 56Z"/></g><g fill="#e9b92c"><path d="M50 50L16 46Q10 44 8 38Z"/><path d="M50 50L46 82Q44 90 36 92Z"/></g>
-    <path d="M14 66Q30 34 80 24Q88 24 86 30Q58 38 42 64Q32 80 20 78Q10 76 14 66Z" fill="#fff3c4"/><path d="M42 64Q58 38 86 30Q84 34 78 35Q58 42 46 66Q38 80 26 80Q36 76 42 64z" fill="#f0e2a8"/>`,
-  peel: `<g transform="rotate(-35 50 50)"><ellipse cx="50" cy="26" rx="15" ry="24" fill="#ffd84d" stroke="#c99a1e" stroke-width="2"/><ellipse cx="50" cy="7" rx="5" ry="4" fill="#6b4a2b"/></g><g transform="rotate(55 50 50)"><ellipse cx="50" cy="28" rx="14" ry="22" fill="#f2c43a" stroke="#c99a1e" stroke-width="2"/><ellipse cx="50" cy="11" rx="5" ry="4" fill="#6b4a2b"/></g><g transform="rotate(150 50 50)"><ellipse cx="50" cy="30" rx="14" ry="20" fill="#fff0a8" stroke="#c99a1e" stroke-width="2"/><ellipse cx="50" cy="15" rx="5" ry="4" fill="#6b4a2b"/></g><g transform="rotate(235 50 50)"><ellipse cx="50" cy="27" rx="15" ry="23" fill="#ffd84d" stroke="#c99a1e" stroke-width="2"/><ellipse cx="50" cy="9" rx="5" ry="4" fill="#6b4a2b"/></g><circle cx="50" cy="50" r="10" fill="#e9b92c" stroke="#c99a1e" stroke-width="2"/><rect x="46" y="42" width="8" height="11" rx="3" fill="#6b4a2b"/>`,
-  coins: [
-    [18, 62],
-    [32, 52],
-    [46, 44],
-    [60, 36],
-    [74, 30],
+  // a loaf with its first slices already cut
+  loaf: `<path d="M8 50Q6 22 30 21H62Q74 20 75 34V68Q74 81 62 80H30Q6 79 8 50Z" fill="#8a5122" transform="translate(1 3)"/><path d="M8 50Q6 22 30 21H62Q74 20 75 34V68Q74 81 62 80H30Q6 79 8 50Z" fill="url(#kgLoaf)"/><g fill="none" stroke-linecap="round"><path d="M24 32Q32 50 24 69M40 30Q49 50 40 71M56 30Q65 50 56 71" stroke="#8a5122" stroke-width="5" opacity=".55"/><path d="M26 33Q34 50 26 68M42 31Q51 50 42 70M58 31Q67 50 58 70" stroke="#ffe2b0" stroke-width="2.4"/></g>${[76, 84.5]
+    .map(
+      (x, i) =>
+        `<g transform="translate(${x} ${51 + i}) rotate(${4 + i * 7})"><rect x="-3.5" y="-29" width="8" height="58" rx="4" fill="#8a5122" transform="translate(1 2)"/><rect x="-3.5" y="-29" width="8" height="58" rx="4" fill="#c98444"/><rect x="-1" y="-26" width="5.5" height="52" rx="2.7" fill="#fbe5bb"/></g>`
+    )
+    .join('')}<path d="M16 34Q20 27 30 26" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none" opacity=".5"/>`,
+  // a jar from above; the picture on the lid says what is in it
+  jar: (kind, inner, shine) =>
+    `<circle cx="50" cy="51.5" r="42" fill="#9db4c6"/><circle cx="50" cy="50" r="42" fill="#e8f2f8"/><circle cx="50" cy="50" r="37.5" fill="#b9cfdd"/><circle cx="50" cy="50.5" r="35" fill="url(#${inner})"/><path d="M50 50a7 7 0 1 0-7 8a15 15 0 1 0 6-24a23 23 0 1 0 22 19" stroke="${shine}" stroke-width="5" stroke-linecap="round" fill="none" opacity=".85"/><path d="M12 42Q17 22 36 14" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none"/><g class="lid">${KB.lid(kind)}</g>`,
+  lid: kind => {
+    const [c, d, l] = kind === 'pb' ? ['#f0544a', '#b5322b', '#ff9a8e'] : ['#8e45b0', '#5f2580', '#c99be0'];
+    return (
+      `<circle cx="50" cy="52" r="44" fill="${d}"/><circle cx="50" cy="50" r="44" fill="${c}"/><circle cx="50" cy="50" r="42" fill="none" stroke="${d}" stroke-width="4" stroke-dasharray="3.2 3.4" opacity=".7"/><circle cx="50" cy="50" r="36" fill="${d}" opacity=".45"/><circle cx="50" cy="51" r="34.5" fill="${c}"/><circle cx="50" cy="50" r="24" fill="#fff6e2"/>` +
+      (kind === 'pb'
+        ? '<g transform="rotate(-32 50 50)"><path d="M50 32Q60 33 59 42Q56 49 60 56Q63 68 50 69Q37 68 40 56Q44 49 41 42Q40 33 50 32Z" fill="#d99a4e"/><path d="M46 38v6M54 38v6M50 46v7M45 57v6M55 57v6M50 59v5" stroke="#a8672a" stroke-width="2.2" stroke-linecap="round"/></g>'
+        : '<g fill="#7a34a0"><circle cx="42" cy="45" r="6"/><circle cx="54" cy="44" r="6"/><circle cx="64" cy="47" r="5"/><circle cx="47" cy="54" r="6"/><circle cx="58" cy="54" r="6"/><circle cx="52" cy="63" r="6"/></g><g fill="#c99be0"><circle cx="40" cy="43" r="1.8"/><circle cx="52" cy="42" r="1.8"/><circle cx="45" cy="52" r="1.8"/><circle cx="56" cy="52" r="1.8"/><circle cx="50" cy="61" r="1.8"/></g><path d="M52 39Q51 33 56 30" stroke="#5f9f3c" stroke-width="3" stroke-linecap="round" fill="none"/><path d="M55 35Q63 28 68 35Q61 40 55 35Z" fill="#6bbd4d"/>') +
+      `<path d="M13 40Q18 21 37 13" stroke="${l}" stroke-width="5" stroke-linecap="round" fill="none"/>`
+    );
+  },
+  banana: `<path d="M8 35C14 62 40 78 68 72C83 69 93 59 96 47Q95 42 90 43C82 52 70 56 58 55C38 54 23 45 16 31Q11 30 8 35Z" fill="#b8851a" transform="translate(0 2.5)"/><path d="M8 35C14 62 40 78 68 72C83 69 93 59 96 47Q95 42 90 43C82 52 70 56 58 55C38 54 23 45 16 31Q11 30 8 35Z" fill="url(#kgBan)"/><path d="M12 38C22 58 44 68 68 64C80 61 88 55 94 47" stroke="#d99a1c" stroke-width="2.2" fill="none" opacity=".7"/><path d="M20 42C30 53 44 59 60 59" stroke="#fffbd0" stroke-width="3.6" stroke-linecap="round" fill="none"/><path d="M8 36Q3 26 8 20L15 21Q12 27 17 32Z" fill="#a8862c"/><path d="M8 20L15 21L14 24L7 23Z" fill="#5a3d1c"/><path d="M91 43Q97 43 97 48Q95 51 92 50Z" fill="#5a3d1c"/><g fill="#a8702a" opacity=".6"><ellipse cx="36" cy="62" rx="3" ry="1.5" transform="rotate(20 36 62)"/><ellipse cx="66" cy="67" rx="3.5" ry="1.6"/></g>`,
+  naked: `<path d="M14 40C22 60 42 72 66 67C80 64 88 57 91 50Q90 45 85 47C78 53 68 56 58 55C40 54 28 46 21 36Q16 35 14 40Z" fill="#d9c47e" transform="translate(0 2)"/><path d="M14 40C22 60 42 72 66 67C80 64 88 57 91 50Q90 45 85 47C78 53 68 56 58 55C40 54 28 46 21 36Q16 35 14 40Z" fill="url(#kgBanIn)"/><path d="M20 46C32 60 48 65 66 62" stroke="#e6d290" stroke-width="2" fill="none"/><path d="M27 48C36 56 46 59 58 59" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none"/>`,
+  peel: `<g transform="translate(50 52)">${[
+    [-38, 1],
+    [52, 0],
+    [142, 1],
+    [232, 0],
   ]
     .map(
-      ([x, y]) =>
-        `<circle cx="${x}" cy="${y}" r="9" fill="#fff3c4"/><circle cx="${x + 2}" cy="${y + 2}" r="9" fill="none" stroke="#f0e2a8" stroke-width="3"/><circle cx="${x}" cy="${y}" r="2.4" fill="#e8d9a0"/>`
+      ([a, up]) =>
+        `<g transform="rotate(${a})"><path d="M-8 0Q-17-22-10-38Q0-50 8-37Q16-22 8 0Z" fill="#b8851a" transform="translate(1 2)"/><path d="M-8 0Q-17-22-10-38Q0-50 8-37Q16-22 8 0Z" fill="${up ? 'url(#kgBan)' : '#fff3bd'}"/><path d="M0-4Q-3-22-1-38" stroke="${up ? '#d99a1c' : '#ecd58a'}" stroke-width="2" fill="none"/></g>`
     )
-    .join(''),
-  coin: `<circle cx="50" cy="50" r="44" fill="#fff3c4"/><circle cx="54" cy="54" r="40" fill="none" stroke="#f0e2a8" stroke-width="8"/><circle cx="50" cy="50" r="12" fill="#e8d9a0"/><g fill="#d9c58a"><circle cx="40" cy="38" r="3"/><circle cx="62" cy="42" r="3"/><circle cx="56" cy="62" r="3"/></g>`,
-  spreader: `<path d="M13 92V22Q13 6 20 4Q27 6 27 22V92Z" fill="#e9eef5"/><path d="M13 92V22Q13 8 18 5Q17 24 17 92Z" fill="#fff"/><path d="M23 92V24Q23 12 21 6Q27 10 27 24V92Z" fill="#c9d3df"/><g class="blob"><ellipse cx="20" cy="22" rx="8" ry="15" fill="#b8752f"/><ellipse cx="18" cy="18" rx="3" ry="6" fill="#d79a55"/></g>
-    <rect x="11" y="90" width="18" height="7" rx="3" fill="#9fb0c2"/><rect x="12" y="96" width="16" height="50" rx="8" fill="#ff8fb1"/><rect x="12" y="96" width="6" height="50" rx="3" fill="#ffb3c9"/>`,
-  plate: `<circle cx="53" cy="55" r="46" fill="#7fb79c" opacity=".55"/><circle cx="50" cy="50" r="46" fill="#fff"/><circle cx="50" cy="50" r="40" fill="none" stroke="#bfe3f2" stroke-width="3"/><circle cx="50" cy="50" r="32" fill="#f5fbff"/><path d="M20 32q10-14 26-17" stroke="#e3f2fa" stroke-width="5" stroke-linecap="round" fill="none"/>`,
+    .join('')}<circle r="9" fill="#e0a41c"/><path d="M-4-4L4-5L5 4L-3 5Z" fill="#5a3d1c"/></g>`,
+  coin: `<circle cx="50" cy="55" r="44" fill="#d9c47e"/><circle cx="50" cy="49" r="44" fill="#fff8d8"/><circle cx="50" cy="49" r="33" fill="#fbecb4"/><g fill="#c9ad62"><ellipse cx="50" cy="38" rx="3" ry="5.5"/><ellipse cx="41" cy="54" rx="3" ry="5.5" transform="rotate(-120 41 54)"/><ellipse cx="59" cy="54" rx="3" ry="5.5" transform="rotate(120 59 54)"/></g><path d="M16 38Q22 20 40 13" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none"/>`,
+  spreader: `<path d="M12 94V24Q12 5 21 3Q29 6 29 24V94Z" fill="url(#kgSteel)"/><path d="M12 94V24Q12 8 18 4Q17 24 17 94Z" fill="#fff"/><g class="blob"><ellipse cx="20" cy="24" rx="9.5" ry="18" fill="#b8752f"/><ellipse cx="18" cy="19" rx="3.5" ry="8" fill="#e9b574"/></g><rect x="10" y="90" width="21" height="7" rx="3" fill="#93a4b7"/>${kHandle(12, 95, 17, 53, 'kgTeal')}`,
 };
-const PREP_PBJ = [
-  KB.loaf,
-  KB.jar('#e63946', '#b8752f', '#d79a55'),
-  KB.jar('#8e3fa8', '#8e3fa8', '#c27ad8'),
-  KB.banana,
+KB.peeled = `<g transform="translate(4 8) scale(.92) rotate(10 50 50)">${KB.peel}</g>${KB.naked}`;
+// where the banana's five slices are cut from, in its own box
+const KCUT = [
+  [22, 49],
+  [36, 57],
+  [51, 61],
+  [66, 60],
+  [80, 55],
 ];
+KB.coins = KCUT.map(
+  ([x, y]) => `<g transform="translate(${x - 9} ${y - 9}) scale(.18)">${KB.coin}</g>`
+).join('');
+const PREP_PBJ = [KB.loaf, KB.jar('pb', 'kgPB', '#e9b574'), KB.jar('jam', 'kgJam', '#d79af0'), KB.banana];
 const PREP_PBJ_STEP = [99, 99, 99, 6];
+// sizes on the board, in S
+const KBZ = { slice: 0.9, sandwich: 0.9, banana: 1.1, coin: 0.198 };
 const kPBJ = () => KT.rec === 'pbj';
 // positions on the board
-const kSlicePos = side => ({ x: KL.C.x + side * KL.S * 0.42, y: KL.C.y - KL.S * 0.16, r: side * 4 });
-const kBananaPos = () => ({ x: KL.C.x, y: KL.C.y + KL.S * 0.44, r: 0 });
+const kSlicePos = side => ({ x: KL.C.x + side * KL.S * 0.4, y: KL.C.y - KL.S * 0.29, r: side * 4 });
+const kBananaPos = () => ({ x: KL.C.x, y: KL.C.y + KL.S * 0.48, r: 0 });
 const KCOIN = [
-  [-0.13, -0.15],
-  [0.13, -0.15],
-  [0, 0],
-  [-0.13, 0.15],
-  [0.13, 0.15],
+  [-0.14, -0.16],
+  [0.14, -0.16],
+  [0, 0.02],
+  [-0.14, 0.2],
+  [0.14, 0.2],
 ];
 const kCoinPos = k => {
   const L = kSlicePos(-1);
@@ -1100,26 +1262,19 @@ const kCoinPos = k => {
 };
 const kHalfPlate = k => {
   const p = KL.plate;
-  return {
-    x: p.cx + (k ? 0.12 : -0.12) * p.w,
-    y: p.cy + (k ? 0.1 : -0.1) * p.w,
-    r: k ? 185 : 5,
-    s: (p.w * 0.4) / (KL.S * 0.5),
-  };
+  return { x: p.cx + (k ? 0.03 : -0.03) * p.w, y: p.cy + (k ? -0.03 : 0.03) * p.w, r: k ? 8 : -4, s: 0.94 };
 };
-const kSpreaderPos = (x, y, r) => kAnchor(x, y, -0.36 * KL.S * 1.1, r); // blade tip area on (x,y)
-const kLidSpot = i => {
-  const d = kRect(kDishEl(i));
-  return { x: d.cx + d.w * 0.55, y: d.cy + d.w * 0.62, r: 20, s: (d.w * 0.6) / (KL.S * 0.3) };
-};
+const kSpreaderPos = (x, y, r) => kAnchor(x, y, -0.36 * KL.S * KSZ.spreader, r); // blade tip area on (x,y)
+const kLidSpot = i => ({ ...KL.lids[i - 1], r: i === 1 ? -14 : 18 });
+const kLidSize = () => kRect(kDishEl(1)).w;
 
 async function pbBread(g) {
   const { S } = KL,
     it = KT.it,
     d = kRect(kDishEl(0));
   for (const side of [-1, 1]) {
-    const m = kMk(KB.slice(), S * 0.72, S * 0.72);
-    kPut(m, { x: d.cx, y: d.cy, s: (d.w * 0.8) / (S * 0.72) });
+    const m = kMk(KB.slice(), S * KBZ.slice, S * KBZ.slice);
+    kPut(m, { x: d.cx + d.w * 0.3, y: d.cy, r: 80, s: 0.7 });
     kPopS();
     await g(kHop(m, { ...kSlicePos(side), s: 1 }, 560, { lift: 1.25, arc: 0.25 }));
     kThud();
@@ -1133,8 +1288,8 @@ async function pbOpen(g, i, tool, blobCol) {
     d = kRect(kDishEl(i)),
     t = it[tool];
   // the lid twists off and lands beside the jar
-  const lid = kMk(KB.lid(i === 1 ? '#e63946' : '#8e3fa8'), KL.S * 0.3, KL.S * 0.3);
-  kPut(lid, { x: d.cx, y: d.cy, s: (d.w * 0.95) / (KL.S * 0.3) });
+  const lid = kMk(KB.lid(i === 1 ? 'pb' : 'jam'), d.w, d.w);
+  kPut(lid, { x: d.cx, y: d.cy });
   kDishEl(i).classList.add('open');
   await g(
     lid.animate([{ transform: kT(lid.p) }, { transform: kT({ ...lid.p, r: 200 }) }], {
@@ -1164,7 +1319,7 @@ async function pbSpread(g, side, tool, layer) {
     P = kSlicePos(side),
     S = KL.S;
   const at = (dx, dy, r) =>
-    tool === 'spoon' ? kSpoonPos(P.x + dx * S, P.y + dy * S, r) : kSpreaderPos(P.x + dx * S, P.y + dy * S, r);
+    tool === 'spoon' ? kSpoonPos(P.x + dx * S * 1.3, P.y + dy * S * 1.4, r) : kSpreaderPos(P.x + dx * S * 1.3, P.y + dy * S * 1.4, r);
   await g(kHop(t, at(-0.12, -0.14, -70), 480, { arc: 0.15 }));
   kSet(s, KB.slice(layer === 'pb' ? { pb: 1 } : { pb: side < 0 && KT.done > 2, jelly: 1 }));
   const L = s.querySelector(layer === 'pb' ? '.pb' : '.jam');
@@ -1194,10 +1349,10 @@ async function pbSpread(g, side, tool, layer) {
 async function pbBanana(g) {
   const { S } = KL,
     it = KT.it,
-    B = S * 0.6;
+    B = S * KBZ.banana;
   const d = kRect(kDishEl(3)),
     b = kMk(KB.banana, B, B);
-  kPut(b, { x: d.cx, y: d.cy, s: (d.w * 0.95) / B });
+  kPut(b, { x: d.cx, y: d.cy, s: d.w / B });
   kDishEl(3).classList.add('used');
   kPopS();
   await g(kHop(b, { ...kBananaPos(), s: 1 }, 560, { lift: 1.25, arc: 0.25 }));
@@ -1217,8 +1372,8 @@ async function pbBanana(g) {
   kWobble(b.art);
   await g(kWait(350));
   const peel = kMk(KB.peel, B, B);
-  kPut(peel, { ...b.p });
-  kSet(b, KB.peeled.replace(/<g fill="#ffd84d">.*?<\/g><g fill="#e9b92c">.*?<\/g>/s, ''));
+  kPut(peel, { ...b.p, r: 10, s: 0.92 });
+  kSet(b, KB.naked);
   await kToScrap(g, peel, 4, 'peel', B);
   it.peel = peel;
   it.ban = b;
@@ -1228,13 +1383,13 @@ async function pbSlice(g) {
     it = KT.it,
     k = it.knife,
     P = kBananaPos();
-  await kKnifeTo(g, P.x, P.y, -62);
+  const cut = n => kKnifePos(P.x + (n - 1) * S * 0.2, P.y + S * (n === 1 ? 0.1 : 0.05), 0);
+  await g(kWake(k));
+  await g(kHop(k, cut(0), 500));
   await kStand(g, true);
   for (let n = 0; n < 3; n++) {
     if (n)
-      await g(
-        kSlide(k, kKnifePos(P.x + (n - 1) * S * 0.14, P.y - (n - 1) * S * 0.08, -62), 200, 'ease-in-out')
-      );
+      await g(kSlide(k, cut(n), 200, 'ease-in-out'));
     await kChop(g, () => {
       kBurst(P.x, P.y, ['#fff3c4', '#ffd84d'], 6, 4);
       kWobble(it.ban.art);
@@ -1250,8 +1405,9 @@ async function pbCoins(g) {
   it.ban.remove();
   delete it.ban;
   for (let k = 0; k < 5; k++) {
-    const c = kMk(KB.coin, S * 0.16, S * 0.16);
-    kPut(c, { x: P.x + (k - 2) * S * 0.1, y: P.y - (k - 2) * S * 0.06 });
+    const c = kMk(KB.coin, S * KBZ.coin, S * KBZ.coin),
+      [u, v] = KCUT[k];
+    kPut(c, { x: P.x + (u / 100 - 0.5) * S * KBZ.banana, y: P.y + (v / 100 - 0.5) * S * KBZ.banana });
     it['coin' + k] = c;
     kCoinTone(k);
     await g(kHop(c, kCoinPos(k), 380, { arc: 0.4, quiet: k > 0 }));
@@ -1291,7 +1447,7 @@ async function pbClose(g) {
   R.remove();
   delete it.sL;
   delete it.sR;
-  it.sw = kPut(kMk(KB.sandwich, S * 0.76, S * 0.76), { ...L });
+  it.sw = kPut(kMk(KB.sandwich, S * KBZ.sandwich, S * KBZ.sandwich), { ...L });
   kLand(it.sw);
   kTwinkle(L.x, L.y, 8);
 }
@@ -1306,11 +1462,11 @@ async function pbCut(g) {
     kBurst(P.x, P.y, ['#c98a45', '#8e3fa8', '#fff3c4'], 10, 4);
     it.sw.remove();
     delete it.sw;
-    const H = S * 0.5;
-    it.h0 = kPut(kMk(KB.half(), H, H), { x: P.x - S * 0.04, y: P.y + S * 0.04, r: 0 });
-    it.h1 = kPut(kMk(KB.half(), H, H), { x: P.x + S * 0.04, y: P.y - S * 0.04, r: 180 });
-    kBg(kSlide(it.h0, { x: P.x - S * 0.12, y: P.y + S * 0.12 }, 420));
-    kBg(kSlide(it.h1, { x: P.x + S * 0.12, y: P.y - S * 0.12 }, 420));
+    const H = S * KBZ.sandwich;
+    it.h0 = kPut(kMk(KB.half(0), H, H), { ...P });
+    it.h1 = kPut(kMk(KB.half(1), H, H), { ...P });
+    kBg(kSlide(it.h0, { x: P.x - S * 0.06, y: P.y + S * 0.06 }, 420));
+    kBg(kSlide(it.h1, { x: P.x + S * 0.06, y: P.y - S * 0.06 }, 420));
   });
   await g(kWait(350));
   kBg(kKnifeHome(g));
@@ -1342,26 +1498,25 @@ const KSTEPS_PBJ = [
 function kApplyPBJ(n) {
   const { S } = KL,
     it = KT.it,
-    H = S * 0.5;
-  if (n >= 2) it.lid1 = kPut(kMk(KB.lid('#e63946'), S * 0.3, S * 0.3), kLidSpot(1));
-  if (n >= 4) it.lid2 = kPut(kMk(KB.lid('#8e3fa8'), S * 0.3, S * 0.3), kLidSpot(2));
+    H = S * KBZ.sandwich,
+    B = S * KBZ.banana,
+    lid = kLidSize();
+  if (n >= 2) it.lid1 = kPut(kMk(KB.lid('pb'), lid, lid), kLidSpot(1));
+  if (n >= 4) it.lid2 = kPut(kMk(KB.lid('jam'), lid, lid), kLidSpot(2));
   if (n >= 1 && n < 9) {
-    it.sL = kPut(kMk(KB.slice({ pb: n >= 3 }), S * 0.72, S * 0.72), kSlicePos(-1));
-    it.sR = kPut(kMk(KB.slice({ jelly: n >= 5 }), S * 0.72, S * 0.72), kSlicePos(1));
+    it.sL = kPut(kMk(KB.slice({ pb: n >= 3 }), S * KBZ.slice, S * KBZ.slice), kSlicePos(-1));
+    it.sR = kPut(kMk(KB.slice({ jelly: n >= 5 }), S * KBZ.slice, S * KBZ.slice), kSlicePos(1));
   }
-  if (n >= 6) kScrapPut('peel', KB.peel, S * 0.6, 4, 'peel');
-  if (n === 6)
-    it.ban = kPut(
-      kMk(KB.peeled.replace(/<g fill="#ffd84d">.*?<\/g><g fill="#e9b92c">.*?<\/g>/s, ''), S * 0.6, S * 0.6),
-      kBananaPos()
-    );
-  if (n === 7) it.ban = kPut(kMk(KB.coins, S * 0.6, S * 0.6), kBananaPos());
+  if (n >= 6) kScrapPut('peel', KB.peel, B, 4, 'peel');
+  if (n === 6) it.ban = kPut(kMk(KB.naked, B, B), kBananaPos());
+  if (n === 7) it.ban = kPut(kMk(KB.coins, B, B), kBananaPos());
   if (n === 8)
-    for (let k = 0; k < 5; k++) it['coin' + k] = kPut(kMk(KB.coin, S * 0.16, S * 0.16), kCoinPos(k));
-  if (n === 9) it.sw = kPut(kMk(KB.sandwich, S * 0.76, S * 0.76), kSlicePos(-1));
+    for (let k = 0; k < 5; k++)
+      it['coin' + k] = kPut(kMk(KB.coin, S * KBZ.coin, S * KBZ.coin), kCoinPos(k));
+  if (n === 9) it.sw = kPut(kMk(KB.sandwich, H, H), kSlicePos(-1));
   if (n >= 10) {
-    it.h0 = kPut(kMk(KB.half(), H, H), kHalfPlate(0));
-    it.h1 = kPut(kMk(KB.half(), H, H), kHalfPlate(1));
+    it.h1 = kPut(kMk(KB.half(1), H, H), kHalfPlate(1));
+    it.h0 = kPut(kMk(KB.half(0), H, H), kHalfPlate(0));
   }
 }
 // endings for the sandwich
@@ -1373,7 +1528,7 @@ async function pbBite(g) {
   if (!h) return;
   await g(kWake(h));
   await g(
-    kHop(h, { x: W * 0.5, y: Hh * 0.42, r: -20, s: (Math.min(W, Hh) * 0.42) / (KL.S * 0.5) }, 700, {
+    kHop(h, { x: W * 0.5, y: Hh * 0.42, r: -20, s: (Math.min(W, Hh) * 0.62) / (KL.S * KBZ.sandwich) }, 700, {
       lift: 1.1,
     })
   );
@@ -1393,7 +1548,7 @@ async function pbBite(g) {
     ],
   ]) {
     await g(kWait(380));
-    kSet(h, KB.half(bites));
+    kSet(h, KB.half(0, bites));
     kCrunch();
     kpSpawn('bit', W * 0.56, Hh * 0.36, 10, {
       speed: 140,
@@ -1432,7 +1587,10 @@ function kInitPrep() {
   KT.prepRec = KT.rec;
   kW.classList.toggle('pbj', kPBJ());
   $('#kPrep').innerHTML = (kPBJ() ? PREP_PBJ : PREP)
-    .map(art => `<i>${kSvg(art ? `<g class="kDI">${art}</g>` : '')}</i>`)
+    .map((art, i) => {
+      const turn = KPLACE.wide[KT.rec].prep[i][3];
+      return `<i>${kSvg(art ? `<g transform="rotate(${turn} 50 50)"><g class="kDI">${art}</g></g>` : '')}</i>`;
+    })
     .join('');
 }
 function kClasses(n) {
@@ -1475,8 +1633,8 @@ function kApply(n) {
     kScrapPut('skinB', KA.skin, S, 2, 'skin');
   }
   if (n >= 3) {
-    kScrapPut('limeA', KA.limeRind, S * 0.55, 3, 'lime');
-    kScrapPut('limeB', KA.limeRind, S * 0.55, 4, 'lime');
+    kScrapPut('limeA', KA.limeRind, S * 0.56, 3, 'lime');
+    kScrapPut('limeB', KA.limeRind, S * 0.56, 4, 'lime');
   }
   if (n === 9)
     for (let k = 0; k < 8; k++) it['w' + k] = kPut(kMk(KA.wedge, kWB(), kWB()), kWedgePos(k, true));
@@ -1675,7 +1833,7 @@ async function kDip(g) {
 }
 async function kHeart(g) {
   const b = KL.b,
-    cx = b.cx,
+    cx = KL.C.x,
     cy = b.y + b.h * 0.46,
     R = Math.min(b.w, b.h) * 0.026,
     bk = KL.basket,
@@ -1689,7 +1847,7 @@ async function kHeart(g) {
     hs.push(m);
     kBg(
       kWait(k * 90)
-        .then(() => kHop(m, { x, y, r: k * 47 + 180, s: (R * 6) / B }, 560, { quiet: 1, trail: k % 3 === 0 }))
+        .then(() => kHop(m, { x, y, r: k * 47 + 180, s: (R * 7.5) / B }, 560, { quiet: 1, trail: k % 3 === 0 }))
         .then(() => {
           noiseBurst(0.03, 0.05);
           tone(900 + k * 20, 0, 0.05, 'sine', 0.03);
@@ -1952,7 +2110,7 @@ kSponge.addEventListener('pointerdown', () => {
 });
 
 // ---------- the pancake: every flip goes higher, and the fourth lands on the camera ----------
-const KPANCAKE = `<circle cx="51" cy="53" r="45" fill="#b9722f"/><circle cx="50" cy="50" r="45" fill="#e3a052"/><circle cx="50" cy="50" r="37" fill="#f3c27a"/><g fill="#d99548"><circle cx="34" cy="38" r="5"/><circle cx="66" cy="34" r="4"/><circle cx="70" cy="62" r="5"/><circle cx="38" cy="68" r="4"/><circle cx="54" cy="74" r="3"/></g><rect x="38" y="40" width="24" height="20" rx="4" fill="#ffe680" transform="rotate(12 50 50)"/><path d="M40 43h20" stroke="#fff8d0" stroke-width="4" stroke-linecap="round" transform="rotate(12 50 50)"/>`;
+const KPANCAKE = `<circle cx="50" cy="53" r="45" fill="#8f5420"/><circle cx="50" cy="50" r="45" fill="#f0bd77"/><circle cx="50" cy="50" r="40" fill="#d98f45"/><g fill="#b9702c" opacity=".6"><ellipse cx="32" cy="38" rx="7" ry="5"/><ellipse cx="66" cy="32" rx="6" ry="4"/><ellipse cx="72" cy="60" rx="6" ry="5"/><ellipse cx="38" cy="70" rx="6" ry="4"/><ellipse cx="56" cy="76" rx="4" ry="3"/></g><path d="M30 44Q34 30 52 34Q72 32 70 50Q74 66 56 64Q48 74 40 64Q26 62 30 44Z" fill="#c9771c" opacity=".55"/><rect x="38" y="42" width="25" height="20" rx="4" fill="#e0b03a" transform="rotate(12 50 50)"/><rect x="38" y="39" width="25" height="20" rx="4" fill="#ffe680" transform="rotate(12 50 50)"/><path d="M42 43h17" stroke="#fffbe0" stroke-width="4" stroke-linecap="round" transform="rotate(12 50 50)"/>`;
 function kFlip() {
   if (KT.busy || performance.now() < KPT.busy) return;
   const P = KL.pan,
@@ -2022,12 +2180,13 @@ function kFlip() {
 function kLeap(d) {
   const i = [...d.parentNode.children].indexOf(d),
     f = [523, 587, 659, 698, 784, 880, 988][i % 7];
+  const up = Math.max(1.35, Math.min(2.3, (KL.S * 1.75) / d.offsetWidth));
   d.style.zIndex = 8;
   d.animate(
     [
       { transform: 'none', easing: 'ease-out' },
       { transform: 'scale(1.15,.8)', offset: 0.12, easing: 'cubic-bezier(.2,.7,.4,1)' },
-      { transform: `translateY(${i % 2 ? 40 : 60}%) scale(2.3) rotate(${i % 2 ? 200 : -200}deg)`, offset: 0.5, easing: 'ease-in' },
+      { transform: `translateY(${i % 2 ? 40 : 60}%) scale(${up}) rotate(${i % 2 ? 200 : -200}deg)`, offset: 0.5, easing: 'ease-in' },
       { transform: `scale(1.2,.8) rotate(${i % 2 ? 360 : -360}deg)`, offset: 0.88 },
       { transform: `rotate(${i % 2 ? 360 : -360}deg)` },
     ],
@@ -2085,7 +2244,7 @@ function kToolTrick(m) {
           easing: 'ease-out',
         })
       );
-      kBurst(x, y, ['#fff', '#f2c48d', '#ffd23f'], 16, 8);
+      kBurst(x, y, ['#fff', '#f0c48c', '#ffd23f'], 16, 8);
     });
     return true;
   }
@@ -2205,7 +2364,7 @@ addEventListener('resize', () => {
 
 registerChannel('kitchen', {
   name: 'Kitchen',
-  thumb: `<rect width="160" height="100" fill="#bfe3d0"/><circle cx="12" cy="12" r="3" fill="#fff" opacity=".4"/><circle cx="150" cy="90" r="3" fill="#fff" opacity=".4"/><rect x="34" y="26" width="84" height="64" rx="10" fill="#d99a5b"/><rect x="34" y="22" width="84" height="64" rx="10" fill="#f2c48d"/><circle cx="141" cy="22" r="16" fill="#f4a261"/><circle cx="141" cy="22" r="12" fill="#9ccb48"/><circle cx="137" cy="19" r="3" fill="#c9e77a"/><g transform="translate(50 30) scale(.42)">${KA.half(true)}</g><g transform="translate(78 32) scale(.42) rotate(12 50 50)">${KA.half(false)}</g><rect x="74" y="20" width="4" height="40" rx="2" fill="#e9eef5"/><rect x="73.5" y="58" width="5" height="18" rx="2.5" fill="#2a9d8f"/><g transform="translate(8 60) scale(.24)">${KA.lime}</g><g transform="translate(6 30) scale(.26)">${KA.tom}</g>`,
+  thumb: `<rect width="160" height="100" fill="#d8eaf3"/><path d="M1.5 -7h20v20h-20zM1.5 16h20v20h-20zM1.5 39h20v20h-20zM1.5 62h20v20h-20zM1.5 85h20v20h-20zM24.5 -7h20v20h-20zM24.5 16h20v20h-20zM24.5 39h20v20h-20zM24.5 62h20v20h-20zM24.5 85h20v20h-20zM47.5 -7h20v20h-20zM47.5 16h20v20h-20zM47.5 39h20v20h-20zM47.5 62h20v20h-20zM47.5 85h20v20h-20zM70.5 -7h20v20h-20zM70.5 16h20v20h-20zM70.5 39h20v20h-20zM70.5 62h20v20h-20zM70.5 85h20v20h-20zM93.5 -7h20v20h-20zM93.5 16h20v20h-20zM93.5 39h20v20h-20zM93.5 62h20v20h-20zM93.5 85h20v20h-20zM116.5 -7h20v20h-20zM116.5 16h20v20h-20zM116.5 39h20v20h-20zM116.5 62h20v20h-20zM116.5 85h20v20h-20zM139.5 -7h20v20h-20zM139.5 16h20v20h-20zM139.5 39h20v20h-20zM139.5 62h20v20h-20zM139.5 85h20v20h-20z" fill="#93c5e0"/><rect x="38" y="28" width="82" height="66" rx="9" fill="#b0743a"/><rect x="38" y="24" width="82" height="66" rx="9" fill="#efc088"/><rect x="42.5" y="28.5" width="73" height="57" rx="6" fill="none" stroke="#cf9455" stroke-width="2"/><circle cx="146" cy="38" r="25" fill="#f28f52"/><circle cx="146" cy="38" r="20.5" fill="#9cc848"/><path d="M134 32q6-7 13-2M140 48q8 5 14-3" stroke="#d6ec85" stroke-width="4" stroke-linecap="round" fill="none"/><rect x="142" y="35" width="6" height="6" rx="1.5" fill="#f0493c"/><circle cx="13" cy="42" r="25" fill="#ee5a4a"/><circle cx="13" cy="42" r="20.5" fill="#f8eddb"/><g transform="translate(43 27) scale(.52)"><path d="M50 6C66 6 72 26 79 46C90 76 74 95 50 95S10 76 21 46C28 26 34 6 50 6Z" fill="#35662a"/><path d="M50 14C62 14 67 31 73 49C82 73 69 88 50 88S18 73 27 49C33 31 38 14 50 14Z" fill="#dfe78a"/><circle cx="50" cy="61" r="16" fill="#8a5429"/><ellipse cx="44" cy="55" rx="5" ry="3.5" fill="#d9a878"/></g><path d="M98 78V44Q99 34 106 31Q110 42 110 54V78Z" fill="#eef3f8"/><path d="M98 78V44Q99 35 104 32Q101 44 101 56V78Z" fill="#fff"/><rect x="98.5" y="76" width="11" height="22" rx="5.5" fill="#35476b"/><circle cx="60" cy="10" r="11" fill="#ee4236"/><path d="M60 5l3 4 5 0-4 3 1 5-5-3-5 3 1-5-4-3 5 0z" fill="#4f9f3f"/><circle cx="86" cy="12" r="10" fill="#a5509b"/><circle cx="110" cy="10" r="8" fill="#7fc243"/>`,
   label: 'Kitchen cam 8',
   lead: 'Listen carefully and help cook!',
   get win() {
