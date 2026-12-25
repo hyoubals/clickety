@@ -1154,6 +1154,16 @@ function logTap(k) {
   if (G) G.taps[k] = (G.taps[k] || 0) + 1;
 }
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// one second of noise, made once and shared
+function noiseBuf(a) {
+  if (!a._nb) {
+    const b = a.createBuffer(1, a.sampleRate, a.sampleRate),
+      d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    a._nb = b;
+  }
+  return a._nb;
+}
 function noiseBurst(d, vol, delay) {
   if (MUTED) return;
   const a = ac();

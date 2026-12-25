@@ -356,15 +356,6 @@ function rbSlash(f, big) {
   RB.timers.push(setTimeout(() => rbPose('guard', 480, 'back'), hit + 280));
 }
 
-function noiseBuf(a) {
-  if (!a._nb) {
-    const b = a.createBuffer(1, a.sampleRate, a.sampleRate),
-      d = b.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    a._nb = b;
-  }
-  return a._nb;
-}
 // ---------- the winning theme (original): electric guitars, bass and drums, 148 bpm in E ----------
 // Four bars and a last chord that lands just as the plate comes up. Two rhythm guitars, one on each side, chug
 // and hit power chords; a lead guitar sings on top and a second one joins it in thirds from bar three. The
