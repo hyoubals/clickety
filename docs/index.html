@@ -7883,6 +7883,7 @@ function rgWarm() {
     setTimeout(next, 50);
   };
   next();
+  reverb();
 }
 function rgCurve(k) {
   const c = new Float32Array(2048);
@@ -8067,7 +8068,7 @@ function rockTheme(a, dest, T) {
   kick(16);
   snare(16);
 }
-function fanfare() {
+function fanfare(wait) {
   const a = ac();
   if (!a || !S.sfx || MUTED) return;
   const bus = a.createGain(),
@@ -8088,9 +8089,10 @@ function fanfare() {
     out.connect(send);
     send.connect(rv);
   }
-  rockTheme(a, bus, a.currentTime + 0.05);
+  const T = a.currentTime + 0.05 + (wait || 0);
+  rockTheme(a, bus, T);
   // let the last chord ring, then fade before the robot speaks; stop at once if the game is reset
-  const end = a.currentTime + 7.9;
+  const end = T + 7.85;
   out.gain.setValueAtTime(level, end);
   out.gain.linearRampToValueAtTime(0.0001, end + 0.6);
   RB.song = () => {
@@ -8440,9 +8442,9 @@ function robotFinish(perfect, mode) {
   }
   app.classList.add('biting');
   rbSet(RB_STEPS);
+  fanfare(0.3); // set up now, before anything moves; it starts as the lights flicker
   rbAt(300, () => {
     retrigger(rbWorld, 'flicker', 950);
-    fanfare();
     retrigger(rbEl, 'bop', 600);
     rbPose({ head: -8 }, 500, 'out');
   });
