@@ -397,12 +397,27 @@ details.exp summary{font-weight:700;cursor:pointer}
 
 
 
-.rw-finish{position:absolute;top:0;bottom:0;left:100%;width:30%;z-index:4;display:none;pointer-events:none;transition:left 1.1s cubic-bezier(.3,.9,.4,1)}
-.rw-finish.show{display:block}
-.fl-line{position:absolute;left:44%;width:10%;top:58%;bottom:0;background:repeating-conic-gradient(#111 0 25%,#fff 0 50%) 0 0/16px 16px;transform:skewX(-20deg);box-shadow:0 0 0 3px #fff}
-.fl-banner{position:absolute;left:4%;right:4%;top:31%;height:9%;background:#fff;color:#12304a;display:grid;place-items:center;font:italic 800 clamp(15px,3vw,30px)/1 Fredoka,ui-rounded,system-ui,sans-serif;letter-spacing:.06em;border-top:8px solid transparent;border-bottom:8px solid transparent;border-image:repeating-conic-gradient(#111 0 25%,#fff 0 50%) 0 0/8px 8px 8 repeat;box-shadow:0 4px 0 rgba(0,0,0,.25)}
-.fl-banner::before,.fl-banner::after{content:"";position:absolute;bottom:-60%;width:5px;height:60%;background:#ddd}
-.fl-banner::before{left:12%}.fl-banner::after{right:12%}
+/* the finish: a gate that comes down the road, with the car passing between its posts */
+.rw-gate{position:absolute;left:0;top:0;height:100%;z-index:4;display:none;pointer-events:none;will-change:transform}
+.rw-gate.front{z-index:7}
+.rw-gate.show{display:block}
+.rw-gate svg{width:100%;height:100%;display:block;overflow:visible}
+.gtTxt{font-family:Fredoka,ui-rounded,system-ui,sans-serif;font-weight:800;fill:#fff}
+.gtBulb circle:nth-child(2n){fill:#ff8fd0}
+.gtFlag{transform-origin:-10px 24px;animation:gtFlag .32s ease-in-out infinite alternate}
+@keyframes gtFlag{from{transform:rotate(-24deg)}to{transform:rotate(20deg) skewY(5deg)}}
+.gtRibF{transform-origin:375px 378px;transition:transform .9s cubic-bezier(.3,.6,.4,1)}
+.gtRibN{transform-origin:60px 628px;transition:transform .7s cubic-bezier(.3,.6,.4,1)}
+.rw-gate.cut .gtRibF{transform:rotate(-38deg) scaleX(.8)}
+.rw-gate.cut .gtRibN{transform:rotate(150deg) scaleX(1.5)}
+.rwBulb{position:absolute;width:26px;height:26px;margin:-13px;opacity:0;pointer-events:none;background:radial-gradient(circle,#fff 0 18%,rgba(255,255,255,.55) 30%,transparent 68%);animation:rwBulb .3s ease-out}
+@keyframes rwBulb{20%{opacity:1;transform:scale(1.5)}100%{opacity:0;transform:scale(.6)}}
+.rwPhoto{position:absolute;inset:0;z-index:20;pointer-events:none;border:clamp(9px,1.6vw,18px) solid #fff;box-shadow:inset 0 0 40px rgba(20,8,50,.45);animation:rwPhoto .75s ease-out both}
+.rwPhoto b{position:absolute;left:4%;top:25%;padding:.3em .55em;border-radius:.3em;background:#ffd23f;color:#1d1b4d;font:italic 800 clamp(24px,3.4vw,40px)/1 Fredoka,ui-rounded,system-ui,sans-serif;transform:rotate(-7deg);box-shadow:0 .14em 0 #c98a10}
+@keyframes rwPhoto{0%{transform:scale(1.12);opacity:0}25%,100%{transform:none;opacity:1}}
+.rwPhoto.off{transition:transform .35s ease-in,opacity .35s;animation:none;transform:scale(1.15);opacity:0}
+.rwWin{position:absolute;left:50%;top:21%;z-index:20;pointer-events:none;white-space:nowrap;font:italic 800 clamp(58px,10.5vw,124px)/1 Fredoka,ui-rounded,system-ui,sans-serif;color:#ffd23f;-webkit-text-stroke:.09em #1d1b4d;paint-order:stroke fill;text-shadow:0 .08em 0 #ff5e7e;animation:rwWin 1.7s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes rwWin{0%{transform:translate(-50%,-50%) scale(.2) rotate(-12deg);opacity:0}22%{transform:translate(-50%,-50%) scale(1.12) rotate(-5deg);opacity:1}34%,82%{transform:translate(-50%,-50%) scale(1) rotate(-5deg);opacity:1}100%{transform:translate(-50%,-110%) scale(.9) rotate(-5deg);opacity:0}}
 .rw-flash{position:absolute;inset:0;background:#fff;z-index:30;opacity:0;pointer-events:none;transition:opacity .25s}
 .rw-flash.on{opacity:1}
 #outrun{position:absolute;inset:0;z-index:25;display:none;overflow:hidden;background:#000}
@@ -1055,10 +1070,11 @@ details.exp summary{font-weight:700;cursor:pointer}
       <div class="rw-strip rw-dash"><svg viewBox="0 0 800 10" preserveAspectRatio="none"><rect x="0" width="50" height="10" fill="#ffd23f"/><rect x="100" width="50" height="10" fill="#ffd23f"/><rect x="200" width="50" height="10" fill="#ffd23f"/><rect x="300" width="50" height="10" fill="#ffd23f"/><rect x="400" width="50" height="10" fill="#ffd23f"/><rect x="500" width="50" height="10" fill="#ffd23f"/><rect x="600" width="50" height="10" fill="#ffd23f"/><rect x="700" width="50" height="10" fill="#ffd23f"/></svg><svg viewBox="0 0 800 10" preserveAspectRatio="none"><rect x="0" width="50" height="10" fill="#ffd23f"/><rect x="100" width="50" height="10" fill="#ffd23f"/><rect x="200" width="50" height="10" fill="#ffd23f"/><rect x="300" width="50" height="10" fill="#ffd23f"/><rect x="400" width="50" height="10" fill="#ffd23f"/><rect x="500" width="50" height="10" fill="#ffd23f"/><rect x="600" width="50" height="10" fill="#ffd23f"/><rect x="700" width="50" height="10" fill="#ffd23f"/></svg></div>
       <div class="rw-strip rw-curb2"><svg viewBox="0 0 800 20" preserveAspectRatio="none"><rect x="0" width="40" height="20" fill="#e63946"/><rect x="40" width="40" height="20" fill="#fff"/><rect x="80" width="40" height="20" fill="#e63946"/><rect x="120" width="40" height="20" fill="#fff"/><rect x="160" width="40" height="20" fill="#e63946"/><rect x="200" width="40" height="20" fill="#fff"/><rect x="240" width="40" height="20" fill="#e63946"/><rect x="280" width="40" height="20" fill="#fff"/><rect x="320" width="40" height="20" fill="#e63946"/><rect x="360" width="40" height="20" fill="#fff"/><rect x="400" width="40" height="20" fill="#e63946"/><rect x="440" width="40" height="20" fill="#fff"/><rect x="480" width="40" height="20" fill="#e63946"/><rect x="520" width="40" height="20" fill="#fff"/><rect x="560" width="40" height="20" fill="#e63946"/><rect x="600" width="40" height="20" fill="#fff"/><rect x="640" width="40" height="20" fill="#e63946"/><rect x="680" width="40" height="20" fill="#fff"/><rect x="720" width="40" height="20" fill="#e63946"/><rect x="760" width="40" height="20" fill="#fff"/></svg><svg viewBox="0 0 800 20" preserveAspectRatio="none"><rect x="0" width="40" height="20" fill="#e63946"/><rect x="40" width="40" height="20" fill="#fff"/><rect x="80" width="40" height="20" fill="#e63946"/><rect x="120" width="40" height="20" fill="#fff"/><rect x="160" width="40" height="20" fill="#e63946"/><rect x="200" width="40" height="20" fill="#fff"/><rect x="240" width="40" height="20" fill="#e63946"/><rect x="280" width="40" height="20" fill="#fff"/><rect x="320" width="40" height="20" fill="#e63946"/><rect x="360" width="40" height="20" fill="#fff"/><rect x="400" width="40" height="20" fill="#e63946"/><rect x="440" width="40" height="20" fill="#fff"/><rect x="480" width="40" height="20" fill="#e63946"/><rect x="520" width="40" height="20" fill="#fff"/><rect x="560" width="40" height="20" fill="#e63946"/><rect x="600" width="40" height="20" fill="#fff"/><rect x="640" width="40" height="20" fill="#e63946"/><rect x="680" width="40" height="20" fill="#fff"/><rect x="720" width="40" height="20" fill="#e63946"/><rect x="760" width="40" height="20" fill="#fff"/></svg></div>
       <div class="rw-speed" id="rwSpeed"></div>
-      <div class="rw-finish" id="rwFinish"><div class="fl-banner">FINISH</div><div class="fl-line"></div></div>
+      <div class="rw-gate"><svg viewBox="0 0 500 700" preserveAspectRatio="none"><path d="M350 408L400 408L122 700L8 700Z" fill="#fff"/><path d="M350 408L362.5 408L345.7 423L332.4 423ZM305.1 446.3L319.7 446.3L288.5 474.3L272.4 474.3ZM235.6 505.7L253.4 505.7L215.1 540.1L195.3 540.1ZM152.2 576.9L173.9 576.9L130.3 616L106.4 616ZM58.3 657.1L84.4 657.1L36.5 700L8 700ZM345.7 423L359 423L334.3 446.3L319.7 446.3ZM288.5 474.3L304.7 474.3L271.3 505.7L253.4 505.7ZM215.1 540.1L234.8 540.1L195.7 576.9L173.9 576.9ZM130.3 616L154.2 616L110.6 657.1L84.4 657.1ZM375 408L387.5 408L372.4 423L359 423ZM334.3 446.3L348.9 446.3L320.8 474.3L304.7 474.3ZM271.3 505.7L289.1 505.7L254.5 540.1L234.8 540.1ZM195.7 576.9L217.4 576.9L178.1 616L154.2 616ZM110.6 657.1L136.7 657.1L93.5 700L65 700ZM372.4 423L385.7 423L363.5 446.3L348.9 446.3ZM320.8 474.3L336.9 474.3L307 505.7L289.1 505.7ZM254.5 540.1L274.3 540.1L239.2 576.9L217.4 576.9ZM178.1 616L202 616L162.9 657.1L136.7 657.1Z" fill="#15151f"/><path d="M368.9 112L381.1 136.7M381.1 112L368.9 136.7M368.9 136.7L381.1 161.3M381.1 136.7L368.9 161.3M368.9 161.3L381.1 186M381.1 161.3L368.9 186M368.9 186L381.1 210.7M381.1 186L368.9 210.7M368.9 210.7L381.1 235.3M381.1 210.7L368.9 235.3M368.9 235.3L381.1 260M381.1 235.3L368.9 260M368.9 260L381.1 284.7M381.1 260L368.9 284.7M368.9 284.7L381.1 309.3M381.1 284.7L368.9 309.3M368.9 309.3L381.1 334M381.1 309.3L368.9 334M368.9 334L381.1 358.7M381.1 334L368.9 358.7M368.9 358.7L381.1 383.3M381.1 358.7L368.9 383.3M368.9 383.3L381.1 408M381.1 383.3L368.9 408" stroke="#a79ee0" stroke-width="2"/><path d="M367.9 112V408M382.1 112V408" stroke="#e8e4ff" stroke-width="3.4" stroke-linecap="round"/><path d="M383.5 112V408" stroke="#7d74bd" stroke-width="1.7"/><path d="M358.9 408h32.3l3.4 8.5h-39.1Z" fill="#ff5e7e"/><path d="M368.2 408h6.8l0 8.5h-8.5ZM383.5 408h6.8l3.4 8.5h-8.5Z" fill="#fff"/><g transform="translate(452 300)"><path d="M-26 112H26L30 124H-30Z" fill="#ff5e7e"/><path d="M-20 70H20V112H-20Z" fill="#e8e4ff"/><path d="M-20 84H20M-20 98H20" stroke="#a79ee0" stroke-width="4"/><path d="M-7 46V70M7 46V70" stroke="#22283a" stroke-width="9" stroke-linecap="round"/><path d="M-13 50V26Q-13 14 0 14T13 26V50Z" fill="#ffd23f"/><path d="M-13 34H13" stroke="#ff8a3c" stroke-width="5"/><circle cy="3" r="11.5" fill="#c98d5f"/><path d="M-12 1A12 12 0 0 1 12 1L17 3H-12Z" fill="#e63946"/><path d="M11 24L20 38" stroke="#c98d5f" stroke-width="7" stroke-linecap="round"/><g class="gtFlag"><path d="M-10 24L-19 2" stroke="#c98d5f" stroke-width="7" stroke-linecap="round"/><path d="M-19 6L-19 -72" stroke="#d9d4f5" stroke-width="4" stroke-linecap="round"/><path d="M-19 -72Q-2 -80 14 -70T46 -70V-30Q30 -24 14 -32T-19 -32Z" fill="#fff"/><path d="M-19 -72Q-11 -76 -3 -75.5V-62.5Q-11 -62 -19 -59ZM13 -70.5Q21 -67 29.5 -67V-54Q21 -54 13 -57ZM-3 -62.5Q5 -62 13 -57V-44Q5 -48 -3 -49ZM29.5 -54Q38 -55 46 -57V-43.5Q38 -41 29.5 -41ZM-19 -45.5Q-11 -49 -3 -49V-35.5Q-11 -35 -19 -32ZM13 -44Q21 -41 29.5 -41V-28.5Q21 -29 13 -32Z" fill="#15151f"/></g></g><path d="M36 88L398 120L398 196L36 214Z" fill="#1d1b4d" stroke="#ffd23f" stroke-width="5" stroke-linejoin="round"/><path d="M36 113.2L398 135.2L398 180.8L36 188.8Z" fill="#2a2170"/><path d="M36 88L398 120L398 135.2L36 113.2ZM36 188.8L398 180.8L398 196L36 214Z" fill="#fff"/><path d="M36 88L56.9 89.8L56.9 102.2L36 100.6ZM56.9 102.2L77.3 103.7L77.3 115.7L56.9 114.5ZM77.3 91.6L97.3 93.4L97.3 105.2L77.3 103.7ZM97.3 105.2L116.9 106.6L116.9 118.1L97.3 116.9ZM116.9 95.2L136.1 96.8L136.1 108.1L116.9 106.6ZM136.1 108.1L154.8 109.5L154.8 120.4L136.1 119.3ZM154.8 98.5L173.2 100.1L173.2 110.8L154.8 109.5ZM173.2 110.8L191.1 112.2L191.1 122.6L173.2 121.5ZM191.1 101.7L208.6 103.3L208.6 113.5L191.1 112.2ZM208.6 113.5L225.7 114.7L225.7 124.7L208.6 123.7ZM225.7 104.8L242.3 106.2L242.3 116L225.7 114.7ZM242.3 116L258.6 117.2L258.6 126.7L242.3 125.7ZM258.6 107.7L274.4 109.1L274.4 118.4L258.6 117.2ZM274.4 118.4L289.8 119.5L289.8 128.6L274.4 127.7ZM289.8 110.4L304.8 111.8L304.8 120.6L289.8 119.5ZM304.8 120.6L319.4 121.7L319.4 130.4L304.8 129.5ZM319.4 113L333.5 114.3L333.5 122.8L319.4 121.7ZM333.5 122.8L347.3 123.8L347.3 132.1L333.5 131.3ZM347.3 115.5L360.6 116.7L360.6 124.8L347.3 123.8ZM360.6 124.8L373.5 125.8L373.5 133.7L360.6 132.9ZM373.5 117.8L385.9 118.9L385.9 126.7L373.5 125.8ZM385.9 126.7L398 127.6L398 135.2L385.9 134.5ZM36 188.8L56.9 188.3L56.9 200.7L36 201.4ZM56.9 200.7L77.3 199.9L77.3 211.9L56.9 213ZM77.3 187.9L97.3 187.4L97.3 199.2L77.3 199.9ZM97.3 199.2L116.9 198.5L116.9 210L97.3 211ZM116.9 187L136.1 186.6L136.1 197.8L116.9 198.5ZM136.1 197.8L154.8 197.1L154.8 208.1L136.1 209ZM154.8 186.2L173.2 185.8L173.2 196.5L154.8 197.1ZM173.2 196.5L191.1 195.8L191.1 206.3L173.2 207.2ZM191.1 185.4L208.6 185L208.6 195.2L191.1 195.8ZM208.6 195.2L225.7 194.6L225.7 204.6L208.6 205.4ZM225.7 184.6L242.3 184.2L242.3 194L225.7 194.6ZM242.3 194L258.6 193.4L258.6 202.9L242.3 203.7ZM258.6 183.9L274.4 183.5L274.4 192.8L258.6 193.4ZM274.4 192.8L289.8 192.3L289.8 201.4L274.4 202.1ZM289.8 183.2L304.8 182.9L304.8 191.7L289.8 192.3ZM304.8 191.7L319.4 191.2L319.4 199.9L304.8 200.6ZM319.4 182.5L333.5 182.2L333.5 190.7L319.4 191.2ZM333.5 190.7L347.3 190.2L347.3 198.5L333.5 199.2ZM347.3 181.9L360.6 181.6L360.6 189.7L347.3 190.2ZM360.6 189.7L373.5 189.3L373.5 197.2L360.6 197.9ZM373.5 181.3L385.9 181.1L385.9 188.8L373.5 189.3ZM385.9 188.8L398 188.4L398 196L385.9 196.6Z" fill="#15151f"/><g class="gtTxt" text-anchor="middle"><text x="105.7" y="183.8" font-size="85.1">F</text><text x="169.3" y="182.6" font-size="78.7">I</text><text x="228.1" y="181.6" font-size="72.9">N</text><text x="282.2" y="180.6" font-size="67.5">I</text><text x="331.6" y="179.7" font-size="62.6">S</text><text x="376.2" y="178.9" font-size="58.2">H</text></g><g class="gtBulb" fill="#ffe89a"><circle cx="48" cy="222" r="6"/><circle cx="87" cy="219.7" r="5.8"/><circle cx="124.4" cy="217.5" r="5.6"/><circle cx="160.3" cy="215.4" r="5.3"/><circle cx="194.5" cy="213.4" r="5.1"/><circle cx="227.2" cy="211.5" r="4.9"/><circle cx="258.3" cy="209.7" r="4.7"/><circle cx="287.8" cy="208" r="4.5"/><circle cx="315.7" cy="206.3" r="4.3"/><circle cx="342.1" cy="204.8" r="4"/><circle cx="366.8" cy="203.4" r="3.8"/><circle cx="390" cy="202" r="3.6"/></g><path class="gtRibF" d="M96 596L375 373.5L375 382.5L96 612Z" fill="#ff3d5a"/></svg></div>
       <div class="car" id="rival"></div>
       <div class="rw-play" id="rwPlay"></div>
       <div class="car" id="hero"></div>
+      <div class="rw-gate front"><svg viewBox="0 0 500 700" preserveAspectRatio="none"><path d="M48.5 84L71.5 134M71.5 84L48.5 134M48.5 134L71.5 184M71.5 134L48.5 184M48.5 184L71.5 234M71.5 184L48.5 234M48.5 234L71.5 284M71.5 234L48.5 284M48.5 284L71.5 334M71.5 284L48.5 334M48.5 334L71.5 384M71.5 334L48.5 384M48.5 384L71.5 434M71.5 384L48.5 434M48.5 434L71.5 484M71.5 434L48.5 484M48.5 484L71.5 534M71.5 484L48.5 534M48.5 534L71.5 584M71.5 534L48.5 584M48.5 584L71.5 634M71.5 584L48.5 634M48.5 634L71.5 684M71.5 634L48.5 684" stroke="#a79ee0" stroke-width="3.8"/><path d="M46.6 84V684M73.4 84V684" stroke="#e8e4ff" stroke-width="6.4" stroke-linecap="round"/><path d="M76 84V684" stroke="#7d74bd" stroke-width="3.2"/><path d="M29.6 684h60.8l6.4 16h-73.6Z" fill="#ff5e7e"/><path d="M47.2 684h12.8l0 16h-16ZM76 684h12.8l6.4 16h-16Z" fill="#fff"/><path class="gtRibN" d="M60 619L96 596L96 612L60 637Z" fill="#ff3d5a"/></svg></div>
       <div class="rw-pos" id="rwPos">P9</div>
       <div class="rw-flash" id="rwFlash"></div>
       <div id="outrun"><canvas id="orCanvas" width="256" height="200"></canvas><div id="orGold">1ST PLACE</div></div>
@@ -4928,8 +4944,7 @@ function raceReset() {
   heroEl.style.transition = 'none';
   heroEl.style.transform = '';
   heroEl.classList.remove('boost');
-  $('#rwFinish').classList.remove('show');
-  $('#rwFinish').style.left = '';
+  finishStop();
   heroEl.style.zIndex = '';
   $('#outrun').classList.remove('show');
   $('#rwFlash').classList.remove('on');
@@ -5692,29 +5707,165 @@ function outrunEnd() {
   }, 260);
 }
 
+// ================= the finish line =================
+// Flat out down the last straight with a rival closing in. The gate comes down the road at the road's own
+// speed; just before it, time slows and the camera moves in. The nose breaks the ribbon (a photo finish), then
+// everything rushes back to full speed: confetti, a wheelie, and off into the night drive.
+const FIN = { cross: 2150, night: 4900, raf: 0, timers: [], rate: 1 };
+// how fast the world goes by at each moment (1 = normal), as [ms, speed] with straight lines between
+const FIN_PACE = [
+  [0, 1],
+  [350, 1.7],
+  [1000, 1.7],
+  [1500, 0.6],
+  [1950, 0.1],
+  [2750, 0.1],
+  [3050, 1.8],
+  [9999, 1.8],
+];
+function finPace(t) {
+  const i = Math.max(1, FIN_PACE.findIndex(p => p[0] > t)),
+    [t0, a] = FIN_PACE[i - 1],
+    [t1, b] = FIN_PACE[i];
+  return a + ((b - a) * (t - t0)) / (t1 - t0);
+}
+// road covered between two moments, in seconds of normal driving
+function finRoad(from, to) {
+  if (from > to) return -finRoad(to, from);
+  let sum = 0;
+  for (let t = from; t < to; t += 10) sum += finPace(t) * Math.min(10, to - t);
+  return sum / 1000;
+}
+// the road, stands and wheels all run at this rate
+function finRate(v) {
+  if (Math.abs(v - FIN.rate) < 0.02) return;
+  FIN.rate = v;
+  $$('#raceWorld .rw-strip, #raceWorld .wheel').forEach(el => el.getAnimations().forEach(a => (a.playbackRate = v)));
+}
+function finishStop() {
+  cancelAnimationFrame(FIN.raf);
+  FIN.timers.forEach(clearTimeout);
+  FIN.timers = [];
+  finRate(1);
+  $$('.rw-gate').forEach(g => g.classList.remove('show', 'cut'));
+  const w = $('#raceWorld').style;
+  w.transition = w.transform = sceneEl.style.overflow = '';
+  document.querySelectorAll('.rwPhoto,.rwWin,.rwBulb').forEach(x => x.remove());
+}
+function finishLine() {
+  finishStop();
+  const at = (ms, fn) => FIN.timers.push(setTimeout(fn, ms)),
+    world = $('#raceWorld'),
+    W = world.clientWidth,
+    H = world.clientHeight,
+    w = heroEl.offsetWidth,
+    x0 = heroEl.offsetLeft,
+    gw = Math.min(H * 0.715, W * 0.8),
+    nose = W * 0.5, // where the nose is when it breaks the ribbon
+    gates = $$('.rw-gate'),
+    show = (cls, html, ms) => {
+      const d = document.createElement('div');
+      d.className = cls;
+      d.innerHTML = html;
+      sceneEl.appendChild(d);
+      if (ms) at(ms, () => d.remove());
+      return d;
+    };
+  sceneEl.style.overflow = 'hidden'; // the camera move stays inside the picture
+  gates.forEach(g => {
+    g.style.width = gw + 'px';
+    g.classList.add('show');
+  });
+  const t0 = performance.now(),
+    speed = W / 0.9; // the kerb covers one screen in 0.9 s, so the gate does too
+  const step = now => {
+    const t = now - t0,
+      x = nose - gw * 0.19 + speed * finRoad(t, FIN.cross);
+    gates.forEach(g => (g.style.transform = `translateX(${Math.max(-gw * 1.3, Math.min(W * 1.4, x))}px)`));
+    finRate(finPace(t));
+    if (t < FIN.night) FIN.raf = requestAnimationFrame(step);
+  };
+  step(t0);
+
+  // the last straight: he moves up the screen while the rival comes from behind in the far lane
+  $('#rwSpeed').classList.add('on');
+  heroEl.classList.add('boost');
+  hMove(`translateX(${nose - x0 - w * 0.95}px)`, 1500, 'cubic-bezier(.3,.6,.4,1)');
+  boostSound();
+  retrigger($('.rw-stand'), 'cheer', 1500);
+  showRival(Math.max(0, GAME.goal() - 2), false);
+  const lane = `translateY(${-H * 0.15}px) scale(.88)`,
+    rx = n => n - rivalEl.offsetLeft - w * 0.95;
+  rMove(`translateX(${rx(-w * 0.4)}px) ${lane}`, 0);
+  void rivalEl.offsetWidth;
+  rMove(`translateX(${rx(nose - w * 0.22)}px) ${lane}`, 1900, 'cubic-bezier(.3,.7,.5,1)');
+  sweep(110, 440, 1.6, 'sawtooth', 0.035);
+
+  // time slows and the camera moves in; two heartbeats
+  at(1300, () => {
+    $('#rwSpeed').classList.remove('on');
+    world.style.transformOrigin = `${nose}px 88%`;
+    world.style.transition = 'transform .8s cubic-bezier(.3,.7,.3,1)';
+    world.style.transform = 'scale(1.17)';
+    sweep(700, 120, 0.6, 'sine', 0.09);
+  });
+  [1480, 1840].forEach(ms =>
+    at(ms, () => {
+      tone(70, 0, 0.16, 'sine', 0.34, 48);
+      tone(64, 0.14, 0.14, 'sine', 0.22, 44);
+    })
+  );
+  at(FIN.cross, () => {
+    gates.forEach(g => g.classList.add('cut'));
+    $('#rwFlash').animate([{ opacity: 0.85 }, { opacity: 0 }], { duration: 420, easing: 'ease-out' });
+    show('rwPhoto', '<b>PHOTO FINISH!</b>');
+    noiseBurst(0.04, 0.25);
+    noiseBurst(0.05, 0.2, 0.09);
+    tone(1568, 0, 0.5, 'triangle', 0.12);
+    tone(2093, 0.06, 0.6, 'triangle', 0.1);
+    for (let i = 0; i < 11; i++)
+      at(60 + i * 58, () => {
+        const b = document.createElement('div');
+        b.className = 'rwBulb';
+        b.style.left = 8 + Math.random() * 84 + '%';
+        b.style.top = 45 + Math.random() * 10 + '%';
+        drFx.appendChild(b);
+        at(320, () => b.remove());
+      });
+  });
+  // and back to full speed
+  at(2780, () => {
+    const p = $('.rwPhoto');
+    if (p) p.classList.add('off');
+    world.style.transition = 'transform .45s cubic-bezier(.3,.8,.4,1)';
+    world.style.transform = '';
+    $('#rwSpeed').classList.add('on');
+    boostSound();
+    rMove(`translateX(${rx(-w * 0.6)}px) ${lane}`, 900, 'cubic-bezier(.5,0,.8,.6)');
+    hMove(`translateX(${W * 0.5 - x0 - w * 0.5}px)`, 600, 'ease-out');
+    confetti();
+    retrigger($('.rw-stand'), 'cheer', 1800);
+  });
+  at(3050, () => {
+    show('rwWin', 'WINNER!', 1750);
+    [784, 988, 1175, 1568].forEach((f, i) => tone(f, i * 0.09, 0.28, 'square', 0.055));
+  });
+  at(3350, () => retrigger(heroEl, 'honk', 650));
+  at(3420, () => carHorn(true, 0));
+  at(4350, () => {
+    hMove(`translateX(${W * 1.05}px)`, 750, 'cubic-bezier(.6,0,.8,.5)');
+    boostSound();
+  });
+  at(FIN.night, outrunEnd);
+}
 function raceFinish(perfect, mode) {
   app.classList.add('biting');
-  if (!perfect) {
-    tone(440, 0, 0.18, 'sawtooth', 0.1);
-    tone(440, 0.25, 0.18, 'sawtooth', 0.1);
-    heroEl.style.transition = 'transform .3s';
-    heroEl.style.transform = 'translateY(-12px)';
-    setTimeout(() => (heroEl.style.transform = ''), 300);
-    return;
-  }
-  rivalEl.style.visibility = 'hidden';
-  const fin = $('#rwFinish');
-  fin.classList.add('show');
-  void fin.offsetWidth;
-  fin.style.left = '52%';
-  setTimeout(() => {
-    heroEl.classList.add('boost');
-    heroEl.style.transition = 'transform 1.1s cubic-bezier(.4,0,.3,1)';
-    heroEl.style.transform = 'translateX(62vw)';
-    boostSound();
-  }, 1000);
-  setTimeout(confetti, 1700);
-  setTimeout(outrunEnd, 2700);
+  if (perfect) return finishLine();
+  tone(440, 0, 0.18, 'sawtooth', 0.1);
+  tone(440, 0.25, 0.18, 'sawtooth', 0.1);
+  heroEl.style.transition = 'transform .3s';
+  heroEl.style.transform = 'translateY(-12px)';
+  setTimeout(() => (heroEl.style.transform = ''), 300);
 }
 
 // ================= play time: he drives =================
@@ -6136,7 +6287,7 @@ registerChannel('race', {
   },
   finish(perfect, mode) {
     raceFinish(perfect, mode);
-    return perfect ? 13600 : 900;
+    return perfect ? FIN.night + 10900 : 900;
   },
 });
 

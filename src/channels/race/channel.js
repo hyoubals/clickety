@@ -61,8 +61,7 @@ function raceReset() {
   heroEl.style.transition = 'none';
   heroEl.style.transform = '';
   heroEl.classList.remove('boost');
-  $('#rwFinish').classList.remove('show');
-  $('#rwFinish').style.left = '';
+  finishStop();
   heroEl.style.zIndex = '';
   $('#outrun').classList.remove('show');
   $('#rwFlash').classList.remove('on');
@@ -825,29 +824,165 @@ function outrunEnd() {
   }, 260);
 }
 
+// ================= the finish line =================
+// Flat out down the last straight with a rival closing in. The gate comes down the road at the road's own
+// speed; just before it, time slows and the camera moves in. The nose breaks the ribbon (a photo finish), then
+// everything rushes back to full speed: confetti, a wheelie, and off into the night drive.
+const FIN = { cross: 2150, night: 4900, raf: 0, timers: [], rate: 1 };
+// how fast the world goes by at each moment (1 = normal), as [ms, speed] with straight lines between
+const FIN_PACE = [
+  [0, 1],
+  [350, 1.7],
+  [1000, 1.7],
+  [1500, 0.6],
+  [1950, 0.1],
+  [2750, 0.1],
+  [3050, 1.8],
+  [9999, 1.8],
+];
+function finPace(t) {
+  const i = Math.max(1, FIN_PACE.findIndex(p => p[0] > t)),
+    [t0, a] = FIN_PACE[i - 1],
+    [t1, b] = FIN_PACE[i];
+  return a + ((b - a) * (t - t0)) / (t1 - t0);
+}
+// road covered between two moments, in seconds of normal driving
+function finRoad(from, to) {
+  if (from > to) return -finRoad(to, from);
+  let sum = 0;
+  for (let t = from; t < to; t += 10) sum += finPace(t) * Math.min(10, to - t);
+  return sum / 1000;
+}
+// the road, stands and wheels all run at this rate
+function finRate(v) {
+  if (Math.abs(v - FIN.rate) < 0.02) return;
+  FIN.rate = v;
+  $$('#raceWorld .rw-strip, #raceWorld .wheel').forEach(el => el.getAnimations().forEach(a => (a.playbackRate = v)));
+}
+function finishStop() {
+  cancelAnimationFrame(FIN.raf);
+  FIN.timers.forEach(clearTimeout);
+  FIN.timers = [];
+  finRate(1);
+  $$('.rw-gate').forEach(g => g.classList.remove('show', 'cut'));
+  const w = $('#raceWorld').style;
+  w.transition = w.transform = sceneEl.style.overflow = '';
+  document.querySelectorAll('.rwPhoto,.rwWin,.rwBulb').forEach(x => x.remove());
+}
+function finishLine() {
+  finishStop();
+  const at = (ms, fn) => FIN.timers.push(setTimeout(fn, ms)),
+    world = $('#raceWorld'),
+    W = world.clientWidth,
+    H = world.clientHeight,
+    w = heroEl.offsetWidth,
+    x0 = heroEl.offsetLeft,
+    gw = Math.min(H * 0.715, W * 0.8),
+    nose = W * 0.5, // where the nose is when it breaks the ribbon
+    gates = $$('.rw-gate'),
+    show = (cls, html, ms) => {
+      const d = document.createElement('div');
+      d.className = cls;
+      d.innerHTML = html;
+      sceneEl.appendChild(d);
+      if (ms) at(ms, () => d.remove());
+      return d;
+    };
+  sceneEl.style.overflow = 'hidden'; // the camera move stays inside the picture
+  gates.forEach(g => {
+    g.style.width = gw + 'px';
+    g.classList.add('show');
+  });
+  const t0 = performance.now(),
+    speed = W / 0.9; // the kerb covers one screen in 0.9 s, so the gate does too
+  const step = now => {
+    const t = now - t0,
+      x = nose - gw * 0.19 + speed * finRoad(t, FIN.cross);
+    gates.forEach(g => (g.style.transform = `translateX(${Math.max(-gw * 1.3, Math.min(W * 1.4, x))}px)`));
+    finRate(finPace(t));
+    if (t < FIN.night) FIN.raf = requestAnimationFrame(step);
+  };
+  step(t0);
+
+  // the last straight: he moves up the screen while the rival comes from behind in the far lane
+  $('#rwSpeed').classList.add('on');
+  heroEl.classList.add('boost');
+  hMove(`translateX(${nose - x0 - w * 0.95}px)`, 1500, 'cubic-bezier(.3,.6,.4,1)');
+  boostSound();
+  retrigger($('.rw-stand'), 'cheer', 1500);
+  showRival(Math.max(0, GAME.goal() - 2), false);
+  const lane = `translateY(${-H * 0.15}px) scale(.88)`,
+    rx = n => n - rivalEl.offsetLeft - w * 0.95;
+  rMove(`translateX(${rx(-w * 0.4)}px) ${lane}`, 0);
+  void rivalEl.offsetWidth;
+  rMove(`translateX(${rx(nose - w * 0.22)}px) ${lane}`, 1900, 'cubic-bezier(.3,.7,.5,1)');
+  sweep(110, 440, 1.6, 'sawtooth', 0.035);
+
+  // time slows and the camera moves in; two heartbeats
+  at(1300, () => {
+    $('#rwSpeed').classList.remove('on');
+    world.style.transformOrigin = `${nose}px 88%`;
+    world.style.transition = 'transform .8s cubic-bezier(.3,.7,.3,1)';
+    world.style.transform = 'scale(1.17)';
+    sweep(700, 120, 0.6, 'sine', 0.09);
+  });
+  [1480, 1840].forEach(ms =>
+    at(ms, () => {
+      tone(70, 0, 0.16, 'sine', 0.34, 48);
+      tone(64, 0.14, 0.14, 'sine', 0.22, 44);
+    })
+  );
+  at(FIN.cross, () => {
+    gates.forEach(g => g.classList.add('cut'));
+    $('#rwFlash').animate([{ opacity: 0.85 }, { opacity: 0 }], { duration: 420, easing: 'ease-out' });
+    show('rwPhoto', '<b>PHOTO FINISH!</b>');
+    noiseBurst(0.04, 0.25);
+    noiseBurst(0.05, 0.2, 0.09);
+    tone(1568, 0, 0.5, 'triangle', 0.12);
+    tone(2093, 0.06, 0.6, 'triangle', 0.1);
+    for (let i = 0; i < 11; i++)
+      at(60 + i * 58, () => {
+        const b = document.createElement('div');
+        b.className = 'rwBulb';
+        b.style.left = 8 + Math.random() * 84 + '%';
+        b.style.top = 45 + Math.random() * 10 + '%';
+        drFx.appendChild(b);
+        at(320, () => b.remove());
+      });
+  });
+  // and back to full speed
+  at(2780, () => {
+    const p = $('.rwPhoto');
+    if (p) p.classList.add('off');
+    world.style.transition = 'transform .45s cubic-bezier(.3,.8,.4,1)';
+    world.style.transform = '';
+    $('#rwSpeed').classList.add('on');
+    boostSound();
+    rMove(`translateX(${rx(-w * 0.6)}px) ${lane}`, 900, 'cubic-bezier(.5,0,.8,.6)');
+    hMove(`translateX(${W * 0.5 - x0 - w * 0.5}px)`, 600, 'ease-out');
+    confetti();
+    retrigger($('.rw-stand'), 'cheer', 1800);
+  });
+  at(3050, () => {
+    show('rwWin', 'WINNER!', 1750);
+    [784, 988, 1175, 1568].forEach((f, i) => tone(f, i * 0.09, 0.28, 'square', 0.055));
+  });
+  at(3350, () => retrigger(heroEl, 'honk', 650));
+  at(3420, () => carHorn(true, 0));
+  at(4350, () => {
+    hMove(`translateX(${W * 1.05}px)`, 750, 'cubic-bezier(.6,0,.8,.5)');
+    boostSound();
+  });
+  at(FIN.night, outrunEnd);
+}
 function raceFinish(perfect, mode) {
   app.classList.add('biting');
-  if (!perfect) {
-    tone(440, 0, 0.18, 'sawtooth', 0.1);
-    tone(440, 0.25, 0.18, 'sawtooth', 0.1);
-    heroEl.style.transition = 'transform .3s';
-    heroEl.style.transform = 'translateY(-12px)';
-    setTimeout(() => (heroEl.style.transform = ''), 300);
-    return;
-  }
-  rivalEl.style.visibility = 'hidden';
-  const fin = $('#rwFinish');
-  fin.classList.add('show');
-  void fin.offsetWidth;
-  fin.style.left = '52%';
-  setTimeout(() => {
-    heroEl.classList.add('boost');
-    heroEl.style.transition = 'transform 1.1s cubic-bezier(.4,0,.3,1)';
-    heroEl.style.transform = 'translateX(62vw)';
-    boostSound();
-  }, 1000);
-  setTimeout(confetti, 1700);
-  setTimeout(outrunEnd, 2700);
+  if (perfect) return finishLine();
+  tone(440, 0, 0.18, 'sawtooth', 0.1);
+  tone(440, 0.25, 0.18, 'sawtooth', 0.1);
+  heroEl.style.transition = 'transform .3s';
+  heroEl.style.transform = 'translateY(-12px)';
+  setTimeout(() => (heroEl.style.transform = ''), 300);
 }
 
 // ================= play time: he drives =================
@@ -1269,7 +1404,7 @@ registerChannel('race', {
   },
   finish(perfect, mode) {
     raceFinish(perfect, mode);
-    return perfect ? 13600 : 900;
+    return perfect ? FIN.night + 10900 : 900;
   },
 });
 
