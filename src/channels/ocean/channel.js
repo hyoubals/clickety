@@ -472,6 +472,41 @@ const SEA_WALTZ = {
     ['F', [[65, 3]]],
   ],
 };
+// a snack drifts down through the water and the shark opens wide for it
+function seaSnack(done) {
+  whenCardsClear(() => {
+    const [mx, my] = ocMid($('#mouth')),
+      w = Math.max(56, Math.min(96, innerWidth * 0.075)),
+      side = Math.random() < 0.5 ? -1 : 1,
+      d = document.createElement('div'),
+      t0 = performance.now(),
+      sr = sceneEl.getBoundingClientRect();
+    d.className = 'ocSnack';
+    d.innerHTML = `<svg viewBox="0 0 100 100">${nextFood()[1]}</svg>`;
+    d.style.width = w + 'px';
+    d.style.transform = 'translate(-300px,-300px)';
+    ocFxEl.appendChild(d);
+    openAmt = 1.45;
+    drawMouth();
+    sweep(900, 420, 0.7, 'sine', 0.09);
+    const step = now => {
+      const k = Math.min(1, (now - t0) / 850);
+      if (k >= 1 || !d.isConnected) {
+        d.remove();
+        return done();
+      }
+      const e = k * k * (3 - 2 * k),
+        x = mx + side * (1 - e) * w * 1.3 + Math.sin(k * 9) * w * 0.12 * (1 - k),
+        y = -w + (my + w) * e,
+        s = k > 0.8 ? 1 - (k - 0.8) * 2.5 : 1;
+      d.style.transform = `translate(${x - w / 2}px,${y - w / 2}px) rotate(${side * (1 - e) * 40}deg) scale(${s})`;
+      lookAt(x + sr.left, y + sr.top);
+      lastLook = Date.now();
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  });
+}
 function chomp() {
   sfxEat();
   let n = 0;
@@ -1050,8 +1085,9 @@ registerChannel('ocean', {
     }
     if (added) setTimeout(friendSound, 350);
   },
-  reward(tile) {
-    flyFood(tile, chomp);
+  reward() {
+    seaSnack(chomp);
+    return 2900;
   },
   music() {
     return playSong(SEA_WALTZ);

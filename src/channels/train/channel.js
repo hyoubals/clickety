@@ -14,9 +14,6 @@
 // world is drawn as seen from the train's spot on the curve; afterwards the new line becomes the
 // straight one again (endTurn), so everything else only ever deals with a straight line.
 
-const COAL_SVG =
-  '<circle cx="50" cy="50" r="40" fill="#ffd23f"/><path d="M50 22l7 18 19 1-15 12 5 19-16-11-16 11 5-19-15-12 19-1z" fill="#fff"/>';
-
 const TRAIN_RIDE = (() => {
   const trWorld = $('#trainWorld'),
     trView = $('#trView'),
@@ -1283,20 +1280,16 @@ const TRAIN_RIDE = (() => {
     arrive(st);
     whistle(0, 0.25);
   }
-  function reward(tile) {
+  function reward() {
     const g0 = gen,
       k = Math.min(GAME.good(), stops.length) - 1;
     loop();
     return new Promise(res => {
       const done = () => res(250);
-      flyFood(
-        tile,
-        () => {
-          if (g0 !== gen) return done();
-          rideTo(k).then(done, done);
-        },
-        { svg: COAL_SVG, target: () => cars[0].el.getBoundingClientRect(), noMouth: 1 }
-      );
+      whenCardsClear(() => {
+        if (g0 !== gen) return done();
+        rideTo(k).then(done, done);
+      });
     });
   }
 
@@ -1817,8 +1810,8 @@ registerChannel('train', {
   idle() {
     TRAIN_RIDE.reset();
   },
-  reward(tile) {
-    return TRAIN_RIDE.reward(tile);
+  reward() {
+    return TRAIN_RIDE.reward();
   },
   music() {
     return playSong(TRAIN_POLKA);

@@ -16,7 +16,11 @@ SIZES = [(1180, 820), (1067, 520), (390, 844)]  # iPad, small Samsung tablet, ph
 async def answer(pg):
     await smoke.wait_ready(pg, 20000)
     w = await pg.evaluate('__t.G().cur.word')
+    had = await pg.evaluate("document.querySelectorAll('.pip.done').length")
     await pg.click(f'#tiles .tile[data-w="{w}"]')
+    await pg.wait_for_function('__t.G().cur&&__t.G().cur.done', timeout=3000)
+    got = await pg.evaluate("[document.querySelectorAll('.pip.done').length,__t.G().good]")
+    smoke.check(got[0] == got[1] == had + 1, f'the token lands with the answer, not after it {got}')
     await pg.wait_for_function('__t.G().free||!document.getElementById("endScreen").hidden', timeout=30000)
 
 

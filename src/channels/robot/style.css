@@ -56,6 +56,8 @@
 #rbBowl{position:absolute;right:8%;bottom:2%;width:clamp(150px,26vw,300px);z-index:6;transform:translateY(130%);transition:transform .6s cubic-bezier(.3,1.4,.5,1);pointer-events:none}
 #rbBowl.up{transform:none}
 #rbBowl svg{width:100%;display:block;overflow:visible}
+#rbBowl .rbPlate,#rbBowl.sliced .rbSalad{display:none}#rbBowl.sliced .rbPlate{display:block}
+#rbBowl.sliced{width:clamp(210px,38vw,430px);right:4%;bottom:4%}
 #robotWorld.shake{animation:rbShake .3s linear}
 @keyframes rbShake{25%{transform:translate(-1%,.8%)}50%{transform:translate(1%,-.6%)}75%{transform:translate(-.6%,.4%)}}
 .rbArc{fill:none;stroke:#bffcff;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;filter:drop-shadow(0 0 8px #4cf2ff);animation:rbArc .42s ease-out forwards}

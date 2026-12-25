@@ -20,11 +20,19 @@ html,body{height:100%;margin:0}
 body{background:var(--sea2);color:var(--ink);font:16px/1.5 Fredoka,ui-rounded,"Avenir Next",system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
 #app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr);background:linear-gradient(180deg,var(--sea1),#1b8fc0 45%,var(--sea2));position:relative;overflow:hidden}
 .bar{position:relative;z-index:2;display:flex;align-items:center;gap:14px;padding:12px 16px}
-#pips{flex:1;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.pip{width:16px;height:16px;border-radius:50%;background:rgba(255,255,255,.3)}
-.pip.done{background:#fff}
-.pip.miss{background:transparent;border:3px solid #fff}
-.pip.now{outline:3px solid #fff;outline-offset:3px}
+#pips{flex:1;display:flex;align-items:center}
+/* the token board */
+.tokens{display:grid;gap:6px;padding:8px 10px;border-radius:20px;background:rgba(10,32,50,.62);border:3px solid #fff;box-shadow:0 4px 0 rgba(0,0,0,.18)}
+.pip{position:relative;width:var(--tk,40px);height:var(--tk,40px);border-radius:50%;background:rgba(255,255,255,.13);box-shadow:inset 0 0 0 2.5px rgba(255,255,255,.4)}
+.pip.now{box-shadow:inset 0 0 0 3.5px #ffd23f}
+.pip.done{background:none;box-shadow:none}
+.pip svg{display:block;width:100%;height:100%}
+.pip.new svg{animation:tokenIn .5s cubic-bezier(.3,1.3,.5,1) both}
+.pip.new::after{content:"";position:absolute;inset:0;border-radius:50%;border:4px solid #ffe07a;opacity:0;animation:tokenRing .6s .22s ease-out}
+.tokens.bump{animation:tokenBump .5s .2s ease-out}
+@keyframes tokenIn{0%{transform:scale(2.6) rotate(-50deg);opacity:0}45%{opacity:1}60%{transform:scale(.88) rotate(6deg)}100%{transform:none}}
+@keyframes tokenRing{0%{transform:scale(.9);opacity:1}100%{transform:scale(1.9);opacity:0}}
+@keyframes tokenBump{35%{transform:scale(1.045)}}
 .round{position:relative;width:64px;height:64px;border-radius:50%;border:0;background:#fff;color:var(--ink);display:grid;place-items:center;box-shadow:0 5px 0 rgba(0,0,0,.2);cursor:pointer;padding:0}
 .round:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.2)}
 .round:focus-visible,.btn:focus-visible,.big:focus-visible{outline:4px solid var(--coral);outline-offset:3px}
@@ -68,8 +76,6 @@ body{background:var(--sea2);color:var(--ink);font:16px/1.5 Fredoka,ui-rounded,"A
 .tile.flipping{animation:flipX .24s ease-in-out}
 .inert .buddy{pointer-events:none}
 .tile.spent,.round.spent,#chan.spent{opacity:.35;pointer-events:none;transition:opacity .15s}
-.food{position:fixed;left:0;top:0;z-index:22;pointer-events:none;will-change:transform}
-.food svg{width:100%;height:auto;display:block;overflow:visible}
 .tile.served{animation:served .9s ease forwards}
 @keyframes served{25%{transform:scale(1.08);box-shadow:0 7px 0 #c9a35a,0 0 0 8px rgba(255,210,63,.85)}100%{transform:scale(.92);opacity:.3;box-shadow:0 7px 0 #c9a35a}}
 .snack{position:fixed;z-index:21;width:46px;pointer-events:none;transition:transform .6s cubic-bezier(.45,-.25,.6,1),opacity .6s}
@@ -570,6 +576,8 @@ details.exp summary{font-weight:700;cursor:pointer}
 #rbBowl{position:absolute;right:8%;bottom:2%;width:clamp(150px,26vw,300px);z-index:6;transform:translateY(130%);transition:transform .6s cubic-bezier(.3,1.4,.5,1);pointer-events:none}
 #rbBowl.up{transform:none}
 #rbBowl svg{width:100%;display:block;overflow:visible}
+#rbBowl .rbPlate,#rbBowl.sliced .rbSalad{display:none}#rbBowl.sliced .rbPlate{display:block}
+#rbBowl.sliced{width:clamp(210px,38vw,430px);right:4%;bottom:4%}
 #robotWorld.shake{animation:rbShake .3s linear}
 @keyframes rbShake{25%{transform:translate(-1%,.8%)}50%{transform:translate(1%,-.6%)}75%{transform:translate(-.6%,.4%)}}
 .rbArc{fill:none;stroke:#bffcff;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;filter:drop-shadow(0 0 8px #4cf2ff);animation:rbArc .42s ease-out forwards}
@@ -966,7 +974,8 @@ details.exp summary{font-weight:700;cursor:pointer}
 .gdWing{transform-box:fill-box;transform-origin:50% 100%;animation:gdFlap .11s ease-in-out infinite alternate}
 @keyframes gdFlap{to{transform:scaleY(.45)}}
 .gdArt{transform-origin:0 0;filter:drop-shadow(3px 5px 0 rgba(60,80,40,.2))}
-.gdTool{cursor:pointer}
+.gdTool{cursor:pointer}.gdTool .gdArt{filter:none}
+.gdSh{transition:opacity .35s}
 #gdScene .gdNo{pointer-events:none}
 
 /* what has grown so far: d1..d10 = recipe steps done */
@@ -1227,7 +1236,7 @@ details.exp summary{font-weight:700;cursor:pointer}
       </svg></div>
       <div id="rbToys"></div>
       <div id="rbFx"><svg id="rbTrail" width="100%" height="100%" style="position:absolute;inset:0;overflow:visible"></svg></div>
-      <div id="rbBowl"><svg viewBox="0 0 200 110">
+      <div id="rbBowl"><svg class="rbPlate" viewBox="0 0 200 110"></svg><svg class="rbSalad" viewBox="0 0 200 110">
         <g><circle cx="58" cy="44" r="18" fill="#ff4d6d"/><circle cx="92" cy="34" r="20" fill="#ffc04d"/><circle cx="128" cy="40" r="18" fill="#8fd14f"/><circle cx="150" cy="50" r="14" fill="#fff4d6"/><circle cx="76" cy="56" r="14" fill="#8fd14f"/><circle cx="112" cy="54" r="15" fill="#ff4d6d"/><path d="M44 40l6-10 6 10z" fill="#2e9e4f"/></g>
         <path d="M14 56H186Q180 108 100 108Q20 108 14 56Z" fill="#4cc9f0"/><path d="M14 56H186" stroke="#2a9fc8" stroke-width="8" stroke-linecap="round"/><path d="M40 74q60 18 120 0" stroke="#fff" stroke-width="4" fill="none" opacity=".5"/>
       </svg></div>
@@ -1874,14 +1883,44 @@ function sweep(f1, f2, d, type, vol, t0, lr, ld) {
   o.stop(t + d + 0.05);
 }
 
-function renderPips() {
-  $('#pips').innerHTML = G
-    ? Array.from(
-        { length: G.n },
-        (w, i) => `<span class="pip${i < G.good ? ' done' : i === G.good ? ' now' : ''}"></span>`
-      ).join('')
+// The token board: one gold star for each correct answer he has earned, and an empty ring for each to go.
+// award: this answer has just earned one, so the newest star drops into its ring.
+const TOKEN =
+  '<svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="21" fill="#e79a0c"/><circle cx="22" cy="21" r="18.5" fill="#ffc62e"/><circle cx="22" cy="21" r="15" fill="none" stroke="#f0a818" stroke-width="2"/><path d="M22 9.5l3.6 7.5 8.2 1.1-6 5.7 1.5 8.2-7.300-4-7.300 4 1.5-8.2-6-5.7 8.2-1.1z" fill="#fff"/></svg>';
+function renderPips(award) {
+  const box = $('#pips');
+  box.classList.toggle('on', !!G);
+  box.innerHTML = G
+    ? '<div class="tokens">' +
+      Array.from({ length: G.n }, (w, i) => {
+        const got = i < G.good;
+        return `<span class="pip${got ? ' done' : i === G.good ? ' now' : ''}${award === true && i === G.good - 1 ? ' new' : ''}">${got ? TOKEN : ''}</span>`;
+      }).join('') +
+      '</div>'
     : '';
+  if (!G) return;
+  box.setAttribute('aria-label', `${Math.min(G.good, G.n)} of ${G.n} tokens`);
+  if (award === true) retrigger(box.firstChild, 'bump', 700);
+  fitPips();
 }
+// as big as the bar allows: the fewest rows that give the largest tokens, with the rows evenly filled
+function fitPips() {
+  const box = $('#pips'),
+    b = box.firstChild;
+  if (!G || !b) return;
+  const gap = 6,
+    W = box.clientWidth - 26,
+    H = 58;
+  let best = { s: 0, cols: G.n };
+  for (let rows = 1; rows <= 4; rows++) {
+    const cols = Math.ceil(G.n / rows),
+      s = Math.floor(Math.min(44, (W - gap * (cols - 1)) / cols, (H - gap * (rows - 1)) / rows));
+    if (s > best.s) best = { s, cols };
+  }
+  b.style.setProperty('--tk', Math.max(10, best.s) + 'px');
+  b.style.gridTemplateColumns = `repeat(${best.cols},var(--tk))`;
+}
+addEventListener('resize', fitPips);
 
 const SILENT='silent.wav';
 document.addEventListener(
@@ -2136,63 +2175,8 @@ function nextFood() {
   if (!G.foods || !G.foods.length) G.foods = shuffle(FOODS);
   return G.foods.pop();
 }
-function flyFood(fromEl, done, opt) {
-  opt = opt || {};
-  const r = fromEl.getBoundingClientRect(),
-    size = Math.max(64, Math.min(116, r.height * 1.1)),
-    food = opt.svg ? ['turbo', opt.svg] : nextFood();
-  const f = document.createElement('div');
-  f.className = 'food';
-  f.style.width = size + 'px';
-  f.innerHTML = `<svg viewBox="0 0 100 100">${food[1]}</svg>`;
-  f.setAttribute('aria-label', food[0]);
-  document.body.appendChild(f);
-  const x0 = r.left + r.width / 2 - size / 2,
-    y0 = r.top + r.height / 2 - size / 2,
-    POP = 280,
-    FLY = 640,
-    t0 = performance.now();
-  if (!opt.noMouth) {
-    openAmt = 1.45;
-    drawMouth();
-  }
-  sweep(480, 1150, 0.09, 'sine', 0.16);
-  lastLook = Date.now();
-  const step = now => {
-    const t = now - t0;
-    let x = x0,
-      y = y0,
-      s = 1,
-      rot = 0;
-    if (t < POP) {
-      const k = t / POP;
-      s = k < 0.6 ? (k / 0.6) * 1.25 : 1.25 - ((k - 0.6) / 0.4) * 0.25;
-      y = y0 - 16 * Math.sin(Math.PI * k);
-    } else {
-      const m = opt.target ? opt.target() : $('#mouth').getBoundingClientRect(),
-        x1 = m.left + m.width / 2 - size / 2,
-        y1 = m.top + m.height / 2 - size / 2;
-      const k = Math.min(1, (t - POP) / FLY),
-        e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
-      const cx = (x0 + x1) / 2,
-        cy = Math.min(y0, y1) - Math.max(70, Math.abs(x1 - x0) * 0.35);
-      x = (1 - e) ** 2 * x0 + 2 * (1 - e) * e * cx + e * e * x1;
-      y = (1 - e) ** 2 * y0 + 2 * (1 - e) * e * cy + e * e * y1;
-      s = 1 - 0.6 * e;
-      rot = (x1 < x0 ? -1 : 1) * 200 * e;
-      if (k >= 1) {
-        f.remove();
-        done();
-        return;
-      }
-    }
-    f.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${s.toFixed(3)}) rotate(${rot.toFixed(1)}deg)`;
-    if (t > POP * 0.5) lookAt(x + size / 2, y + size / 2);
-    requestAnimationFrame(step);
-  };
-  f.style.transform = `translate(${x0}px,${y0}px) scale(0)`;
-  requestAnimationFrame(step);
-}
+// The scene starts to act once the token has landed and the cards are out of the way.
+const whenCardsClear = fn => setTimeout(fn, 700);
 const BACK =
   '<span class="back"><svg viewBox="0 0 60 40"><path d="M6 34C18 30 26 16 30 4C34 18 40 28 54 34Z" fill="#fff"/><path d="M2 36q7-5 14 0t14 0t14 0t14 0" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg></span>';
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -2510,13 +2494,14 @@ function tap(b) {
     if (t) t.classList.add('hint');
   });
 }
-// The next trial (or play time) starts when the reward is over: 2.9s, or as long as the channel's
+// The next trial (or play time) starts when the reward is over: 2.7s, or as long as the channel's
 // reward() says (ms, or a promise of ms). A promise that hasn't settled by REWARD_MAX moves on anyway.
-const REWARD_MS = 2900,
+const REWARD_MS = 2700,
   REWARD_MAX = 20000;
 function feed(b) {
   G.lock = true;
   b.classList.add('served');
+  renderPips(true);
   const said = CH().reward(b);
   cardsDown(380);
   const g = G,
@@ -4051,6 +4036,41 @@ const SEA_WALTZ = {
     ['F', [[65, 3]]],
   ],
 };
+// a snack drifts down through the water and the shark opens wide for it
+function seaSnack(done) {
+  whenCardsClear(() => {
+    const [mx, my] = ocMid($('#mouth')),
+      w = Math.max(56, Math.min(96, innerWidth * 0.075)),
+      side = Math.random() < 0.5 ? -1 : 1,
+      d = document.createElement('div'),
+      t0 = performance.now(),
+      sr = sceneEl.getBoundingClientRect();
+    d.className = 'ocSnack';
+    d.innerHTML = `<svg viewBox="0 0 100 100">${nextFood()[1]}</svg>`;
+    d.style.width = w + 'px';
+    d.style.transform = 'translate(-300px,-300px)';
+    ocFxEl.appendChild(d);
+    openAmt = 1.45;
+    drawMouth();
+    sweep(900, 420, 0.7, 'sine', 0.09);
+    const step = now => {
+      const k = Math.min(1, (now - t0) / 850);
+      if (k >= 1 || !d.isConnected) {
+        d.remove();
+        return done();
+      }
+      const e = k * k * (3 - 2 * k),
+        x = mx + side * (1 - e) * w * 1.3 + Math.sin(k * 9) * w * 0.12 * (1 - k),
+        y = -w + (my + w) * e,
+        s = k > 0.8 ? 1 - (k - 0.8) * 2.5 : 1;
+      d.style.transform = `translate(${x - w / 2}px,${y - w / 2}px) rotate(${side * (1 - e) * 40}deg) scale(${s})`;
+      lookAt(x + sr.left, y + sr.top);
+      lastLook = Date.now();
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  });
+}
 function chomp() {
   sfxEat();
   let n = 0;
@@ -4629,8 +4649,9 @@ registerChannel('ocean', {
     }
     if (added) setTimeout(friendSound, 350);
   },
-  reward(tile) {
-    flyFood(tile, chomp);
+  reward() {
+    seaSnack(chomp);
+    return 2900;
   },
   music() {
     return playSong(SEA_WALTZ);
@@ -4677,8 +4698,6 @@ const RIVALS = [
   ['#c9a100', '#12304a', '#33334a'],
   ['#b8402f', '#fff', '#ffd23f'],
 ];
-const TURBO =
-  '<rect x="22" y="10" width="56" height="80" rx="16" fill="#2bd9ff"/><rect x="30" y="18" width="40" height="64" rx="11" fill="#9ff0ff"/><path d="M56 22L34 56H50L42 80L68 42H52Z" fill="#ffd23f" stroke="#ff9f3a" stroke-width="3" stroke-linejoin="round"/>';
 const heroEl = $('#hero'),
   rivalEl = $('#rival'),
   posEl = $('#rwPos');
@@ -4997,16 +5016,9 @@ rivalEl.addEventListener('pointerdown', e => {
   popText($('#raceWorld'), 'honkTxt', 'HONK!', e.clientX, e.clientY - 30);
   logTap('other car');
 });
-function raceReward(fromEl) {
+function raceReward() {
   driveWatch();
-  flyFood(fromEl, racePass, {
-    svg: TURBO,
-    target: () => {
-      const r = heroEl.getBoundingClientRect();
-      return { left: r.left + r.width * 0.12, top: r.top + r.height * 0.45, width: 2, height: 2 };
-    },
-    noMouth: 1,
-  });
+  whenCardsClear(racePass);
 }
 function confetti() {
   const sr = sceneEl.getBoundingClientRect(),
@@ -5926,8 +5938,8 @@ registerChannel('race', {
     posEl.textContent = 'P' + (S.perGame + 1);
     showRival(0, false);
   },
-  reward(tile) {
-    raceReward(tile);
+  reward() {
+    raceReward();
   },
   pickEnding(perfect) {
     return perfect ? 'plain' : '';
@@ -6568,16 +6580,6 @@ function dwBuildTo(n, animate) {
   }
   DW.shown = n;
 }
-function dwNextRect() {
-  const L = DW.lay || dwLayout(),
-    r = dwC.getBoundingClientRect(),
-    p = DW.d && DW.d.bricks[Math.min(DW.shown, DW.d.bricks.length - 1)];
-  const x = p ? L.x0 + (p.c + p.w / 2) * L.u : L.x0 + 8 * L.u,
-    y = p ? L.gy - (p.r + 0.5) * L.bh : L.gy;
-  return { left: r.left + x, top: r.top + y, width: 2, height: 2 };
-}
-const BRICK_SVG =
-  '<rect x="14" y="34" width="72" height="44" rx="6" fill="#e63946" stroke="#9e1f2a" stroke-width="4"/><rect x="22" y="22" width="18" height="14" rx="3" fill="#e63946" stroke="#9e1f2a" stroke-width="4"/><rect x="60" y="22" width="18" height="14" rx="3" fill="#e63946" stroke="#9e1f2a" stroke-width="4"/><rect x="22" y="42" width="56" height="6" rx="3" fill="#ff8a94"/>';
 function dinoRoar(big) {
   const a = ac();
   if (!a || !S.sfx) return;
@@ -6896,30 +6898,26 @@ function dinoSync() {
   DW.shown = GAME.playing() ? dwCount(GAME.good()) : 0;
   dwStart();
 }
-function dinoReward(tile) {
+function dinoReward() {
   dlWatch();
   const before = DW.shown;
-  flyFood(
-    tile,
-    () => {
-      const n = dwCount(GAME.good());
-      if (n > before) {
-        dwBuildTo(n, true);
-        if (n >= DW.d.bricks.length)
-          setTimeout(() => {
-            DW.spark = performance.now();
-            [659, 784, 1047].forEach((f, i) => tone(f, i * 0.08, 0.3, 'triangle', 0.12));
-          }, 700);
-      } else {
-        DW.wob = performance.now();
-        tone(700, 0, 0.05, 'square', 0.05);
-      }
-      retrigger(dinoEl, 'hop', 600);
-      retrigger(dinoEl, 'clap', 900);
-      if (Math.random() < 0.35) setTimeout(() => dinoRoar(false), 300);
-    },
-    { svg: BRICK_SVG, target: dwNextRect, noMouth: 1 }
-  );
+  whenCardsClear(() => {
+    const n = dwCount(GAME.good());
+    if (n > before) {
+      dwBuildTo(n, true);
+      if (n >= DW.d.bricks.length)
+        setTimeout(() => {
+          DW.spark = performance.now();
+          [659, 784, 1047].forEach((f, i) => tone(f, i * 0.08, 0.3, 'triangle', 0.12));
+        }, 700);
+    } else {
+      DW.wob = performance.now();
+      tone(700, 0, 0.05, 'square', 0.05);
+    }
+    retrigger(dinoEl, 'hop', 600);
+    retrigger(dinoEl, 'clap', 900);
+    if (Math.random() < 0.35) setTimeout(() => dinoRoar(false), 300);
+  });
 }
 dinoEl.addEventListener('pointerdown', () => {
   if (DW.ending) return;
@@ -7412,8 +7410,8 @@ registerChannel('dino', {
   idle() {
     dinoSync();
   },
-  reward(tile) {
-    dinoReward(tile);
+  reward() {
+    dinoReward();
   },
   music() {
     return playSong(DINO_MARCH);
@@ -7521,32 +7519,25 @@ function rbSet(n) {
 function rbCurrentPart() {
   return rbPart(Math.max(0, RB.shown - 1));
 }
-const BOLT_SVG =
-  '<path d="M50 8L88 30V70L50 92L12 70V30Z" fill="#cfd6e4" stroke="#7b8498" stroke-width="6"/><circle cx="50" cy="50" r="16" fill="#7b8498"/>';
-function robotReward(tile) {
+function robotReward() {
   rbPlayWatch();
   const from = RB.shown,
     to = rbTarget(GAME.good());
   RB.shown = to;
-  const target = () => (to > from ? rbPart(from) : rbCurrentPart()).getBoundingClientRect();
-  flyFood(
-    tile,
-    () => {
-      if (to > from) {
-        for (let i = from; i < to; i++) rbAt((i - from) * 520, () => rbStep(i, true));
-      } else {
-        const p = rbCurrentPart();
-        if (p.classList.contains('on')) {
-          rbSparks(p, 8);
-          clank();
-          clank(0.15);
-        }
-        tone(988, 0.3, 0.15, 'square', 0.05);
+  whenCardsClear(() => {
+    if (to > from) {
+      for (let i = from; i < to; i++) rbAt((i - from) * 520, () => rbStep(i, true));
+    } else {
+      const p = rbCurrentPart();
+      if (p.classList.contains('on')) {
+        rbSparks(p, 8);
+        clank();
+        clank(0.15);
       }
-      rbAt(Math.max(0, to - from - 1) * 520 + 300, () => retrigger(rbEl, 'bop', 600));
-    },
-    { svg: BOLT_SVG, target, noMouth: 1 }
-  );
+      tone(988, 0.3, 0.15, 'square', 0.05);
+    }
+    rbAt(Math.max(0, to - from - 1) * 520 + 300, () => retrigger(rbEl, 'bop', 600));
+  });
 }
 
 // ---------- fruit ----------
@@ -8291,6 +8282,16 @@ function rbGiantFlurry() {
   });
 }
 
+// what he has made: a plate of slices, standing in a row, rinds down
+const RB_SLICE =
+  '<path d="M-23 0A27 27 0 0 0 23 0L17 4Q0 14-17 4Z" fill="#1f7a3a"/><path d="M-24-2A28 28 0 0 0 24-2L0-46Z" fill="#2e9e4f"/><path d="M-21-5A27 24 0 0 0 21-5L0-45Z" fill="#d6f5bd"/><path d="M-18.5-8A24 21 0 0 0 18.5-8L0-44Z" fill="#ff4d6d"/><path d="M0-44L18.5-8Q14-1 7 .5Z" fill="#ee3a5b"/><g fill="#1d1d1d"><ellipse cx="-7" cy="-10" rx="1.7" ry="2.9"/><ellipse cx="6" cy="-9" rx="1.7" ry="2.9"/><ellipse cx="0" cy="-20" rx="1.7" ry="2.9"/><ellipse cx="-3" cy="-30" rx="1.4" ry="2.4"/></g>';
+const RB_PLATE =
+  '<ellipse cx="100" cy="92" rx="98" ry="17" fill="rgba(0,0,0,.28)"/><ellipse cx="100" cy="84" rx="97" ry="20" fill="#c9d3e2"/><ellipse cx="100" cy="80" rx="97" ry="20" fill="#fff"/><ellipse cx="100" cy="80" rx="72" ry="13" fill="#e3eaf4"/>' +
+  [[62, 60, -8], [100, 57, 2], [138, 60, 9], [36, 72, -13], [79, 74, -4], [122, 74, 5], [164, 72, 13]]
+    .map(([x, y, r]) => `<g transform="translate(${x} ${y}) rotate(${r})">${RB_SLICE}</g>`)
+    .join('');
+$('#rbBowl .rbPlate').innerHTML = RB_PLATE;
+
 // ---------- endings ----------
 function robotFinish(perfect, mode) {
   RB.ending = true;
@@ -8330,6 +8331,7 @@ function robotFinish(perfect, mode) {
         })
       );
   }
+  $('#rbBowl').classList.toggle('sliced', mode === 'giant');
   rbAt(6800, () => {
     $('#rbBowl').classList.add('up');
     [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * 0.08, 0.4, 'triangle', 0.12));
@@ -8368,7 +8370,7 @@ function robotReset() {
   rbDoorReset();
   Object.assign(RBP, POSE.rest);
   rbApply();
-  $('#rbBowl').classList.remove('up');
+  $('#rbBowl').classList.remove('up', 'sliced');
   rbSet(0);
 }
 function robotSync() {
@@ -8883,7 +8885,9 @@ registerChannel('robot', {
   thumb: `<rect width="160" height="100" fill="#3a4258"/><rect x="120" y="16" width="36" height="56" fill="#434b64"/><path d="M120 24h36M120 32h36M120 40h36M120 48h36M120 56h36M120 64h36" stroke="#4b5470" stroke-width="4"/><rect x="118" y="10" width="40" height="6" fill="#ffd23f"/><path d="M122 10l-4 6M130 10l-4 6M138 10l-4 6M146 10l-4 6M154 10l-4 6" stroke="#1d2230" stroke-width="2.5"/><circle cx="160" cy="20" r="2.5" fill="#43e06a"/><rect y="70" width="160" height="30" fill="#2c3243"/><path d="M0 74h160" stroke="#ffd23f" stroke-width="5" stroke-dasharray="10 10"/><rect x="62" y="44" width="36" height="34" rx="6" fill="#eef2f7"/><path d="M68 48h24l-3 18H71z" fill="#e63946"/><circle cx="80" cy="57" r="5" fill="#ffd23f"/><rect x="46" y="44" width="16" height="30" rx="6" fill="#3a86ff"/><rect x="98" y="44" width="16" height="30" rx="6" fill="#3a86ff"/><rect x="66" y="76" width="12" height="20" rx="4" fill="#2b3a67"/><rect x="82" y="76" width="12" height="20" rx="4" fill="#2b3a67"/><path d="M80 22L68 10h4l8 8 8-8h4z" fill="#ffd23f"/><rect x="66" y="18" width="28" height="24" rx="8" fill="#eef2f7"/><rect x="70" y="24" width="20" height="9" rx="4" fill="#12304a"/><circle cx="76" cy="28.5" r="2.5" fill="#4cf2ff"/><circle cx="84" cy="28.5" r="2.5" fill="#4cf2ff"/><rect x="108" y="6" width="5" height="46" rx="2.5" fill="#9ff7ff" transform="rotate(20 110 52)"/>`,
   label: 'Robot cam 4',
   lead: 'Listen carefully and build the robot!',
-  win: 'Robot power! Fruit salad!',
+  get win() {
+    return `Robot power! ${$('#rbBowl').classList.contains('sliced') ? 'Sliced watermelon' : 'Fruit salad'}!`;
+  },
   soso: 'Great robot building!',
   again: 'Build again',
   endings: [
@@ -8899,8 +8903,8 @@ registerChannel('robot', {
   idle() {
     robotSync();
   },
-  reward(tile) {
-    robotReward(tile);
+  reward() {
+    robotReward();
   },
   music() {
     return playFactoryDnB();
@@ -10071,29 +10075,19 @@ function sbRun(to) {
     }
   })();
 }
-const SB_BOLT =
-  '<circle cx="50" cy="50" r="30" fill="#ffd23f"/><g fill="#ffd23f">' +
-  [0, 45, 90, 135, 180, 225, 270, 315]
-    .map(a => `<rect x="43" y="8" width="14" height="20" rx="4" transform="rotate(${a} 50 50)"/>`)
-    .join('') +
-  '</g><circle cx="50" cy="50" r="13" fill="#c9a227"/><circle cx="50" cy="50" r="7" fill="#fff6c2"/>';
-function sbReward(tile) {
-  const to = sbTarget(),
-    next = sbQ('#sbSlot' + Math.min(9, SB.done)) || sbQ('#sbSlots');
+function sbReward() {
+  const to = sbTarget();
   const gen = SB.gen,
     t0 = performance.now();
   SB.rewarding = 1;
-  flyFood(
-    tile,
-    () => {
-      if (to > SB.done) sbRun(to);
-      else {
-        sbChase();
-        sbOsc('sine', 988, 0, 0.12, 0.07);
-      }
-    },
-    { svg: SB_BOLT, target: () => next.getBoundingClientRect(), noMouth: 1 }
-  );
+  whenCardsClear(() => {
+    if (gen !== SB.gen) return;
+    if (to > SB.done) sbRun(to);
+    else {
+      sbChase();
+      sbOsc('sine', 988, 0, 0.12, 0.07);
+    }
+  });
   // the reward is over once the new control is uncovered
   return new Promise(res => {
     const tick = () => {
@@ -10376,8 +10370,8 @@ registerChannel('space', {
   idle() {
     spaceSync();
   },
-  reward(tile) {
-    return sbReward(tile);
+  reward() {
+    return sbReward();
   },
   music() {
     return playSpaceDrift();
@@ -10843,31 +10837,19 @@ function cbLoop(now) {
   $('#cbTime').textContent = t < 600 ? t.toFixed(2) : '9:59.99';
 }
 
-function cbReward(tile) {
+function cbReward() {
   if (CB.kind === 'real') {
-    flyFood(
-      tile,
-      () => {
-        rcRunTo(rcMile(), false);
-      },
-      { svg: CB_BIT_SVG, target: () => cbCube.getBoundingClientRect(), noMouth: 1 }
-    );
+    whenCardsClear(() => rcRunTo(rcMile(), false));
     return;
   }
   const left = cbLeftFor(cbTarget());
-  flyFood(
-    tile,
-    () => {
-      CB.boost = 120;
-      const n = cbSolveTo(left, true);
-      if (!n) tone(988, 0, 0.15, 'triangle', 0.08);
-      setTimeout(() => tone(1319, 0, 0.12, 'sine', 0.07, 1760), n * 90 + 250);
-    },
-    { svg: CB_BIT_SVG, target: () => cbCube.getBoundingClientRect(), noMouth: 1 }
-  );
+  whenCardsClear(() => {
+    CB.boost = 120;
+    const n = cbSolveTo(left, true);
+    if (!n) tone(988, 0, 0.15, 'triangle', 0.08);
+    setTimeout(() => tone(1319, 0, 0.12, 'sine', 0.07, 1760), n * 90 + 250);
+  });
 }
-const CB_BIT_SVG =
-  '<rect x="18" y="18" width="64" height="64" rx="12" fill="#111"/><rect x="24" y="24" width="24" height="24" rx="5" fill="#2fbf71"/><rect x="52" y="24" width="24" height="24" rx="5" fill="#ffd23f"/><rect x="24" y="52" width="24" height="24" rx="5" fill="#e63946"/><rect x="52" y="52" width="24" height="24" rx="5" fill="#3a86ff"/>';
 
 function cbConfetti(n) {
   const r = cbCube.getBoundingClientRect(),
@@ -11586,8 +11568,8 @@ registerChannel('cube', {
   idle() {
     cubeSync();
   },
-  reward(tile) {
-    cbReward(tile);
+  reward() {
+    cbReward();
   },
   pickEnding(perfect) {
     if (!perfect) return '';
@@ -11612,9 +11594,6 @@ registerChannel('cube', {
 // World coordinates: x across (track centre TRACK), y = distance along the line. On the turn the
 // world is drawn as seen from the train's spot on the curve; afterwards the new line becomes the
 // straight one again (endTurn), so everything else only ever deals with a straight line.
-
-const COAL_SVG =
-  '<circle cx="50" cy="50" r="40" fill="#ffd23f"/><path d="M50 22l7 18 19 1-15 12 5 19-16-11-16 11 5-19-15-12 19-1z" fill="#fff"/>';
 
 const TRAIN_RIDE = (() => {
   const trWorld = $('#trainWorld'),
@@ -12882,20 +12861,16 @@ const TRAIN_RIDE = (() => {
     arrive(st);
     whistle(0, 0.25);
   }
-  function reward(tile) {
+  function reward() {
     const g0 = gen,
       k = Math.min(GAME.good(), stops.length) - 1;
     loop();
     return new Promise(res => {
       const done = () => res(250);
-      flyFood(
-        tile,
-        () => {
-          if (g0 !== gen) return done();
-          rideTo(k).then(done, done);
-        },
-        { svg: COAL_SVG, target: () => cars[0].el.getBoundingClientRect(), noMouth: 1 }
-      );
+      whenCardsClear(() => {
+        if (g0 !== gen) return done();
+        rideTo(k).then(done, done);
+      });
     });
   }
 
@@ -13416,8 +13391,8 @@ registerChannel('train', {
   idle() {
     TRAIN_RIDE.reset();
   },
-  reward(tile) {
-    return TRAIN_RIDE.reward(tile);
+  reward() {
+    return TRAIN_RIDE.reward();
   },
   music() {
     return playSong(TRAIN_POLKA);
@@ -14936,24 +14911,16 @@ function kRun(to) {
     }
   })();
 }
-function kitchenReward(tile) {
+function kitchenReward() {
   kPlayWatch();
   const to = kTarget();
-  flyFood(
-    tile,
-    () => {
-      if (to > KT.done) kRun(to);
-      else {
-        kSparkle(kBowl, 6);
-        tone(988, 0, 0.12, 'sine', 0.07);
-      }
-    },
-    {
-      svg: `<g transform="translate(20 14) scale(.6)">${KA.chip}</g>`,
-      target: () => kBoard.getBoundingClientRect(),
-      noMouth: 1,
+  whenCardsClear(() => {
+    if (to > KT.done) kRun(to);
+    else {
+      kSparkle(kBowl, 6);
+      tone(988, 0, 0.12, 'sine', 0.07);
     }
-  );
+  });
 }
 
 // ---------- music: cozy, slow, warm (soft keys, round bass, brushed beat, vinyl crackle) ----------
@@ -15670,8 +15637,8 @@ registerChannel('kitchen', {
   idle() {
     kitchenSync();
   },
-  reward(tile) {
-    kitchenReward(tile);
+  reward() {
+    kitchenReward();
   },
   music() {
     return playCozy();
@@ -15739,11 +15706,13 @@ const GDL = [
   [212, 1, 0.75],
 ]; // leaves: y, right side?, size
 const GDHOME = {
-  trowel: { x: 186, y: 552, r: -6 },
-  packet: { x: 796, y: 438, r: 10 },
-  can: { x: 214, y: 462, r: 0 },
-  basket: { x: 806, y: 528, r: 0 },
+  trowel: { x: 292, y: 376, r: 84 }, // stuck in the soil
+  packet: { x: 800, y: 436, r: 4 }, // on its stake
+  can: { x: 200, y: 532, r: 0 },
+  basket: { x: 808, y: 538, r: 0 },
 };
+// the shadows of the things that stand on the grass: y and half-width. They fade while the tool is away.
+const GDSHADE = { can: [583, 58], basket: [580, 62] };
 const GDBS = [
   [40, 36],
   [65, 30],
@@ -15858,18 +15827,43 @@ const gdRipeArt = v =>
   v.art.replace(/class="tb"/g, `fill="${v.ripe[0]}"`).replace(/class="ts"/g, `fill="${v.ripe[1]}"`);
 const GDCARX = `<g transform="scale(.42)">${[-30, 0, 30].map(a => `<g transform="translate(0 -4) rotate(${a})">${GDFROND}</g>`).join('')}${GDCAR}</g>`; // a whole carrot
 const GDLEEKX = `<g transform="scale(.4)">${GDLEEKS}${[-14, 10, -4].map(a => `<g transform="translate(0 -46) rotate(${a})">${GDLEEKL}</g>`).join('')}</g>`; // a whole leek
-function gdPacketArt(veg) {
-  const v = GDVEG[veg];
-  const pic =
-    veg === 'tomato'
-      ? `<circle cx="35" cy="52" r="17" fill="#ef4b3f"/><path d="M48 44a17 17 0 0 1-24 22a17 17 0 0 0 24-22z" fill="#c9342a"/><g fill="#4f9a3a"><ellipse cx="35" cy="34" rx="3" ry="6"/><ellipse cx="35" cy="34" rx="3" ry="6" transform="rotate(70 35 38)"/><ellipse cx="35" cy="34" rx="3" ry="6" transform="rotate(-70 35 38)"/></g><ellipse cx="29" cy="47" rx="5" ry="3" fill="#ff8c7f" transform="rotate(-30 29 47)"/>`
-      : v.fruit
-        ? `<g transform="translate(35 46) scale(1.15)">${gdRipeArt(v)}</g>`
-        : veg === 'carrot'
-          ? `<g transform="translate(37 54) rotate(-25) scale(.72)">${GDCARX}</g>`
-          : `<g transform="translate(35 64) rotate(-10) scale(.62)">${GDLEEKX}</g>`;
-  return ['0 0 70 90', GDPKT + pic];
-}
+// the picture printed on the seed packet: small, and kept inside its panel
+const gdPrint = (n, art) => `<svg x="11" y="25" width="44" height="57" viewBox="-22 -28.5 44 57" overflow="hidden"><rect x="-22" y="-28.5" width="44" height="57" rx="5" fill="${n}"/><path d="M-22 13Q0 5 22 13V23.5Q22 28.5 17 28.5H-17Q-22 28.5-22 23.5Z" fill="#000" opacity=".07"/>${art}</svg>`;
+const GDPICS = {
+  tomato: () => gdPrint('#dff0c8', `<g transform="translate(0 1) scale(.95)">${gdRipeArt(GDVEG.tomato)}</g>`),
+  jalapeno: () =>
+    gdPrint(
+      '#fbe7b5',
+      [
+        [-8, -3, 14],
+        [8, -5, -14],
+      ]
+        .map(([x, y, a]) => `<g transform="translate(${x} ${y}) rotate(${a}) scale(.68)">${gdRipeArt(GDVEG.jalapeno)}</g>`)
+        .join('')
+    ),
+  cayenne: () =>
+    gdPrint(
+      '#fbe7b5',
+      [
+        [-9, -8, 12],
+        [5, -10, -6],
+      ]
+        .map(([x, y, a]) => `<g transform="translate(${x} ${y}) rotate(${a}) scale(.62)">${gdRipeArt(GDVEG.cayenne)}</g>`)
+        .join('')
+    ),
+  carrot: () => gdPrint('#d9eef7', `<g transform="translate(-1 -4) rotate(-16) scale(.4)">${GDCARX}</g>`),
+  leek: () =>
+    gdPrint(
+      '#f9dfc9',
+      [
+        [-7, 9, -9],
+        [7, 9, 9],
+      ]
+        .map(([x, y, a]) => `<g transform="translate(${x} ${y}) rotate(${a}) scale(.3)">${GDLEEKX}</g>`)
+        .join('')
+    ),
+};
+const gdPacketArt = veg => ['0 0 70 90', GDPKT + GDPICS[veg]()];
 function gdBasketArt(veg) {
   const v = GDVEG[veg];
   let inner;
@@ -15989,7 +15983,7 @@ function gdBuild() {
     </g>
     <g id="gdHoles"></g>
     <g id="gdWorm" class="gdTool"><path d="M640 500q10-14 22 0t22 0t20 0" stroke="#f4a3b4" stroke-width="11" stroke-linecap="round" fill="none"/><circle cx="704" cy="500" r="2.2" fill="#5a2a35"/><path d="M640 497q10-12 20-2" stroke="#ffd0da" stroke-width="3" stroke-linecap="round" fill="none"/></g>
-    <path d="M250 404q20-10 40-2t40 0t40-2t40 2t40-2t40 2t40-2t40 2t40-2t40 2t40-2t40 2t40-2v14H250z" fill="#a06a48"/>
+    <path d="M250 404q20-10 40-2t40 0t40-2t40 2t40-2t40 2t40-2t40 2t40-2t40 2t40-2t40 2t30-2v14H250z" fill="#a06a48"/>
     <ellipse class="gdWet" cx="500" cy="410" rx="70" ry="10" fill="#5e3a26"/>
     <g transform="translate(500 406)"><g class="gdHole"><ellipse rx="34" ry="11" fill="#4a2c1c"/><path d="M-34 1a34 11 0 0 1 68 0a34 7 0 0 0-68 0z" fill="#2f1b11"/></g></g>
     <g transform="translate(410 408)"><g class="gdMound"><path d="M-40 0Q-34-20 0-20T40 0Z" fill="#a06a48"/><path d="M0-20Q32-20 40 0H14Q16-12 0-20z" fill="#8b5a3c"/><g fill="#74482f"><circle cx="-16" cy="-6" r="3"/><circle cx="8" cy="-11" r="2.5"/></g><path d="M-22-10q10-7 20-8" stroke="#c48a63" stroke-width="3" stroke-linecap="round" fill="none"/></g></g>
@@ -16006,8 +16000,14 @@ function gdBuild() {
         `<g transform="translate(${x} ${y}) scale(${s})"><g class="gdBl b${i}"><path d="M0 0v24" stroke="#5fae38" stroke-width="4" stroke-linecap="round"/>${GDFLOWER(c[0], c[1])}</g></g>`
     )
     .join('')}</g>
+  <path d="M797 470h8v66l-4 6-4-6z" fill="#c98d55"/><path d="M801 470h4v66l-4 6z" fill="#a86f3d"/><ellipse cx="801" cy="539" rx="16" ry="4" fill="rgba(40,90,40,.35)"/>
+  <g class="gdNo" fill="rgba(40,90,40,.35)">${Object.keys(GDSHADE)
+    .map(
+      k =>
+        `<ellipse id="gdSh_${k}" class="gdSh" cx="${GDHOME[k].x}" cy="${GDSHADE[k][0]}" rx="${GDSHADE[k][1]}" ry="9"/>`
+    )
+    .join('')}</g>
   <g id="gdMine"></g>
-  <rect id="gdAim" x="440" y="300" width="120" height="104" fill="none"/>
   <g id="gdMovers"></g>`;
   // taps in play time
   $('#gdSun').addEventListener('pointerdown', () => {
@@ -16097,8 +16097,13 @@ function gdMk(name, w, cls) {
   g.art = g.firstChild;
   return g;
 }
+function gdShade(m) {
+  const k = Object.keys(GDSHADE).find(n => GD.tools[n] === m);
+  if (k) $('#gdSh_' + k).style.opacity = Math.hypot(m.p.x - GDHOME[k].x, m.p.y - GDHOME[k].y) < 14 ? 1 : 0;
+}
 function gdPut(m, p) {
   m.p = { x: 0, y: 0, r: 0, s: 1, ...m.p, ...p };
+  gdShade(m);
   m.style.transform = gdT(m.p);
   return m;
 }
@@ -16139,6 +16144,7 @@ function gdHop(m, to, dur, o) {
     s: Math.max(a.s, b.s) * (o.lift || 1.12),
   };
   m.p = b;
+  gdShade(m);
   m.style.transform = gdT(b);
   $('#gdMovers').appendChild(m);
   if (d > 60 && !o.quiet) noiseBurst(0.16, 0.02);
@@ -16165,6 +16171,7 @@ function gdTo(m, to, dur, ease) {
   const a = { ...m.p },
     b = { ...a, ...to };
   m.p = b;
+  gdShade(m);
   m.style.transform = gdT(b);
   return m.animate([{ transform: gdT(a) }, { transform: gdT(b) }], {
     duration: dur || 300,
@@ -17352,24 +17359,16 @@ function gdRun(to) {
     }
   })();
 }
-function gardenReward(tile) {
+function gardenReward() {
   gdPlayWatch();
   const to = gdTarget();
-  flyFood(
-    tile,
-    () => {
-      if (to > GD.done) gdRun(to);
-      else {
-        gdSpark(500, 300, 6, 60);
-        tone(988, 0, 0.12, 'sine', 0.07);
-      }
-    },
-    {
-      svg: '<path d="M50 14C66 38 76 52 76 66a26 26 0 0 1-52 0c0-14 10-28 26-52z" fill="#7cc8f5"/><path d="M66 60a18 18 0 0 1-14 26a26 26 0 0 0 24-20z" fill="#5aaee0"/><ellipse cx="40" cy="58" rx="6" ry="10" fill="#fff" opacity=".7"/>',
-      target: () => $('#gdAim').getBoundingClientRect(),
-      noMouth: 1,
+  whenCardsClear(() => {
+    if (to > GD.done) gdRun(to);
+    else {
+      gdSpark(500, 300, 6, 60);
+      tone(988, 0, 0.12, 'sine', 0.07);
     }
-  );
+  });
 }
 
 // ---------- endings ----------
@@ -17694,8 +17693,8 @@ registerChannel('garden', {
   idle() {
     gardenSync();
   },
-  reward(tile) {
-    gardenReward(tile);
+  reward() {
+    gardenReward();
   },
   music() {
     return playGarden();

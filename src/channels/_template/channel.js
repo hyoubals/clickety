@@ -1,7 +1,7 @@
 // ================= __NAME__ channel =================
 // Template channel: a jar fills up a little with every first-try correct answer.
 // Copy with:  python3 new_channel.py <id> "<Name>"   then make it your own.
-// Shared helpers you can use: flyFood(tile,done,{svg,target,noMouth:1}), tone(), sweep(),
+// Shared helpers you can use: whenCardsClear(fn), tone(), sweep(),
 // noiseBurst(), ding(), playSong(SONG), popText(host,cls,txt,x,y), retrigger(el,cls,ms),
 // logTap(key), confetti-style effects live in other channels for reference.
 const __ID__Jar = $('#__ID__Jar'),
@@ -34,19 +34,12 @@ registerChannel('__ID__', {
   idle() {
     __ID__Draw();
   },
-  reward(tile) {
-    flyFood(
-      tile,
-      () => {
-        __ID__Draw();
-        retrigger(__ID__Jar, 'pop', 650);
-      },
-      {
-        svg: '<circle cx="50" cy="50" r="34" fill="#ff8c42"/>',
-        target: () => __ID__Jar.getBoundingClientRect(),
-        noMouth: 1,
-      }
-    );
+  reward() {
+    // the core puts a gold star on the token board; act once the cards are out of the way
+    whenCardsClear(() => {
+      __ID__Draw();
+      retrigger(__ID__Jar, 'pop', 650);
+    });
   },
   pickEnding(perfect) {
     return perfect ? 'plain' : '';

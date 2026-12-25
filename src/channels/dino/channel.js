@@ -627,16 +627,6 @@ function dwBuildTo(n, animate) {
   }
   DW.shown = n;
 }
-function dwNextRect() {
-  const L = DW.lay || dwLayout(),
-    r = dwC.getBoundingClientRect(),
-    p = DW.d && DW.d.bricks[Math.min(DW.shown, DW.d.bricks.length - 1)];
-  const x = p ? L.x0 + (p.c + p.w / 2) * L.u : L.x0 + 8 * L.u,
-    y = p ? L.gy - (p.r + 0.5) * L.bh : L.gy;
-  return { left: r.left + x, top: r.top + y, width: 2, height: 2 };
-}
-const BRICK_SVG =
-  '<rect x="14" y="34" width="72" height="44" rx="6" fill="#e63946" stroke="#9e1f2a" stroke-width="4"/><rect x="22" y="22" width="18" height="14" rx="3" fill="#e63946" stroke="#9e1f2a" stroke-width="4"/><rect x="60" y="22" width="18" height="14" rx="3" fill="#e63946" stroke="#9e1f2a" stroke-width="4"/><rect x="22" y="42" width="56" height="6" rx="3" fill="#ff8a94"/>';
 function dinoRoar(big) {
   const a = ac();
   if (!a || !S.sfx) return;
@@ -955,30 +945,26 @@ function dinoSync() {
   DW.shown = GAME.playing() ? dwCount(GAME.good()) : 0;
   dwStart();
 }
-function dinoReward(tile) {
+function dinoReward() {
   dlWatch();
   const before = DW.shown;
-  flyFood(
-    tile,
-    () => {
-      const n = dwCount(GAME.good());
-      if (n > before) {
-        dwBuildTo(n, true);
-        if (n >= DW.d.bricks.length)
-          setTimeout(() => {
-            DW.spark = performance.now();
-            [659, 784, 1047].forEach((f, i) => tone(f, i * 0.08, 0.3, 'triangle', 0.12));
-          }, 700);
-      } else {
-        DW.wob = performance.now();
-        tone(700, 0, 0.05, 'square', 0.05);
-      }
-      retrigger(dinoEl, 'hop', 600);
-      retrigger(dinoEl, 'clap', 900);
-      if (Math.random() < 0.35) setTimeout(() => dinoRoar(false), 300);
-    },
-    { svg: BRICK_SVG, target: dwNextRect, noMouth: 1 }
-  );
+  whenCardsClear(() => {
+    const n = dwCount(GAME.good());
+    if (n > before) {
+      dwBuildTo(n, true);
+      if (n >= DW.d.bricks.length)
+        setTimeout(() => {
+          DW.spark = performance.now();
+          [659, 784, 1047].forEach((f, i) => tone(f, i * 0.08, 0.3, 'triangle', 0.12));
+        }, 700);
+    } else {
+      DW.wob = performance.now();
+      tone(700, 0, 0.05, 'square', 0.05);
+    }
+    retrigger(dinoEl, 'hop', 600);
+    retrigger(dinoEl, 'clap', 900);
+    if (Math.random() < 0.35) setTimeout(() => dinoRoar(false), 300);
+  });
 }
 dinoEl.addEventListener('pointerdown', () => {
   if (DW.ending) return;
@@ -1471,8 +1457,8 @@ registerChannel('dino', {
   idle() {
     dinoSync();
   },
-  reward(tile) {
-    dinoReward(tile);
+  reward() {
+    dinoReward();
   },
   music() {
     return playSong(DINO_MARCH);

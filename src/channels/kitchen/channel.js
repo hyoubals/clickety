@@ -1504,24 +1504,16 @@ function kRun(to) {
     }
   })();
 }
-function kitchenReward(tile) {
+function kitchenReward() {
   kPlayWatch();
   const to = kTarget();
-  flyFood(
-    tile,
-    () => {
-      if (to > KT.done) kRun(to);
-      else {
-        kSparkle(kBowl, 6);
-        tone(988, 0, 0.12, 'sine', 0.07);
-      }
-    },
-    {
-      svg: `<g transform="translate(20 14) scale(.6)">${KA.chip}</g>`,
-      target: () => kBoard.getBoundingClientRect(),
-      noMouth: 1,
+  whenCardsClear(() => {
+    if (to > KT.done) kRun(to);
+    else {
+      kSparkle(kBowl, 6);
+      tone(988, 0, 0.12, 'sine', 0.07);
     }
-  );
+  });
 }
 
 // ---------- music: cozy, slow, warm (soft keys, round bass, brushed beat, vinyl crackle) ----------
@@ -2238,8 +2230,8 @@ registerChannel('kitchen', {
   idle() {
     kitchenSync();
   },
-  reward(tile) {
-    kitchenReward(tile);
+  reward() {
+    kitchenReward();
   },
   music() {
     return playCozy();

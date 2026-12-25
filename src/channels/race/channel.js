@@ -21,8 +21,6 @@ const RIVALS = [
   ['#c9a100', '#12304a', '#33334a'],
   ['#b8402f', '#fff', '#ffd23f'],
 ];
-const TURBO =
-  '<rect x="22" y="10" width="56" height="80" rx="16" fill="#2bd9ff"/><rect x="30" y="18" width="40" height="64" rx="11" fill="#9ff0ff"/><path d="M56 22L34 56H50L42 80L68 42H52Z" fill="#ffd23f" stroke="#ff9f3a" stroke-width="3" stroke-linejoin="round"/>';
 const heroEl = $('#hero'),
   rivalEl = $('#rival'),
   posEl = $('#rwPos');
@@ -341,16 +339,9 @@ rivalEl.addEventListener('pointerdown', e => {
   popText($('#raceWorld'), 'honkTxt', 'HONK!', e.clientX, e.clientY - 30);
   logTap('other car');
 });
-function raceReward(fromEl) {
+function raceReward() {
   driveWatch();
-  flyFood(fromEl, racePass, {
-    svg: TURBO,
-    target: () => {
-      const r = heroEl.getBoundingClientRect();
-      return { left: r.left + r.width * 0.12, top: r.top + r.height * 0.45, width: 2, height: 2 };
-    },
-    noMouth: 1,
-  });
+  whenCardsClear(racePass);
 }
 function confetti() {
   const sr = sceneEl.getBoundingClientRect(),
@@ -1270,8 +1261,8 @@ registerChannel('race', {
     posEl.textContent = 'P' + (S.perGame + 1);
     showRival(0, false);
   },
-  reward(tile) {
-    raceReward(tile);
+  reward() {
+    raceReward();
   },
   pickEnding(perfect) {
     return perfect ? 'plain' : '';

@@ -1156,29 +1156,19 @@ function sbRun(to) {
     }
   })();
 }
-const SB_BOLT =
-  '<circle cx="50" cy="50" r="30" fill="#ffd23f"/><g fill="#ffd23f">' +
-  [0, 45, 90, 135, 180, 225, 270, 315]
-    .map(a => `<rect x="43" y="8" width="14" height="20" rx="4" transform="rotate(${a} 50 50)"/>`)
-    .join('') +
-  '</g><circle cx="50" cy="50" r="13" fill="#c9a227"/><circle cx="50" cy="50" r="7" fill="#fff6c2"/>';
-function sbReward(tile) {
-  const to = sbTarget(),
-    next = sbQ('#sbSlot' + Math.min(9, SB.done)) || sbQ('#sbSlots');
+function sbReward() {
+  const to = sbTarget();
   const gen = SB.gen,
     t0 = performance.now();
   SB.rewarding = 1;
-  flyFood(
-    tile,
-    () => {
-      if (to > SB.done) sbRun(to);
-      else {
-        sbChase();
-        sbOsc('sine', 988, 0, 0.12, 0.07);
-      }
-    },
-    { svg: SB_BOLT, target: () => next.getBoundingClientRect(), noMouth: 1 }
-  );
+  whenCardsClear(() => {
+    if (gen !== SB.gen) return;
+    if (to > SB.done) sbRun(to);
+    else {
+      sbChase();
+      sbOsc('sine', 988, 0, 0.12, 0.07);
+    }
+  });
   // the reward is over once the new control is uncovered
   return new Promise(res => {
     const tick = () => {
@@ -1461,8 +1451,8 @@ registerChannel('space', {
   idle() {
     spaceSync();
   },
-  reward(tile) {
-    return sbReward(tile);
+  reward() {
+    return sbReward();
   },
   music() {
     return playSpaceDrift();

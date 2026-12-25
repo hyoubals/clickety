@@ -16,7 +16,8 @@
 .gdWing{transform-box:fill-box;transform-origin:50% 100%;animation:gdFlap .11s ease-in-out infinite alternate}
 @keyframes gdFlap{to{transform:scaleY(.45)}}
 .gdArt{transform-origin:0 0;filter:drop-shadow(3px 5px 0 rgba(60,80,40,.2))}
-.gdTool{cursor:pointer}
+.gdTool{cursor:pointer}.gdTool .gdArt{filter:none}
+.gdSh{transition:opacity .35s}
 #gdScene .gdNo{pointer-events:none}
 
 /* what has grown so far: d1..d10 = recipe steps done */

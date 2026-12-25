@@ -91,32 +91,25 @@ function rbSet(n) {
 function rbCurrentPart() {
   return rbPart(Math.max(0, RB.shown - 1));
 }
-const BOLT_SVG =
-  '<path d="M50 8L88 30V70L50 92L12 70V30Z" fill="#cfd6e4" stroke="#7b8498" stroke-width="6"/><circle cx="50" cy="50" r="16" fill="#7b8498"/>';
-function robotReward(tile) {
+function robotReward() {
   rbPlayWatch();
   const from = RB.shown,
     to = rbTarget(GAME.good());
   RB.shown = to;
-  const target = () => (to > from ? rbPart(from) : rbCurrentPart()).getBoundingClientRect();
-  flyFood(
-    tile,
-    () => {
-      if (to > from) {
-        for (let i = from; i < to; i++) rbAt((i - from) * 520, () => rbStep(i, true));
-      } else {
-        const p = rbCurrentPart();
-        if (p.classList.contains('on')) {
-          rbSparks(p, 8);
-          clank();
-          clank(0.15);
-        }
-        tone(988, 0.3, 0.15, 'square', 0.05);
+  whenCardsClear(() => {
+    if (to > from) {
+      for (let i = from; i < to; i++) rbAt((i - from) * 520, () => rbStep(i, true));
+    } else {
+      const p = rbCurrentPart();
+      if (p.classList.contains('on')) {
+        rbSparks(p, 8);
+        clank();
+        clank(0.15);
       }
-      rbAt(Math.max(0, to - from - 1) * 520 + 300, () => retrigger(rbEl, 'bop', 600));
-    },
-    { svg: BOLT_SVG, target, noMouth: 1 }
-  );
+      tone(988, 0.3, 0.15, 'square', 0.05);
+    }
+    rbAt(Math.max(0, to - from - 1) * 520 + 300, () => retrigger(rbEl, 'bop', 600));
+  });
 }
 
 // ---------- fruit ----------
@@ -861,6 +854,16 @@ function rbGiantFlurry() {
   });
 }
 
+// what he has made: a plate of slices, standing in a row, rinds down
+const RB_SLICE =
+  '<path d="M-23 0A27 27 0 0 0 23 0L17 4Q0 14-17 4Z" fill="#1f7a3a"/><path d="M-24-2A28 28 0 0 0 24-2L0-46Z" fill="#2e9e4f"/><path d="M-21-5A27 24 0 0 0 21-5L0-45Z" fill="#d6f5bd"/><path d="M-18.5-8A24 21 0 0 0 18.5-8L0-44Z" fill="#ff4d6d"/><path d="M0-44L18.5-8Q14-1 7 .5Z" fill="#ee3a5b"/><g fill="#1d1d1d"><ellipse cx="-7" cy="-10" rx="1.7" ry="2.9"/><ellipse cx="6" cy="-9" rx="1.7" ry="2.9"/><ellipse cx="0" cy="-20" rx="1.7" ry="2.9"/><ellipse cx="-3" cy="-30" rx="1.4" ry="2.4"/></g>';
+const RB_PLATE =
+  '<ellipse cx="100" cy="92" rx="98" ry="17" fill="rgba(0,0,0,.28)"/><ellipse cx="100" cy="84" rx="97" ry="20" fill="#c9d3e2"/><ellipse cx="100" cy="80" rx="97" ry="20" fill="#fff"/><ellipse cx="100" cy="80" rx="72" ry="13" fill="#e3eaf4"/>' +
+  [[62, 60, -8], [100, 57, 2], [138, 60, 9], [36, 72, -13], [79, 74, -4], [122, 74, 5], [164, 72, 13]]
+    .map(([x, y, r]) => `<g transform="translate(${x} ${y}) rotate(${r})">${RB_SLICE}</g>`)
+    .join('');
+$('#rbBowl .rbPlate').innerHTML = RB_PLATE;
+
 // ---------- endings ----------
 function robotFinish(perfect, mode) {
   RB.ending = true;
@@ -900,6 +903,7 @@ function robotFinish(perfect, mode) {
         })
       );
   }
+  $('#rbBowl').classList.toggle('sliced', mode === 'giant');
   rbAt(6800, () => {
     $('#rbBowl').classList.add('up');
     [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * 0.08, 0.4, 'triangle', 0.12));
@@ -938,7 +942,7 @@ function robotReset() {
   rbDoorReset();
   Object.assign(RBP, POSE.rest);
   rbApply();
-  $('#rbBowl').classList.remove('up');
+  $('#rbBowl').classList.remove('up', 'sliced');
   rbSet(0);
 }
 function robotSync() {
@@ -1453,7 +1457,9 @@ registerChannel('robot', {
   thumb: `<rect width="160" height="100" fill="#3a4258"/><rect x="120" y="16" width="36" height="56" fill="#434b64"/><path d="M120 24h36M120 32h36M120 40h36M120 48h36M120 56h36M120 64h36" stroke="#4b5470" stroke-width="4"/><rect x="118" y="10" width="40" height="6" fill="#ffd23f"/><path d="M122 10l-4 6M130 10l-4 6M138 10l-4 6M146 10l-4 6M154 10l-4 6" stroke="#1d2230" stroke-width="2.5"/><circle cx="160" cy="20" r="2.5" fill="#43e06a"/><rect y="70" width="160" height="30" fill="#2c3243"/><path d="M0 74h160" stroke="#ffd23f" stroke-width="5" stroke-dasharray="10 10"/><rect x="62" y="44" width="36" height="34" rx="6" fill="#eef2f7"/><path d="M68 48h24l-3 18H71z" fill="#e63946"/><circle cx="80" cy="57" r="5" fill="#ffd23f"/><rect x="46" y="44" width="16" height="30" rx="6" fill="#3a86ff"/><rect x="98" y="44" width="16" height="30" rx="6" fill="#3a86ff"/><rect x="66" y="76" width="12" height="20" rx="4" fill="#2b3a67"/><rect x="82" y="76" width="12" height="20" rx="4" fill="#2b3a67"/><path d="M80 22L68 10h4l8 8 8-8h4z" fill="#ffd23f"/><rect x="66" y="18" width="28" height="24" rx="8" fill="#eef2f7"/><rect x="70" y="24" width="20" height="9" rx="4" fill="#12304a"/><circle cx="76" cy="28.5" r="2.5" fill="#4cf2ff"/><circle cx="84" cy="28.5" r="2.5" fill="#4cf2ff"/><rect x="108" y="6" width="5" height="46" rx="2.5" fill="#9ff7ff" transform="rotate(20 110 52)"/>`,
   label: 'Robot cam 4',
   lead: 'Listen carefully and build the robot!',
-  win: 'Robot power! Fruit salad!',
+  get win() {
+    return `Robot power! ${$('#rbBowl').classList.contains('sliced') ? 'Sliced watermelon' : 'Fruit salad'}!`;
+  },
   soso: 'Great robot building!',
   again: 'Build again',
   endings: [
@@ -1469,8 +1475,8 @@ registerChannel('robot', {
   idle() {
     robotSync();
   },
-  reward(tile) {
-    robotReward(tile);
+  reward() {
+    robotReward();
   },
   music() {
     return playFactoryDnB();
