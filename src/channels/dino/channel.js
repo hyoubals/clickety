@@ -356,19 +356,79 @@ function dwPick() {
   DW.d = parseDesign(DESIGNS[DW.name]);
   GAME.note('dinoDesign', DW.name);
 }
+// Where things stand, in scene units (the art's own). gy: the line the city is built on. City: its right edge,
+// and the widest it may be. dino: left, bottom, size. Palms: x of the trunk, foot, width. A phone held upright
+// gets its own arrangement, with everything above the answer cards.
+const DW_WIDE = {
+    box: [0, 0, 1000, 620],
+    gy: 500,
+    right: 972,
+    span: 566,
+    dino: [-8, 606, 416],
+    vol: ['', '', ''],
+    palms: [
+      [446, 420, 88],
+      [1010, 432, 150],
+      [560, 404, 60],
+    ],
+    car: [444, 100],
+  },
+  DW_TALL = {
+    box: [190, -360, 620, 1202],
+    gy: 482,
+    right: 798,
+    span: 378,
+    dino: [168, 518, 276],
+    vol: [
+      'translate(330 350) scale(1.5) translate(-250 -350)',
+      'translate(600 350) scale(1.3) translate(-650 -350)',
+      'translate(780 350) scale(1.35) translate(-905 -350)',
+    ],
+    palms: [
+      [452, 416, 110],
+      [780, 424, 150],
+      [520, 402, 70],
+    ],
+    car: [444, 96],
+  };
 function dwLayout() {
   const dpr = Math.min(2, window.devicePixelRatio || 1),
     W = dwC.clientWidth,
-    H = dwC.clientHeight;
+    H = dwC.clientHeight,
+    T = H > W ? DW_TALL : DW_WIDE,
+    [bx, by, bw, bh] = T.box,
+    k = Math.min(W / bw, H / bh),
+    X = v => W / 2 + (v - bx - bw / 2) * k,
+    Y = v => H / 2 + (v - by - bh / 2) * k,
+    side = (W / k - bw) / 2; // how much more than the box a wide screen shows on each side
   if (dwC.width !== Math.round(W * dpr) || dwC.height !== Math.round(H * dpr)) {
     dwC.width = Math.round(W * dpr);
     dwC.height = Math.round(H * dpr);
+    dwPlace(T, k, X, Y, W, H, side);
   }
   dwx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const gy = H * 0.86,
+  const gy = Y(T.gy),
     rows = (DW.d ? DW.d.rows : 12) + 1,
-    u = Math.max(6, Math.min((W * 0.56) / 16, (gy - H * 0.06) / (rows * 1.2)));
-  return (DW.lay = { W, H, u, bh: u * 1.2, x0: W * 0.97 - 16 * u, gy });
+    u = Math.max(6, Math.min((T.span * k) / 16, (gy - H * 0.06) / (rows * 1.2)));
+  return (DW.lay = { W, H, u, bh: u * 1.2, x0: X(T.right + Math.min(side * 0.6, 150)) - 16 * u, gy, Y });
+}
+// put the dino, palms, cars and corner leaves where they belong on this screen
+function dwPlace(T, k, X, Y, W, H, side) {
+  const px = (el, o) => Object.keys(o).forEach(n => (el.style[n] = o[n] + 'px'));
+  dwEl.querySelectorAll('.dwArt').forEach(a => a.setAttribute('viewBox', T.box.join(' ')));
+  T.vol.forEach((t, i) => $('#dwM' + i).setAttribute('transform', t));
+  const [dx, dy, ds] = T.dino;
+  px(dinoEl, { left: X(dx - Math.min(side * 0.6, 130)), top: Y(dy - ds), width: ds * k, height: ds * k });
+  $$('.dwPalm').forEach((p, i) => {
+    const [x, y, w] = T.palms[i];
+    px(p, { left: X(x + (i === 1 ? side * 0.8 : 0) - w / 2), top: Y(y - w * 1.27), width: w * k });
+  });
+  px(dwCars, { top: Y(T.car[0]) - 70 * k, height: 70 * k });
+  dwEl.style.setProperty('--car', T.car[1] * k + 'px');
+  // the leaves sit in the bottom corners of the screen
+  const at = (x, y) => `translate(${(x - X(0)) / k} ${(y - Y(0)) / k})`;
+  $('#dwLf1').setAttribute('transform', at(0, H));
+  $('#dwLf2').setAttribute('transform', at(W, H));
 }
 const shade = (hex, k) => {
   const n = parseInt(hex.slice(1), 16);
@@ -398,25 +458,43 @@ function drawPiece(p, x, y, L) {
     w = p.w * u,
     t = performance.now();
   if (p.kind === 'b') {
+    const clear = p.col === BRICK_COL.c;
     for (let i = 0; i < p.w; i++) {
-      const sx = x + i * u + u * 0.2;
-      dwx.fillStyle = shade(p.col, -0.12);
-      rr(sx, y - u * 0.24, u * 0.6, u * 0.3, u * 0.08);
+      const sx = x + i * u + u * 0.18;
+      dwx.fillStyle = shade(p.col, -0.14);
+      dwx.fillRect(sx, y - u * 0.18, u * 0.64, u * 0.24);
+      dwx.fillStyle = shade(p.col, 0.1);
+      dwx.fillRect(sx, y - u * 0.18, u * 0.24, u * 0.24);
+      dwx.fillStyle = shade(p.col, 0.38);
+      dwx.beginPath();
+      dwx.ellipse(sx + u * 0.32, y - u * 0.18, u * 0.32, u * 0.09, 0, 0, 7);
       dwx.fill();
-      dwx.fillStyle = shade(p.col, 0.25);
-      dwx.fillRect(sx + u * 0.08, y - u * 0.2, u * 0.44, u * 0.07);
     }
-    dwx.fillStyle = p.col;
-    rr(x + 0.5, y, w - 1, bh, u * 0.12);
+    dwx.fillStyle = shade(p.col, -0.3);
+    rr(x + 0.5, y, w - 1, bh, u * 0.1);
     dwx.fill();
-    dwx.fillStyle = shade(p.col, 0.3);
-    dwx.fillRect(x + u * 0.12, y + bh * 0.1, w - u * 0.24, bh * 0.12);
-    dwx.fillStyle = shade(p.col, -0.18);
-    dwx.fillRect(x + u * 0.06, y + bh * 0.8, w - u * 0.12, bh * 0.14);
-    dwx.strokeStyle = 'rgba(0,0,0,.22)';
-    dwx.lineWidth = 1;
-    rr(x + 0.5, y, w - 1, bh, u * 0.12);
-    dwx.stroke();
+    dwx.fillStyle = p.col;
+    rr(x + 0.5, y, w - 1, bh * 0.92, u * 0.1);
+    dwx.fill();
+    dwx.fillStyle = shade(p.col, 0.42);
+    dwx.fillRect(x + u * 0.1, y + bh * 0.05, w - u * 0.2, bh * 0.08);
+    dwx.fillStyle = shade(p.col, 0.16);
+    dwx.fillRect(x + u * 0.04, y + bh * 0.16, u * 0.1, bh * 0.66);
+    dwx.fillStyle = shade(p.col, -0.12);
+    dwx.fillRect(x + w - u * 0.15, y + bh * 0.08, u * 0.12, bh * 0.76);
+    if (clear) {
+      // a see-through brick: a window, with the light caught in it
+      dwx.fillStyle = 'rgba(255,255,255,.5)';
+      for (let i = 0; i < p.w; i++) {
+        const gx = x + i * u;
+        dwx.beginPath();
+        dwx.moveTo(gx + u * 0.3, y + bh * 0.72);
+        dwx.lineTo(gx + u * 0.6, y + bh * 0.24);
+        dwx.lineTo(gx + u * 0.76, y + bh * 0.24);
+        dwx.lineTo(gx + u * 0.46, y + bh * 0.72);
+        dwx.fill();
+      }
+    }
   } else if (p.kind === '^') {
     dwx.fillStyle = p.col;
     dwx.beginPath();
@@ -461,17 +539,43 @@ const easeBounce = k => {
   if (k < 2.5 / d) return n * (k -= 2.25 / d) * k + 0.9375;
   return n * (k -= 2.625 / d) * k + 0.984375;
 };
+// the plate the city stands on: studs at the back, a thick edge at the front
+function dwPlate(L) {
+  const { u, x0, gy } = L,
+    a = x0 - u * 0.5,
+    b = x0 + 16.5 * u,
+    lo = gy + u * 0.62;
+  dwx.fillStyle = 'rgba(30,80,40,.3)';
+  dwx.beginPath();
+  dwx.ellipse((a + b) / 2, lo + u * 0.42, (b - a) * 0.54, u * 0.46, 0, 0, 7);
+  dwx.fill();
+  dwx.fillStyle = '#f3dcae';
+  dwx.beginPath();
+  dwx.moveTo(a + u * 0.1, gy - u * 0.4);
+  dwx.lineTo(b - u * 0.1, gy - u * 0.4);
+  dwx.lineTo(b + u * 0.3, lo);
+  dwx.lineTo(a - u * 0.3, lo);
+  dwx.fill();
+  dwx.fillStyle = '#c99a5b';
+  rr(a - u * 0.3, lo - 1, b - a + u * 0.6, u * 0.34, u * 0.1);
+  dwx.fill();
+  for (let i = 0; i < 17; i++) {
+    const x = a + (i + 0.5) * ((b - a) / 17);
+    dwx.fillStyle = '#d3a968';
+    dwx.beginPath();
+    dwx.ellipse(x, gy + u * 0.36, u * 0.3, u * 0.12, 0, 0, 7);
+    dwx.fill();
+    dwx.fillStyle = '#fff0cd';
+    dwx.beginPath();
+    dwx.ellipse(x, gy + u * 0.28, u * 0.3, u * 0.12, 0, 0, 7);
+    dwx.fill();
+  }
+}
 function dwDraw() {
   const L = dwLayout(),
     now = performance.now();
   dwx.clearRect(0, 0, L.W, L.H);
-  // shadow strip under the city
-  if (!DW.debris && !DW.sort) {
-    dwx.fillStyle = 'rgba(0,0,0,.12)';
-    dwx.beginPath();
-    dwx.ellipse(L.x0 + 8 * L.u, L.gy + L.u * 0.25, 8.6 * L.u, L.u * 0.5, 0, 0, 7);
-    dwx.fill();
-  }
+  dwPlate(L);
   if (DW.d && !DW.debris) {
     const wob = Math.max(0, 1 - (now - DW.wob) / 900);
     for (let i = 0; i < DW.shown && i < DW.d.bricks.length; i++) {
@@ -607,7 +711,14 @@ function dwLoop() {
     DW.raf = 0;
     return;
   }
-  dwDraw();
+  // full speed while bricks move; otherwise only the flags and lamps change, so a few times a second will do
+  const now = performance.now(),
+    busy =
+      DBX.on || DW.debris || DW.remix || DW.sort || now - DW.wob < 1000 || now - DW.spark < 1500 || Object.keys(DW.drops).length;
+  if (busy || now - (DW.drawn || 0) > 110) {
+    DW.drawn = now;
+    dwDraw();
+  }
   DW.raf = requestAnimationFrame(dwLoop);
 }
 function dwStart() {
@@ -762,12 +873,12 @@ function dwSort() {
     if (!SORT_ORDER.includes(key(b)) && key(b) !== 'special' && !groups.some(g => g.includes(b)))
       groups.push([b]);
   });
-  // piles start just right of the (now giant) dino so none hide behind it
-  const dr = dinoEl.getBoundingClientRect(),
-    cr = dwC.getBoundingClientRect(),
-    left = Math.max(L.x0 - L.u * 1.5, dr.right - cr.left - dr.width * 0.12),
-    avail = L.W - L.u * 0.6 - left,
-    top = L.H * 0.2;
+  // the piles stand beside the (now giant) dino, or on the grass in front of him on a phone
+  const tall = L.H > L.W,
+    left = tall ? L.u : L.W * 0.36,
+    avail = L.W - L.u - left,
+    base = tall ? L.Y(700) : L.gy + L.u * 0.3,
+    top = tall ? L.gy : L.H * 0.2;
   // each colour becomes a little pyramid: rows of bricks side by side, one brick narrower per row
   const plan = g => {
     const st = [...g].sort((a, b) => b.p.w - a.p.w),
@@ -802,7 +913,7 @@ function dwSort() {
       bh = L.bh * s,
       need = piles.reduce((t, p) => t + (p.B + 1) * u, 0),
       hi = Math.max(...piles.map(p => p.rows.length)) * bh;
-    if (need <= avail && hi <= L.gy - top) break;
+    if (need <= avail && hi <= base - top) break;
   }
   const u = L.u * s,
     bh = L.bh * s,
@@ -821,7 +932,7 @@ function dwSort() {
           fy: b.y,
           a: b.a || 0,
           tx: rx + (b.p.w * u) / 2,
-          ty: L.gy - bh * (j + 0.5),
+          ty: base - bh * (j + 0.5),
         });
         rx += b.p.w * u;
       });
@@ -863,7 +974,7 @@ function dinoFinish(perfect, mode) {
     w = dinoEl.offsetWidth,
     l = dinoEl.offsetLeft,
     H = dwEl.clientHeight;
-  const big = Math.max(1.6, Math.min(2.3, (H * 1.12) / dinoEl.offsetHeight)); // spikes may poke past the top; face stays in view
+  const big = Math.max(1.4, Math.min(2.3, (H * 1.02) / dinoEl.offsetHeight)); // as tall as the screen, face in view
   const txAt = sc => Math.max(0, L.x0 + L.u * 1.2 - (l + w / 2 + (sc * w) / 2));
   [1, 2, 3].forEach(i =>
     dwAt(1700 + (i - 1) * 520, () => {
@@ -893,6 +1004,9 @@ function dinoFinish(perfect, mode) {
   if (mode === 'sort') {
     dwAt(6600, () => {
       dinoEl.classList.remove('clap');
+      // on a wide screen he steps back to make room for the piles; on a phone they go in front of him
+      const back = L.W * 0.36 - (l + w / 2 + (big * w) / 2);
+      if (L.W > L.H) dinoTo(`translateX(${back}px) scale(${big})`, 700);
       dwSort();
     });
     dwAt(9800, () => {
@@ -1003,28 +1117,26 @@ dwC.addEventListener('pointerdown', e => {
 });
 // ---------- volcanoes: tap a mountain top (once per break between trials) ----------
 const DWPEAK = [
-  [150, 58],
-  [420, 89],
-  [690, 50],
+  [250, 96],
+  [650, 205],
+  [905, 150],
 ];
 const DV = { once: '', fx: [], raf: 0 };
 const dvFx = $('#dwFx'),
   dvx = dvFx.getContext('2d');
 function dvPeakPx(i) {
-  const r = $('.dw-back').getBoundingClientRect(),
+  const m = $('#dwM' + i).getScreenCTM(),
+    p = new DOMPoint(...DWPEAK[i]).matrixTransform(m),
     w = dwEl.getBoundingClientRect();
-  return {
-    x: r.left - w.left + (DWPEAK[i][0] / 800) * r.width,
-    y: r.top - w.top + (DWPEAK[i][1] / 200) * r.height,
-    k: r.width / 800,
-  };
+  return { x: p.x - w.left, y: p.y - w.top, k: m.a * 1.3 };
 }
 function dvHit(cx, cy) {
-  const r = $('.dw-back').getBoundingClientRect();
-  if (!r.width) return -1;
-  const sx = ((cx - r.left) / r.width) * 800,
-    sy = ((cy - r.top) / r.height) * 200;
-  return DWPEAK.findIndex(([x, y]) => Math.abs(sx - x) < 70 && sy > y - 30 && sy < y + 55);
+  return DWPEAK.findIndex(([x, y], i) => {
+    const m = $('#dwM' + i).getScreenCTM();
+    if (!m) return false;
+    const p = new DOMPoint(cx, cy).matrixTransform(m.inverse());
+    return Math.abs(p.x - x) < 70 && p.y > y - 34 && p.y < y + 62;
+  });
 }
 function dvLoop(now) {
   const W = dwEl.clientWidth,
@@ -1333,7 +1445,7 @@ function dlDraw(L, now) {
     return b.t < 2.4;
   });
 }
-// ---------- toy cars on the road ----------
+// ---------- toy cars on the track ----------
 const DBX_CAR = c =>
   `<svg viewBox="0 0 120 64"><ellipse cx="60" cy="58" rx="52" ry="5" fill="rgba(0,0,0,.2)"/><path d="M6 46V34Q8 26 24 25L38 10Q41 7 46 7H78Q83 7 86 11L96 25Q114 27 114 38V46Q114 50 110 50H10Q6 50 6 46Z" fill="${c}"/><path d="M6 40H114V46Q114 50 110 50H10Q6 50 6 46Z" fill="rgba(0,0,0,.16)"/><path d="M42 13H58V25H33ZM63 13H78Q81 13 82 15L89 25H63Z" fill="#d6f1ff"/><circle cx="109" cy="33" r="4" fill="#fff3b0"/><g><circle cx="32" cy="49" r="11" fill="#2b2f3a"/><circle cx="32" cy="49" r="5" fill="#cfd6e4"/><circle cx="90" cy="49" r="11" fill="#2b2f3a"/><circle cx="90" cy="49" r="5" fill="#cfd6e4"/></g></svg>`;
 function dlCarLoop() {
@@ -1437,7 +1549,7 @@ heliEl.addEventListener('pointerdown', () => {
 
 registerChannel('dino', {
   name: 'Dino',
-  thumb: `<rect width="160" height="100" fill="#9ed8fa"/><path d="M-6 66L32 30Q40 24 48 30L86 66Z" fill="#a8bfdd"/><path d="M33 31Q40 26 47 31Q40 35 33 31Z" fill="#7a5a6e"/><path d="M37 33q-3 8-8 14M43 33q3 8 7 12" stroke="#ff8c42" stroke-width="3" stroke-linecap="round" fill="none"/><g fill="#eef2f7"><circle cx="38" cy="22" r="4"/><circle cx="44" cy="17" r="5"/><circle cx="40" cy="12" r="3"/></g><circle cx="140" cy="14" r="8" fill="#ffd23f"/><rect y="64" width="160" height="36" fill="#7fcf72"/><rect y="84" width="160" height="7" fill="#8b93a6"/><rect x="106" y="70" width="15" height="10" rx="2" fill="#e63946"/><rect x="122" y="70" width="15" height="10" rx="2" fill="#3a86ff"/><rect x="138" y="70" width="15" height="10" rx="2" fill="#ffd23f"/><rect x="106" y="59" width="15" height="10" rx="2" fill="#ffd23f"/><rect x="122" y="59" width="15" height="10" rx="2" fill="#e63946"/><rect x="138" y="59" width="15" height="10" rx="2" fill="#3a86ff"/><rect x="106" y="48" width="15" height="10" rx="2" fill="#43b05c"/><rect x="122" y="48" width="15" height="10" rx="2" fill="#ff8c42"/><rect x="138" y="48" width="15" height="10" rx="2" fill="#43b05c"/><rect x="106" y="37" width="15" height="10" rx="2" fill="#3a86ff"/><rect x="138" y="37" width="15" height="10" rx="2" fill="#e63946"/><rect x="102" y="80" width="54" height="6" rx="2" fill="#9aa3b5"/><g transform="translate(4 10) scale(.42)"><g class="bod"> <g class="tail"><path d="M31.2 174.4L27.4 162.5Q27.3 158.3 31.5 158.2L40.9 164.3Z" fill="#ff9f43"/><path d="M36.0 169.4L27.3 158.3Q31.5 158.2 31.5 158.2L40.9 164.3Z" fill="#f0842a"/><path d="M47.4 156.6L39.7 144.5Q38.7 140.4 42.8 139.3L55.0 143.5Z" fill="#ff9f43"/><path d="M51.2 150.0L38.7 140.4Q42.8 139.3 42.8 139.3L55.0 143.5Z" fill="#f0842a"/><path d="M58.4 136.0L48.9 123.0Q47.6 119.0 51.7 117.7L65.9 121.6Z" fill="#ff9f43"/><path d="M62.1 128.8L47.6 119.0Q51.7 117.7 51.7 117.7L65.9 121.6Z" fill="#f0842a"/><path d="M78 150Q30 150 6 196Q44 186 86 178Z" fill="#5cc96b"/><path d="M86 178Q44 186 6 196Q44 178 84 166Z" fill="#4bb35b"/></g> <g class="spines"><path d="M67.9 115.7L60.5 99.4Q60.2 95.2 64.4 94.8L79.1 102.4Z" fill="#ff9f43"/><path d="M73.5 109.0L60.2 95.2Q64.4 94.8 64.4 94.8L79.1 102.4Z" fill="#f0842a"/><path d="M84.9 99.9L76.5 82.2Q76.2 78.0 80.4 77.6L96.7 85.8Z" fill="#ff9f43"/><path d="M90.8 92.9L76.2 78.0Q80.4 77.6 80.4 77.6L96.7 85.8Z" fill="#f0842a"/><path d="M98.4 80.6L86.6 62.8Q85.7 58.6 89.8 57.7L108.8 64.1Z" fill="#ff9f43"/><path d="M103.6 72.3L85.7 58.6Q89.8 57.7 89.8 57.7L108.8 64.1Z" fill="#f0842a"/><path d="M110.7 61.4L99.9 40.9Q99.4 36.7 103.6 36.2L123.5 45.3Z" fill="#ff9f43"/><path d="M117.1 53.3L99.4 36.7Q103.6 36.2 103.6 36.2L123.5 45.3Z" fill="#f0842a"/></g> <g class="legB"><rect x="118" y="164" width="32" height="44" rx="14" fill="#3e9e4f"/><ellipse cx="144" cy="206" rx="6" ry="4" fill="#fff4d6"/><ellipse cx="133" cy="207" rx="5.5" ry="3.6" fill="#fff4d6"/></g> <ellipse cx="108" cy="140" rx="52" ry="48" fill="#5cc96b"/><path class="back" d="M52.2 139.6 L54.8 134.2 L57.4 129.2 L59.9 124.5 L62.1 120.1 L64.3 115.9 L66.6 111.9 L69.3 108.0 L72.4 104.3 L76.0 101.0 L79.8 97.9 L83.6 94.6 L87.2 91.0 L90.4 86.8 L93.3 82.1 L96.1 77.2 L99.0 72.2 L102.2 67.2 L105.6 62.2 L109.4 57.0 L113.3 51.7 L117.2 46.9 L121.1 42.8 L124.9 39.9 L129.1 37.7 L133.2 36.2 L136.8 35.1 L139.5 34.2 L150 70 L120 120 L80 160 Z" fill="#5cc96b"/> <g class="legF"><rect x="72" y="172" width="38" height="38" rx="15" fill="#5cc96b"/><ellipse cx="90" cy="164" rx="27" ry="25" fill="#5cc96b"/><path d="M64 166a27 25 0 0 0 26 23" stroke="#4bb35b" stroke-width="4" fill="none" stroke-linecap="round"/><ellipse cx="104" cy="208" rx="6.5" ry="4" fill="#fff4d6"/><ellipse cx="92" cy="209" rx="6" ry="4" fill="#fff4d6"/></g><ellipse cx="124" cy="150" rx="30" ry="36" fill="#c9f29b"/> <path d="M100 136q24 8 48 0M98 152q26 8 52 0M102 168q22 7 44 0" stroke="#aee07f" stroke-width="3" fill="none"/> <g class="key"><rect x="34" y="116" width="22" height="7" rx="3" fill="#aab3c2"/><circle cx="30" cy="110" r="9" fill="none" stroke="#aab3c2" stroke-width="6"/><circle cx="30" cy="130" r="9" fill="none" stroke="#aab3c2" stroke-width="6"/></g> <ellipse cx="130" cy="106" rx="34" ry="30" fill="#5cc96b"/> <ellipse cx="150" cy="76" rx="50" ry="42" fill="#5cc96b"/> <ellipse cx="182" cy="92" rx="30" ry="23" fill="#5cc96b"/><path d="M130 108Q166 128 206 104Q196 118 170 120Q146 120 130 108Z" fill="#4bb35b" opacity=".55"/> <ellipse cx="197" cy="83" rx="3" ry="2" fill="#3e9e4f"/><ellipse cx="188" cy="81" rx="3" ry="2" fill="#3e9e4f"/> <g class="mShut"><path d="M150 100Q180 122 208 96" stroke="#2d6b37" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M170 107l3 6 4-6zM186 107l3 6 4-7z" fill="#fff"/></g>   <ellipse cx="160" cy="86" rx="8" ry="5" fill="#ff9aa2" opacity=".75"/> <g class="eyes"><circle cx="140" cy="60" r="14" fill="#fff"/><circle cx="145" cy="62" r="7" fill="#1d2b36"/><circle cx="148" cy="58" r="2.5" fill="#fff"/> <circle cx="170" cy="55" r="12.5" fill="#fff"/><circle cx="175" cy="57" r="6.5" fill="#1d2b36"/><circle cx="178" cy="53" r="2.3" fill="#fff"/></g> <g class="arm"><ellipse cx="160" cy="140" rx="14" ry="8" fill="#4bb35b" transform="rotate(22 160 140)"/><circle cx="172" cy="146" r="2.5" fill="#fff4d6"/><circle cx="170" cy="150" r="2.5" fill="#fff4d6"/></g> </g></g>`,
+  thumb: `<defs><linearGradient id="dtS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fb3da"/><stop offset=".6" stop-color="#ffedbd"/></linearGradient></defs><rect width="160" height="100" fill="url(#dtS)"/><circle cx="92" cy="42" r="10" fill="#fffbe6"/><path d="M-8 62Q26 52 34 16H46Q56 52 92 62Z" fill="#8f86b8"/><path d="M46 16Q56 52 92 62H50Q50 40 42 16Z" fill="#776da3"/><path d="M36 17q-2 10-8 16M43 17q2 8 6 13" stroke="#ff7a2f" stroke-width="3.5" stroke-linecap="round" fill="none"/><ellipse cx="40" cy="16" rx="6.5" ry="2" fill="#5d4d78"/><g fill="#fff6e6"><circle cx="38" cy="9" r="4"/><circle cx="44" cy="4" r="5"/></g><path d="M0 60Q12 52 24 58T52 58T80 62T112 58T140 58T160 58V72H0Z" fill="#5aa85a"/><rect y="66" width="160" height="34" fill="#86c855"/><path d="M0 84Q60 78 160 86V100H0Z" fill="#4da353"/><ellipse cx="130" cy="82" rx="32" ry="4" fill="rgba(30,80,40,.35)"/><path d="M99 77h62l2 4H97z" fill="#f3dcae"/><path d="M105 64.5h3.5v3h-3.5zM110.5 64.5h3.5v3h-3.5z" fill="#ff8790"/><rect x="103" y="67" width="13" height="10" rx="1.2" fill="#e63946"/><path d="M104 68.4h11" stroke="#ff8790" stroke-width="1.4"/><path d="M103 75.6h13v.4q0 1-1 1h-11q-1 0-1-1z" fill="#b52a36"/><path d="M118 64.5h3.5v3h-3.5zM123.5 64.5h3.5v3h-3.5z" fill="#ff8790"/><rect x="116" y="67" width="13" height="10" rx="1.2" fill="#e63946"/><path d="M117 68.4h11" stroke="#ff8790" stroke-width="1.4"/><path d="M116 75.6h13v.4q0 1-1 1h-11q-1 0-1-1z" fill="#b52a36"/><path d="M131 64.5h3.5v3h-3.5zM136.5 64.5h3.5v3h-3.5z" fill="#ff8790"/><rect x="129" y="67" width="13" height="10" rx="1.2" fill="#e63946"/><path d="M130 68.4h11" stroke="#ff8790" stroke-width="1.4"/><path d="M129 75.6h13v.4q0 1-1 1h-11q-1 0-1-1z" fill="#b52a36"/><path d="M144 64.5h3.5v3h-3.5zM149.5 64.5h3.5v3h-3.5z" fill="#ff8790"/><rect x="142" y="67" width="13" height="10" rx="1.2" fill="#e63946"/><path d="M143 68.4h11" stroke="#ff8790" stroke-width="1.4"/><path d="M142 75.6h13v.4q0 1-1 1h-11q-1 0-1-1z" fill="#b52a36"/><path d="M105 53.5h3.5v3h-3.5zM110.5 53.5h3.5v3h-3.5z" fill="#fff0a8"/><rect x="103" y="56" width="13" height="10" rx="1.2" fill="#ffd23f"/><path d="M104 57.4h11" stroke="#fff0a8" stroke-width="1.4"/><path d="M103 64.6h13v.4q0 1-1 1h-11q-1 0-1-1z" fill="#d9a520"/><path d="M118 53.5h3.5v3h-3.5zM123.5 53.5h3.5v3h-3.5z" fill="#fff0a8"/><rect x="116" y="56" width="13" height="10" rx="1.2" fill="#ffd23f"/><path d="M117 57.4h11" stroke="#fff0a8" stroke-width="1.4"/><path d="M116 64.6h13v.4q0 1-1 1h-11q-1 0-1-1z" fill="#d9a520"/><path d="M131 53.5h3.5v3h-3.5zM136.5 53.5h3.5v3h-3.5z" fill="#9cc3ff"/><rect x="129" y="56" width="13" height="10" rx="1.2" fill="#3a86ff"/><path d="M130 57.4h11" stroke="#9cc3ff" stroke-width="1.4"/><path d="M129 64.6h13v.4q0 1-1 1h-11q-1 0-1-1z" fill="#2763c4"/><path d="M144 53.5h3.5v3h-3.5zM149.5 53.5h3.5v3h-3.5z" fill="#fff0a8"/><rect x="142" y="56" width="13" height="10" rx="1.2" fill="#ffd23f"/><path d="M143 57.4h11" stroke="#fff0a8" stroke-width="1.4"/><path d="M142 64.6h13v.4q0 1-1 1h-11q-1 0-1-1z" fill="#d9a520"/><path d="M111.5 42.5h3.5v3h-3.5zM117.0 42.5h3.5v3h-3.5z" fill="#fff0a8"/><rect x="109.5" y="45" width="13" height="10" rx="1.2" fill="#ffd23f"/><path d="M110.5 46.4h11" stroke="#fff0a8" stroke-width="1.4"/><path d="M109.5 53.6h13v.4q0 1-1 1h-11q-1 0-1-1z" fill="#d9a520"/><path d="M124.5 42.5h3.5v3h-3.5zM130.0 42.5h3.5v3h-3.5z" fill="#d6f6ff"/><rect x="122.5" y="45" width="13" height="10" rx="1.2" fill="#4cc9f0"/><path d="M123.5 46.4h11" stroke="#d6f6ff" stroke-width="1.4"/><path d="M122.5 53.6h13v.4q0 1-1 1h-11q-1 0-1-1z" fill="#2f9dc0"/><path d="M137.5 42.5h3.5v3h-3.5zM143.0 42.5h3.5v3h-3.5z" fill="#fff0a8"/><rect x="135.5" y="45" width="13" height="10" rx="1.2" fill="#ffd23f"/><path d="M136.5 46.4h11" stroke="#fff0a8" stroke-width="1.4"/><path d="M135.5 53.6h13v.4q0 1-1 1h-11q-1 0-1-1z" fill="#d9a520"/><path d="M118 31.5h3.5v3h-3.5zM123.5 31.5h3.5v3h-3.5z" fill="#ff8790"/><rect x="116" y="34" width="13" height="10" rx="1.2" fill="#e63946"/><path d="M117 35.4h11" stroke="#ff8790" stroke-width="1.4"/><path d="M116 42.6h13v.4q0 1-1 1h-11q-1 0-1-1z" fill="#b52a36"/><path d="M131 31.5h3.5v3h-3.5zM136.5 31.5h3.5v3h-3.5z" fill="#ff8790"/><rect x="129" y="34" width="13" height="10" rx="1.2" fill="#e63946"/><path d="M130 35.4h11" stroke="#ff8790" stroke-width="1.4"/><path d="M129 42.6h13v.4q0 1-1 1h-11q-1 0-1-1z" fill="#b52a36"/><g transform="translate(6 22) scale(.36)"><path d="M88 104L66 92 74 122ZM98 66L76 58 90 90ZM112 34L96 20 96 50Z" fill="#ff9a3d"/><path d="M70 144C58 166 44 172 32 170C18 168 12 154 14 138C0 152-4 172 10 190C26 210 62 212 96 197Z" fill="#45b45e"/><path d="M126 168H160V198Q172 200 172 208Q172 212 166 212H132Q124 212 125 204Z" fill="#2f9853"/><circle cx="152" cy="38" r="23" fill="#7bd76a"/><circle cx="184" cy="42" r="16" fill="#7bd76a"/><path d="M58 168C52 140 70 118 88 102C96 92 96 78 98 66C102 36 124 18 150 18C172 18 186 30 191 46C208 50 218 64 216 82C214 102 196 112 174 113C166 118 162 124 162 132C166 150 164 172 152 186C136 202 84 204 68 190C62 184 59 176 58 168Z" fill="#62cb66"/><path d="M162 132C168 160 164 180 152 188C134 200 110 190 106 168C104 146 122 124 146 120Z" fill="#fdf6c4"/><path d="M78 176H116V196Q130 199 130 208Q130 213 124 213H84Q76 213 77 204Z" fill="#45b45e"/><path d="M158 88Q184 108 212 84" stroke="#1f6a3f" stroke-width="6" fill="none" stroke-linecap="round"/><circle cx="153" cy="46" r="18" fill="#fff"/><circle cx="185" cy="46" r="13" fill="#fff"/><circle cx="159" cy="49" r="10" fill="#1d2b36"/><circle cx="189" cy="48" r="8" fill="#1d2b36"/><path d="M134 134Q150 132 160 148" stroke="#35a35a" stroke-width="15" stroke-linecap="round" fill="none"/></g>`,
   label: 'Dino cam 3',
   lead: 'Listen carefully and help the dino build!',
   win: 'ROAR! The giant dino smashed the city!',
