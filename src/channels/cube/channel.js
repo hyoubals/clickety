@@ -77,7 +77,9 @@ function cbLoop(now) {
   CB.last = now;
   if (theme !== 'cube') return;
   if (!cbDrag && (Math.abs(CB.boost) > 1 || Math.abs(CB.pitch) > 1)) {
-    cbTurnView(CB.boost * dt, CB.pitch * dt);
+    // at the ending it spins upright, like a top
+    if (CB.ending) CB.V = CB.V.rotateAxisAngle(0, 1, 0, CB.boost * dt);
+    else cbTurnView(CB.boost * dt, CB.pitch * dt);
     // it glides in play time and at the ending; once a trial starts it settles at once
     const calm = !CB.ending && !cbLive();
     CB.boost *= Math.pow(calm ? 1e-7 : 0.2, dt);
