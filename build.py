@@ -4,7 +4,7 @@
 
 Core files wrap the channels listed in src/channels.txt. For each channel,
 src/channels/<id>/ may hold style.css, layers.html (inside #app, before the bar),
-scene.html (inside .scene) and channel.js (must call registerChannel); an optional rubik.js is added just before it.
+scene.html (inside .scene) and channel.js (must call registerChannel); an optional rubik.js or music.js is added just before it.
 """
 import os, re, sys
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -133,7 +133,7 @@ def build(split=None, web=False):
            + read('core', 'overlays.html')
            + read('core', 'game-a.js')
            + photo_pack(split) + read('core', 'pictures.js') + read('core', 'categories.js')
-           + ''.join(part(i, 'rubik.js') + part(i, 'channel.js') for i in ids)
+           + ''.join(part(i, 'rubik.js') + part(i, 'music.js') + part(i, 'channel.js') for i in ids)
            + read('core', 'game-b.js')
            + read('core', 'close.html'))
     out = out.rstrip('\n') + '\n'
