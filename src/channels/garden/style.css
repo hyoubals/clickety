@@ -1,21 +1,23 @@
 /* ---------- garden channel: a raised bed, side view, the tools garden by themselves ---------- */
-#gardenWorld{display:none;position:absolute;inset:0;overflow:hidden;background:#d6f0fb}
+#gardenWorld{display:none;position:absolute;inset:0;overflow:hidden;background:#6cc0ea}
 #app.theme-garden #gardenWorld{display:block}
-#app.theme-garden{background:#8cc97a}
-#app.theme-garden.biting{background:#74b862}
-#app.theme-garden .tile{box-shadow:0 7px 0 #5f9c50}
-#gdScene{position:absolute;inset:0;width:100%;height:100%;display:block}
+#app.theme-garden{background:#3f8f4b}
+#app.theme-garden.biting{background:#347d40}
+#app.theme-garden .tile{box-shadow:0 7px 0 #2c6b37}
+#gdBack{pointer-events:none}
+.gdTallTop{display:none}.tall .gdTallTop{display:block}.tall .gdSides{display:none}
+#gdBack,#gdScene{position:absolute;inset:0;width:100%;height:100%;display:block}
 #gdFx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .gdCloud{animation:gdDrift 60s linear infinite alternate}
 .gdCloud.c2{animation-duration:84s}
 @keyframes gdDrift{to{transform:translateX(110px)}}
-#gdRays{animation:gdSpin 30s linear infinite}
-@keyframes gdSpin{to{transform:rotate(360deg)}}
 #gdWorm{transform-box:fill-box;transform-origin:50% 100%;animation:gdWorm 2.4s ease-in-out infinite}
 @keyframes gdWorm{50%{transform:scaleX(1.12) translateX(4px)}}
+/* nothing drifts or wriggles during a trial: it all starts with play time */
+.gdCloud,#gdWorm{animation-play-state:paused}.live .gdCloud,.live #gdWorm{animation-play-state:running}
 .gdWing{transform-box:fill-box;transform-origin:50% 100%;animation:gdFlap .11s ease-in-out infinite alternate}
 @keyframes gdFlap{to{transform:scaleY(.45)}}
-.gdArt{transform-origin:0 0;filter:drop-shadow(3px 5px 0 rgba(60,80,40,.2))}
+.gdArt{transform-origin:0 0;filter:drop-shadow(3px 5px 0 rgba(28,84,46,.24))}
 .gdTool{cursor:pointer}.gdTool .gdArt{filter:none}
 .gdSh{transition:opacity .35s}
 #gdScene .gdNo{pointer-events:none}
@@ -36,8 +38,8 @@
 #gardenWorld.d7:not(.d8) .gdFl{transform:none}
 #gardenWorld.d8:not(.d10) .gdTm{transform:scale(.5)}
 #gardenWorld.d9:not(.d10) .gdTm{transform:none}
-.gdTm .tb{fill:var(--raw,#8fd14f)}.gdTm .ts{fill:var(--raw2,#6fae38)}
-#gardenWorld.d9 .gdTm .tb{fill:var(--ripe,#ef4b3f)}#gardenWorld.d9 .gdTm .ts{fill:var(--ripe2,#c9342a)}
+.gdTm .tb{fill:var(--raw,#a9d957)}
+#gardenWorld.d9 .gdTm .tb{fill:var(--ripe,#f2493b)}
 /* root vegetables: carrot root / leek shaft swell in stages; leeks get a soil hill; the plant leaves at harvest */
 .gdRV,.gdHill{transform:scale(0)}
 #gardenWorld.d5 .gdRV{transform:scale(.25)}#gardenWorld.d6 .gdRV{transform:scale(.45)}#gardenWorld.d7 .gdRV{transform:scale(.7)}#gardenWorld.d9 .gdRV{transform:none}
