@@ -758,20 +758,25 @@ details.exp summary{font-weight:700;cursor:pointer}
 .whole .rcCore{display:block}
 .rcSh{--o:var(--c);--m:calc(var(--c)*-1);width:calc(var(--c)*.86);height:calc(var(--c)*.86);margin:calc(var(--c)*-.43) 0 0 calc(var(--c)*-.43);border-radius:18%;background:#fff;box-shadow:var(--o) 0 #fff,var(--m) 0 #fff,0 var(--o) #fff,0 var(--m) #fff,var(--o) var(--o) #fff,var(--o) var(--m) #fff,var(--m) var(--o) #fff,var(--m) var(--m) #fff;transform:var(--fr) translateZ(calc(var(--c)*1.51));opacity:0}
 .solved .whole .rcSh{display:block;animation:cbShine 1.2s ease-in-out infinite}
-/* the cat dozes with its chin on the desk, and looks up when tapped */
-#cbHead{transform:translateY(44px);transition:transform .32s cubic-bezier(.3,1.4,.5,1)}
-.cbCat.up #cbHead{transform:none}
-.cbCat .wk,.cbCat .jy,.cbCat .mOpen,.cbCat.up .zz,.cbCat.meow .mShut{opacity:0}
-.cbCat.up .wk,.cbCat.meow .mOpen{opacity:1}
-.cbCat.glad .wk{opacity:0}.cbCat.glad .jy{opacity:1}
-.cbCat .tail{transform-origin:948px 430px}
-.cbCat.up .tail{animation:cbTail .3s ease-in-out infinite alternate}
-@keyframes cbTail{to{transform:rotate(-9deg)}}
+/* the cat (posed by cbCatFrame in channel.js): these only choose its eyes and mouth */
+.cbCat .wk,.cbCat .jy,.cbCat .mOpen,.cbCat .mYawn,.cbCat.up .zz,.cbCat.meow .mShut,.cbCat.yawn .mShut{opacity:0}
+.cbCat.up .wk,.cbCat.meow .mOpen,.cbCat.yawn .mYawn{opacity:1}
+.cbCat.glad .wk,.cbCat.shut .wk,.cbCat.glad .zz{opacity:0}.cbCat.glad .jy,.cbCat.shut .zz{opacity:1}
+#cbPupils ellipse{transition:rx .4s,ry .4s}.dark #cbPupils ellipse{rx:25px;ry:29px}
+#cbDrums{transform:translateY(60px) scale(.2);transform-origin:800px 500px;opacity:0;transition:transform .25s cubic-bezier(.3,1.6,.5,1),opacity .15s}
+#cbDrums.on{transform:none;opacity:1}
+.cbHeart{animation:cbHeartA 1.5s ease-out both;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes cbHeartA{0%{opacity:0;transform:scale(.2)}20%{opacity:1;transform:translateY(-14px)}100%{opacity:0;transform:translate(var(--dx),-120px) rotate(var(--r)) scale(1.1)}}
 /* lights out: the cube glows, and so do the stars stuck round the room */
 .cbNight{position:absolute;inset:0;pointer-events:none;z-index:2;opacity:0;transition:opacity .4s;background:radial-gradient(circle at 36% 12%,#d8ff9a 0 3px,transparent 4px),radial-gradient(circle at 44% 22%,#d8ff9a 0 2px,transparent 3px),radial-gradient(circle at 57% 9%,#d8ff9a 0 3px,transparent 4px),radial-gradient(circle at 63% 26%,#d8ff9a 0 2px,transparent 3px),radial-gradient(circle at 30% 38%,#d8ff9a 0 2px,transparent 3px),radial-gradient(circle at 72% 9%,#d8ff9a 0 3px,transparent 4px),radial-gradient(circle at 12% 30%,#d8ff9a 0 3px,transparent 4px),radial-gradient(circle at 20% 12%,#d8ff9a 0 2px,transparent 3px),radial-gradient(circle at 92% 24%,#d8ff9a 0 2px,transparent 3px),radial-gradient(circle at 5% 46%,#d8ff9a 0 2px,transparent 3px),rgba(6,9,26,.6)}
 .dark .cbNight{opacity:1}.show .cbNight{opacity:.8}
-.cbBeam,.cbFront{transition:opacity .4s,filter .4s}
-.dark .cbBeam,.show .cbBeam{opacity:0}.dark .cbFront,.show .cbFront{filter:brightness(.55)}
+.cbBeam{transition:opacity .4s}
+.dark .cbBeam,.show .cbBeam{opacity:0}
+/* the paws and drums stand in front of the darkness, so they get night colours of their own */
+.cbFront *{transition:fill .4s,stroke .4s}
+.dark #cbPaws ellipse,.show #cbPaws ellipse{fill:#83868a}.dark #cbPaws g path,.show #cbPaws g path{stroke:#6b7079}
+.dark #cbArm,.show #cbArm{stroke:#333949}.dark #cbArmB,.show #cbArmB{stroke:#2e3444}
+.dark #cbDrums{opacity:0}.dark #cbDrums.on{opacity:.6}
 .cbLamp .bulb{transition:fill .3s}.dark .bulb,.show .bulb{fill:#8a7f68}
 .dark .rcF.on::after,.show .rcF.on::after{box-shadow:inset 0 0 0 2px rgba(255,255,255,.75)}
 /* one glow behind the whole cube: a glow on each sticker would cut into its neighbours */
@@ -1306,17 +1311,17 @@ details.exp summary{font-weight:700;cursor:pointer}
         <path d="M-500 -500H-330Q-300 -60 -350 400H-500ZM1500 -500H1330Q1300 -60 1350 400H1500Z" fill="#b8476a"/><path d="M-430 -500Q-400 -60 -440 400M-380 -500Q-350 -60 -396 400M1430 -500Q1400 -60 1440 400M1380 -500Q1350 -60 1396 400" stroke="#963552" stroke-width="10" fill="none"/>
         <rect x="-500" y="384" width="2000" height="30" fill="#e9dcc7"/><rect x="-500" y="384" width="2000" height="7" fill="#fbf3e4"/>
         <g class="cbCatAt"><g class="cbCat cbTap" id="cbCat" role="button" aria-label="cat">
-        <path class="tail" d="M948 430Q1010 392 996 316Q986 262 952 270" stroke="#4b556e" stroke-width="38" fill="none" stroke-linecap="round"/>
+        <path id="cbTail" d="M948 430Q1010 392 996 316Q986 262 952 270" stroke="#4b556e" stroke-width="38" fill="none" stroke-linecap="round"/>
         <path d="M640 460Q636 330 726 300H876Q966 330 962 460Z" fill="#5d6884"/><path d="M876 300Q966 330 962 460H900Q916 372 876 300Z" fill="#54607b"/><path d="M752 330Q800 352 848 330Q846 420 800 440Q754 420 752 330Z" fill="#eef2f8"/>
-        <g id="cbHead"><path d="M668 214Q654 118 678 70Q684 60 696 68L776 138Z" fill="#5d6884"/><path d="M932 214Q946 118 922 70Q916 60 904 68L824 138Z" fill="#5d6884"/><path d="M688 172Q680 122 694 96L744 142Z" fill="#ff9ec7"/><path d="M912 172Q920 122 906 96L856 142Z" fill="#ff9ec7"/>
+        <g id="cbHead" transform="translate(0 44)"><g id="cbEarL"><path d="M668 214Q654 118 678 70Q684 60 696 68L776 138Z" fill="#5d6884"/><path d="M688 172Q680 122 694 96L744 142Z" fill="#ff9ec7"/></g><g id="cbEarR"><path d="M932 214Q946 118 922 70Q916 60 904 68L824 138Z" fill="#5d6884"/><path d="M912 172Q920 122 906 96L856 142Z" fill="#ff9ec7"/></g>
           <path d="M800 126C900 126 958 186 954 262C950 340 884 382 800 382C716 382 650 340 646 262C642 186 700 126 800 126Z" fill="#5d6884"/><path d="M954 262C950 340 884 382 800 382Q900 356 914 270Q922 200 880 146Q956 184 954 262Z" fill="#54607b"/>
           <path d="M800 134V178M764 140V172M836 140V172M652 268H684M656 298L688 292M948 268H916M944 298L912 292" stroke="#454e68" stroke-width="13" stroke-linecap="round"/>
           <path d="M800 286C846 286 876 310 874 338C872 368 838 378 800 378C762 378 728 368 726 338C724 310 754 286 800 286Z" fill="#eef2f8"/>
           <path d="M784 300H816Q820 302 817 307L804 320Q800 323 796 320L783 307Q780 302 784 300Z" fill="#ff7eb6"/>
           <g class="zz" stroke="#22283a" stroke-width="8" fill="none" stroke-linecap="round"><path d="M712 256Q738 276 764 256M836 256Q862 276 888 256"/></g>
           <g class="jy" stroke="#22283a" stroke-width="9" fill="none" stroke-linecap="round"><path d="M712 262Q738 230 764 262M836 262Q862 230 888 262"/></g>
-          <g class="wk"><ellipse cx="738" cy="246" rx="34" ry="36" fill="#ffe07a"/><ellipse cx="862" cy="246" rx="34" ry="36" fill="#ffe07a"/><g id="cbPupils"><ellipse cx="738" cy="246" rx="17" ry="25" fill="#22283a"/><ellipse cx="862" cy="246" rx="17" ry="25" fill="#22283a"/><circle cx="745" cy="235" r="7" fill="#fff"/><circle cx="869" cy="235" r="7" fill="#fff"/></g></g>
-          <path class="mShut" d="M776 336Q788 350 800 336Q812 350 824 336" stroke="#22283a" stroke-width="6" fill="none" stroke-linecap="round"/><path class="mOpen" d="M778 332Q800 344 822 332Q820 370 800 370Q780 370 778 332Z" fill="#a8324f"/>
+          <g class="wk"><g id="cbEyes"><ellipse cx="738" cy="246" rx="34" ry="36" fill="#ffe07a"/><ellipse cx="862" cy="246" rx="34" ry="36" fill="#ffe07a"/><g id="cbPupils"><ellipse cx="738" cy="246" rx="17" ry="25" fill="#22283a"/><ellipse cx="862" cy="246" rx="17" ry="25" fill="#22283a"/><circle cx="745" cy="235" r="7" fill="#fff"/><circle cx="869" cy="235" r="7" fill="#fff"/></g></g></g>
+          <path class="mShut" d="M776 336Q788 350 800 336Q812 350 824 336" stroke="#22283a" stroke-width="6" fill="none" stroke-linecap="round"/><g class="mOpen"><path d="M778 332Q800 344 822 332Q820 370 800 370Q780 370 778 332Z" fill="#a8324f"/><path d="M786 360Q800 348 814 360Q808 370 800 370Q792 370 786 360Z" fill="#ff8fa8"/></g><g class="mYawn"><path d="M770 330Q800 318 830 330Q838 384 800 388Q762 384 770 330Z" fill="#a8324f"/><path d="M780 372Q800 346 820 372Q812 387 800 387Q788 387 780 372Z" fill="#ff8fa8"/><path d="M780 328L785 341 791 326ZM820 328L815 341 809 326Z" fill="#fff"/></g>
           <path d="M722 322L626 306M722 338L630 346M878 322L974 306M878 338L970 346" stroke="#dfe6f2" stroke-width="4" stroke-linecap="round"/></g>
       </g></g>
         <rect x="-500" y="404" width="2000" height="700" fill="url(#cbDeskG)"/><rect x="-500" y="404" width="2000" height="9" fill="#e0ab7c"/>
@@ -1341,7 +1346,7 @@ details.exp summary{font-weight:700;cursor:pointer}
       <div class="cbNight" aria-hidden="true"></div>
       <div class="cbRays" aria-hidden="true"></div>
       <div class="cbStage"><div class="cbCube" id="cbCube" role="button" aria-label="cube"></div></div>
-      <svg class="cbArt cbFront" viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><g class="cbCatAt"><path d="M902 374L888 418" stroke="#54607b" stroke-width="58" stroke-linecap="round"/><g transform="translate(888 424)"><ellipse rx="42" ry="29" fill="#eef2f8"/><path d="M-13 8V24M13 8V24" stroke="#c3ccdc" stroke-width="5" stroke-linecap="round"/></g><path id="cbArm" stroke="#5d6884" stroke-width="58" fill="none" stroke-linecap="round"/><g id="cbPaw"><ellipse rx="42" ry="29" fill="#eef2f8"/><path d="M-13 8V24M13 8V24" stroke="#c3ccdc" stroke-width="5" stroke-linecap="round"/></g></g></svg>
+      <svg class="cbArt cbFront" viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><g class="cbCatAt"><g id="cbDrums"><g transform="translate(742 452)"><path d="M-52 0L-43 62Q0 77 43 62L52 0Z" fill="#e2574c"/><path d="M18 8L16 69Q36 68 43 62L52 0Z" fill="#b83a36"/><path d="M-49 15Q0 31 49 15" stroke="#dfe6f2" stroke-width="5" fill="none"/><ellipse rx="52" ry="15" fill="#dfe6f2"/><ellipse cy="-2" rx="47" ry="12" fill="#fff4dc"/></g><g transform="translate(862 452)"><path d="M-62 0L-53 70Q0 85 53 70L62 0Z" fill="#f0a12c"/><path d="M22 8L19 77Q43 76 53 70L62 0Z" fill="#c97c08"/><path d="M-59 15Q0 31 59 15" stroke="#dfe6f2" stroke-width="5" fill="none"/><ellipse rx="62" ry="15" fill="#dfe6f2"/><ellipse cy="-2" rx="57" ry="12" fill="#fff4dc"/></g><rect x="786" y="476" width="22" height="20" fill="#8a93ad"/></g><g id="cbPaws"><path id="cbArmB" d="M902 374L888 418" stroke="#54607b" stroke-width="58" fill="none" stroke-linecap="round"/><g id="cbPawB" transform="translate(888 424)"><ellipse rx="42" ry="29" fill="#eef2f8"/><path d="M-13 8V24M13 8V24" stroke="#c3ccdc" stroke-width="5" stroke-linecap="round"/></g><path id="cbArm" stroke="#5d6884" stroke-width="58" fill="none" stroke-linecap="round"/><g id="cbPaw"><ellipse rx="42" ry="29" fill="#eef2f8"/><path d="M-13 8V24M13 8V24" stroke="#c3ccdc" stroke-width="5" stroke-linecap="round"/></g></g><g id="cbLove"></g></g></svg>
       <div class="cbFx" id="cbFx"></div>
     </div>
     <div id="trainWorld">
@@ -10939,7 +10944,7 @@ registerChannel('space', {
   },
 });
 window.__space = { SB, run: sbRun, apply: sbApply, finish: spaceFinish, ctl: SBCTL }; // for tests
-// ---------- a real 3x3 puzzle cube: model + beginner's-method solver ----------
+// ---------- a real 3x3 puzzle cube: the model, and a maker of puzzles with short solutions ----------
 // Coordinates match CSS 3D: x right, y down, z toward the viewer. Faces: U = -y (top), D = +y,
 // R = +x, L = -x, F = +z, B = -z. A cube state is 54 sticker colours, each named by the face it
 // belongs to when solved ('U','R','F','D','L','B'). Moves use standard notation (R, U', F2 ...).
@@ -11017,18 +11022,6 @@ function rcApplySeq(st, seq) {
   return st;
 }
 const rcIsSolved = st => st.every((c, i) => c === RC_STK[i].face);
-const rcAt = (st, faces, f) => st[rcIdx(rcAdd(...faces.map(x => RC_N[x])), RC_N[f])];
-function rcScramble(n) {
-  const seq = [];
-  let last = '';
-  while (seq.length < (n || 25)) {
-    const m = RC_MOVES[Math.floor(Math.random() * 18)];
-    if (m[0] === last || ('UD'.includes(m[0]) && 'UD'.includes(last) && m[0] < last)) continue;
-    seq.push(m);
-    last = m[0];
-  }
-  return seq;
-}
 // algorithms written for the front face are re-aimed at another side (frame k: front = SIDES[k])
 const RC_SIDES = ['F', 'R', 'B', 'L'];
 const rcFrame = (seq, k) =>
@@ -11036,256 +11029,277 @@ const rcFrame = (seq, k) =>
     const i = RC_SIDES.indexOf(m[0]);
     return i < 0 ? m : RC_SIDES[(i + k) % 4] + m.slice(1);
   });
-// tidy a move list: U U -> U2, U U' -> nothing
-function rcTidy(seq) {
-  const q = { '': 1, "'": 3, 2: 2 },
-    out = [];
-  for (const m of seq) {
-    const prev = out[out.length - 1];
-    if (prev && prev[0] === m[0]) {
-      const t = (q[prev.slice(1)] + q[m.slice(1)]) % 4;
-      out.pop();
-      if (t) out.push(m[0] + ['', '', '2', "'"][t]);
-    } else out.push(m);
-  }
-  return out;
-}
-// find where the piece with these colours sits
-const RC_EDGES = [
-  ['U', 'F'],
-  ['U', 'R'],
-  ['U', 'B'],
-  ['U', 'L'],
-  ['D', 'F'],
-  ['D', 'R'],
-  ['D', 'B'],
-  ['D', 'L'],
-  ['F', 'R'],
-  ['R', 'B'],
-  ['B', 'L'],
-  ['L', 'F'],
-];
-const RC_CORN = [
-  ['U', 'F', 'R'],
-  ['U', 'R', 'B'],
-  ['U', 'B', 'L'],
-  ['U', 'L', 'F'],
-  ['D', 'R', 'F'],
-  ['D', 'B', 'R'],
-  ['D', 'L', 'B'],
-  ['D', 'F', 'L'],
-];
-const rcSet = a => a.slice().sort().join('');
-function rcFind(st, cols, list) {
-  const want = rcSet(cols);
-  return list.find(fs => rcSet(fs.map(f => rcAt(st, fs, f))) === want);
-}
-const rcPieceOK = (st, fs) => fs.every(f => rcAt(st, fs, f) === f);
 
-// ---------- the solver: the layer-by-layer beginner's method, white (D) first, yellow (U) last ----------
-// Returns {moves, marks}: marks[k] = number of moves after milestone k+1 of 16
-// (4 cross edges, 4 white corners, 4 middle edges, yellow cross, yellow edges, corner places, corner twists).
-function rcSolve(start) {
-  let st = start.slice();
-  const moves = [],
-    marks = [],
-    labels = [];
-  const run = seq => {
-    seq = rcSeq(seq.join ? seq.join(' ') : seq);
-    st = rcApplySeq(st, seq);
-    moves.push(...seq);
-  };
-  const mark = label => {
-    marks.push(moves.length);
-    labels.push(label);
-  };
-  const stageStart = () => moves.length;
-  const tidyFrom = i => {
-    const t = rcTidy(moves.slice(i));
-    moves.length = i;
-    moves.push(...t);
-  };
-  // 1. white cross: search for each edge, keeping the ones already placed
-  const crossDone = [];
-  for (const k of [0, 1, 2, 3]) {
-    const S = RC_SIDES[k],
-      tgt = ['D', S];
-    const s0 = stageStart();
-    if (!rcPieceOK(st, tgt)) {
-      const keep = [...crossDone, tgt].flatMap(fs =>
-        fs.map(f => {
-          const home = rcIdx(rcAdd(...fs.map(x => RC_N[x])), RC_N[f]);
-          const pos = rcFind(st, fs, RC_EDGES);
-          // the sticker of colour f on that piece now
-          const cur = pos.map(g => rcIdx(rcAdd(...pos.map(x => RC_N[x])), RC_N[g])).find(i => st[i] === f);
-          return [cur, home];
-        })
-      );
-      const path = rcIDDFS(keep, 8);
-      if (!path) return null;
-      run(path);
+// ---------- the puzzle: built backwards from its own solution ----------
+// Solving any jumble by a beginner's method takes about 150 turns. So the solution comes first: a made-up one
+// of 24 to 30 turns, in the order speed cubers work (a cross, four corner-and-edge pairs, the last layer).
+// Played backwards from a finished cube, it gives the jumble to start from. Of a few dozen, the best mixed is
+// used: as mixed as 25 random turns make it.
+const RC_AXIS = { U: 0, D: 0, R: 1, L: 1, F: 2, B: 2 };
+const rcAny = l => l[Math.floor(Math.random() * l.length)];
+const rcInverse = seq =>
+  seq
+    .slice()
+    .reverse()
+    .map(m => (m[1] === '2' ? m : m[1] ? m[0] : m + "'"));
+const RC_U = [[], ['U'], ['U2'], ["U'"]];
+// a pair dropped into the front right corner; the last layer turned the right way up
+const RC_PAIRS = ["R U R'", "F' U' F", "R U' R'", "F' U F", "R U2 R'", "F' U2 F"].map(rcSeq);
+const RC_LAST = [
+  "R U R' U R U2 R'",
+  "R U2 R' U' R U' R'",
+  "R' U' R U' R' U2 R",
+  "R' U2 R U R' U R",
+  "F R U R' U' F'",
+  "F U R U' R' F'",
+  "R U R' U' R' F R F'",
+  "F R' F' R U R U' R'",
+].map(rcSeq);
+// the pairs of stickers side by side on the same face
+const RC_BESIDE = [];
+RC_STK.forEach((a, i) =>
+  RC_STK.forEach((b, j) => {
+    if (j > i && a.face === b.face && a.p.reduce((d, v, k) => d + Math.abs(v - b.p[k]), 0) === 1) RC_BESIDE.push([i, j]);
+  })
+);
+const rcMixed = st =>
+  st.filter((c, i) => c !== RC_STK[i].face).length + RC_BESIDE.filter(([i, j]) => st[i] !== st[j]).length;
+// Returns {start, moves, marks}: start = the turns that jumble a finished cube; marks[k] = how many moves are
+// done after milestone k+1 of 16 (4 for the cross, 2 for each pair, 4 for the last layer).
+function rcPuzzle() {
+  let best = null;
+  for (let tries = 0, good = 0; good < 30 && tries < 600; tries++) {
+    const cross = [];
+    while (cross.length < 6) {
+      const m = rcAny(RC_MOVES),
+        last = cross[cross.length - 1];
+      if (!last || RC_AXIS[m[0]] !== RC_AXIS[last[0]]) cross.push(m);
     }
-    crossDone.push(tgt);
-    tidyFrom(s0);
-    mark('White cross');
+    const stages = [cross];
+    for (const k of [0, 1, 2, 3].sort(() => Math.random() - 0.5)) stages.push([...rcAny(RC_U), ...rcFrame(rcAny(RC_PAIRS), k)]);
+    stages.push([...rcAny(RC_U), ...rcFrame(rcAny(RC_LAST), rcAny([0, 1, 2, 3])), ...rcAny(RC_U)]);
+    const moves = stages.flat();
+    // no layer turned twice running, and not too long
+    if (moves.length > 30 || moves.some((m, i) => i && m[0] === moves[i - 1][0])) continue;
+    good++;
+    const start = rcInverse(moves),
+      mix = rcMixed(rcApplySeq(rcSolved(), start));
+    if (best && mix <= best.mix) continue;
+    const marks = [];
+    let n = 0;
+    stages.forEach((s, i) => {
+      const parts = i === 0 || i === 5 ? 4 : 2;
+      for (let j = 1; j <= parts; j++) marks.push(n + Math.round((s.length * j) / parts));
+      n += s.length;
+    });
+    best = { start, moves, marks, mix };
   }
-  // 2. white corners: bring each one above its slot, then R U R' U' until it drops in
-  for (const k of [0, 1, 2, 3]) {
-    const s0 = stageStart();
-    const tgt = ['D', RC_SIDES[k], RC_SIDES[(k + 1) % 4]];
-    let guard = 0;
-    while (!rcPieceOK(st, tgt) && guard++ < 12) {
-      let pos = rcFind(st, tgt, RC_CORN);
-      if (pos.includes('D')) {
-        const j = [0, 1, 2, 3].find(j => rcSet(pos) === rcSet(['D', RC_SIDES[j], RC_SIDES[(j + 1) % 4]]));
-        run(rcFrame(rcSeq("R U R'"), j));
-        continue;
-      }
-      let u = 0;
-      while (rcSet(rcFind(st, tgt, RC_CORN)) !== rcSet(['U', RC_SIDES[k], RC_SIDES[(k + 1) % 4]]) && u++ < 4)
-        run('U');
-      let r = 0;
-      while (!rcPieceOK(st, tgt) && r++ < 6) run(rcFrame(rcSeq("R U R' U'"), k));
-    }
-    tidyFrom(s0);
-    mark('White corners');
-  }
-  // 3. middle layer edges
-  const mids = [0, 1, 2, 3].map(k => [RC_SIDES[k], RC_SIDES[(k + 1) % 4]]);
-  const midCount = () => mids.filter(fs => rcPieceOK(st, fs)).length;
-  let guard = 0,
-    s0 = stageStart(),
-    had = midCount();
-  for (let i = 0; i < had; i++) mark('Middle layer');
-  while (midCount() < 4 && guard++ < 24) {
-    const top = ['UF', 'UR', 'UB', 'UL']
-      .map(x => x.split(''))
-      .find(fs => !fs.some(f => rcAt(st, fs, f) === 'U'));
-    if (top) {
-      const side = top.find(f => f !== 'U'),
-        cSide = rcAt(st, top, side),
-        cTop = rcAt(st, top, 'U'),
-        k = RC_SIDES.indexOf(cSide);
-      let u = 0;
-      while (
-        rcAt(st, ['U', RC_SIDES[k]], RC_SIDES[k]) !== cSide ||
-        rcAt(st, ['U', RC_SIDES[k]], 'U') !== cTop
-      ) {
-        run('U');
-        if (++u > 4) break;
-      }
-      if (cTop === RC_SIDES[(k + 1) % 4]) run(rcFrame(rcSeq("U R U' R' U' F' U F"), k));
-      else run(rcFrame(rcSeq("U' L' U L U F U' F'"), k));
-    } else {
-      const k = [0, 1, 2, 3].find(k => !rcPieceOK(st, mids[k]));
-      run(rcFrame(rcSeq("U R U' R' U' F' U F"), k));
-    }
-    const now = midCount();
-    if (now > had) {
-      tidyFrom(s0);
-      for (let i = had; i < now; i++) mark('Middle layer');
-      had = now;
-      s0 = stageStart();
-    }
-  }
-  if (midCount() < 4) return null;
-  // 4-7. the yellow (U) layer: small searches over the standard algorithms
-  const pick = (algs, goal, depth) => {
-    let best = null;
-    const go = (s, path, d) => {
-      if (goal(s)) {
-        if (!best || path.length < best.length) best = path.slice();
-        return;
-      }
-      if (d === 0) return;
-      for (const a of algs) {
-        const n = rcApplySeq(s, a);
-        path.push(...a);
-        go(n, path, d - 1);
-        path.length -= a.length;
-      }
-    };
-    for (let d = 0; d <= depth && !best; d++) go(st, [], d);
-    return best;
-  };
-  const U4 = ['', 'U', 'U2', "U'"].map(rcSeq);
-  const yCross = s => ['F', 'R', 'B', 'L'].every(f => rcAt(s, ['U', f], 'U') === 'U');
-  const FRUR = rcSeq("F R U R' U' F'");
-  let p = pick(
-    U4.map(u => [...u, ...FRUR]),
-    yCross,
-    3
-  );
-  if (!p) return null;
-  s0 = stageStart();
-  run(p);
-  tidyFrom(s0);
-  mark('Yellow cross');
-  const yEdges = s => ['F', 'R', 'B', 'L'].every(f => rcAt(s, ['U', f], f) === f);
-  const SUNE = rcSeq("R U R' U R U2 R' U");
-  p = pick([...U4.slice(1), ...U4.map(u => [...u, ...SUNE])], yEdges, 4);
-  if (!p) return null;
-  s0 = stageStart();
-  run(p);
-  tidyFrom(s0);
-  mark('Yellow edges');
-  const cornPlaced = s => RC_CORN.slice(0, 4).every(fs => rcSet(fs.map(f => rcAt(s, fs, f))) === rcSet(fs));
-  p = pick(
-    [0, 1, 2, 3].map(k => rcFrame(rcSeq("U R U' L' U R' U' L"), k)),
-    cornPlaced,
-    3
-  );
-  if (!p) return null;
-  s0 = stageStart();
-  run(p);
-  tidyFrom(s0);
-  mark('Yellow corners placed');
-  s0 = stageStart();
-  for (let i = 0; i < 4; i++) {
-    let g = 0;
-    while (rcAt(st, ['U', 'F', 'R'], 'U') !== 'U' && g++ < 6) run("R' D' R D");
-    run('U');
-  }
-  let u = 0;
-  while (!rcIsSolved(st) && u++ < 4) run('U');
-  tidyFrom(s0);
-  mark('Yellow corners turned');
-  if (!rcIsSolved(st)) return null;
-  return { moves, marks, labels };
+  return best;
 }
-// iterative deepening over all 18 moves, tracking only the stickers we care about
-function rcIDDFS(track, maxD) {
-  const n = track.length,
-    cur = track.map(t => t[0]),
-    goal = track.map(t => t[1]),
-    path = [];
-  const ok = () => {
-    for (let i = 0; i < n; i++) if (cur[i] !== goal[i]) return false;
-    return true;
+// ---------- the desk at night (original): a slow jazz ballad in E flat, 32 bars (A A B A), 76 beats a minute ----------
+// A vibraphone sings, a soft piano answers it, a double bass strolls and fingers snap on two and four. Off-beats are
+// swung: "and" is two thirds of the way through a beat. Numbers are midi notes and beats, four to a bar.
+const CJ_BEAT = 60 / 76;
+let cbJazz = null; // {a, t0} while it plays, so the cat can nod along
+// chords: the bass note, its fifth (or another good second note), and the piano's hand
+const CJ_CH = {
+  Fm: [41, 48, [56, 60, 63, 67]],
+  Bb: [46, 41, [56, 60, 62, 67]],
+  Eb: [39, 46, [55, 58, 62, 65]],
+  Cm: [36, 43, [55, 58, 63, 67]],
+  Gm: [43, 50, [53, 58, 62, 67]],
+  C7: [36, 43, [52, 58, 61, 67]],
+  Ab: [44, 39, [55, 60, 63, 70]],
+  Db: [37, 44, [53, 59, 63, 68]],
+  Bs: [46, 41, [56, 60, 63, 68]],
+  Bb9: [46, 41, [56, 59, 62, 68]],
+};
+const CJ_A = [['Fm'], ['Bb'], ['Eb'], ['Cm'], ['Fm'], ['Bb'], ['Eb'], ['Gm', 'C7']],
+  CJ_B = [['Ab'], ['Db'], ['Gm'], ['C7'], ['Fm'], ['Fm'], ['Bs'], ['Bb9']];
+const CJ_FORM = [...CJ_A, ...CJ_A, ...CJ_B, ...CJ_A];
+// the tune: [beat, note, length]
+const CJ_TUNE_A = [
+  [[1, 72, 0.6], [1.67, 75, 0.5], [2, 79, 1.8]],
+  [[0, 77, 0.9], [1, 74, 0.6], [1.67, 72, 0.4], [2, 67, 1.8]],
+  [[0, 74, 1.6], [2, 70, 0.6], [2.67, 67, 1.2]],
+  [[2, 70, 0.6], [2.67, 72, 0.4], [3, 75, 0.9]],
+  [[0, 79, 1.5], [1.67, 80, 0.3], [2, 79, 0.6], [2.67, 75, 1.2]],
+  [[0, 74, 0.6], [0.67, 77, 0.4], [1, 79, 1.4], [2.67, 74, 0.4], [3, 72, 0.9]],
+  [[0, 70, 3]],
+  [],
+];
+const CJ_TUNE_A2 = [
+  ...CJ_TUNE_A.slice(0, 4),
+  [[0, 79, 0.9], [1, 82, 0.6], [1.67, 84, 1.8]],
+  [[0, 82, 0.6], [0.67, 79, 0.4], [1, 77, 0.9], [2, 74, 0.6], [2.67, 72, 1]],
+  [[0, 74, 1.6], [2, 72, 0.6], [2.67, 70, 1.4]],
+  [],
+];
+const CJ_TUNE_B = [
+  [[0, 72, 0.9], [1, 75, 0.6], [1.67, 79, 2]],
+  [[0, 77, 1.5], [1.67, 75, 0.4], [2, 71, 1.8]],
+  [[0, 70, 1.5], [2, 74, 0.6], [2.67, 77, 1.2]],
+  [[0, 76, 1.5], [1.67, 73, 0.4], [2, 70, 1.8]],
+  [[0, 67, 0.6], [0.67, 72, 0.4], [1, 75, 0.6], [1.67, 79, 2]],
+  [[2, 77, 0.6], [2.67, 75, 0.4], [3, 72, 0.9]],
+  [[0, 75, 1.9], [2, 72, 1.8]],
+  [[0, 74, 1], [1.67, 71, 0.4], [2, 70, 1.8]],
+];
+const CJ_TUNE = [...CJ_TUNE_A, ...CJ_TUNE_A2, ...CJ_TUNE_B, ...CJ_TUNE_A2];
+// the piano's little answers where the tune rests
+const CJ_FILL = {
+  7: [[0.67, 74, 0.3], [1, 77, 0.6], [1.67, 74, 0.3], [2, 73, 0.6], [2.67, 70, 0.3], [3, 67, 0.9]],
+  15: [[1, 70, 0.3], [1.67, 74, 0.3], [2, 76, 0.6], [2.67, 79, 1]],
+  31: [[0.67, 82, 0.3], [1, 79, 0.6], [1.67, 77, 0.3], [2, 76, 0.6], [2.67, 73, 1]],
+};
+// when the piano's hand comes down, bar by bar
+const CJ_COMP = [[0, 2.67], [1.67], [0, 1.67], [0.67, 2.67]];
+const cjHz = m => 440 * Math.pow(2, (m - 69) / 12);
+// one bar of it, number i, starting at time t
+function cjBar(a, out, i, t) {
+  const n = i % 32,
+    at = b => t + b * CJ_BEAT,
+    env = (v, t0, up, d) => {
+      const g = a.createGain();
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(v, t0 + up);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + up + d);
+      g.connect(out);
+      return g;
+    },
+    osc = (type, f, t0, d, to) => {
+      const o = a.createOscillator();
+      o.type = type;
+      o.frequency.value = f;
+      o.connect(to);
+      o.start(t0);
+      o.stop(t0 + d);
+      return o;
+    },
+    air = (type, f, q, to, t0, d) => {
+      const s = a.createBufferSource(),
+        k = a.createBiquadFilter();
+      s.buffer = noiseBuf(a);
+      s.loop = true;
+      k.type = type;
+      k.frequency.value = f;
+      k.Q.value = q;
+      s.connect(k);
+      k.connect(to);
+      s.start(t0, Math.random() * 0.8);
+      s.stop(t0 + d);
+      return k;
+    };
+  // vibraphone: a pure bar with its slow, turning shimmer
+  const vibes = (m, t0, d, v) => {
+    const f = cjHz(m),
+      len = d + 1.3,
+      g = env(v, t0, 0.005, len),
+      wob = a.createGain(),
+      w = a.createOscillator(),
+      wg = a.createGain();
+    wob.gain.value = 0.86;
+    w.frequency.value = 4.6;
+    wg.gain.value = 0.14;
+    w.connect(wg);
+    wg.connect(wob.gain);
+    w.start(t0);
+    w.stop(t0 + len);
+    wob.connect(g);
+    osc('sine', f, t0, len, wob);
+    osc('sine', f * 4, t0, 0.35, env(v * 0.16, t0, 0.003, 0.3));
   };
-  const AX = { U: 0, D: 0, R: 1, L: 1, F: 2, B: 2 };
-  const dfs = (d, last) => {
-    if (ok()) return true;
-    if (d === 0) return false;
-    for (const m of RC_MOVES) {
-      const f = m[0];
-      if (f === last || (AX[f] === AX[last] && f < last)) continue;
-      const P = RC_PERM[m],
-        sav = cur.slice();
-      for (let i = 0; i < n; i++) cur[i] = P[cur[i]];
-      path.push(m);
-      if (dfs(d - 1, f)) return true;
-      path.pop();
-      for (let i = 0; i < n; i++) cur[i] = sav[i];
+  // felt piano
+  const keys = (m, t0, d, v) => {
+    const f = cjHz(m),
+      g = env(v, t0, 0.008, d);
+    osc('triangle', f, t0, d + 0.05, g);
+    osc('sine', f * 2, t0, d * 0.5 + 0.05, env(v * 0.22, t0, 0.005, d * 0.5));
+  };
+  // double bass: a round pluck, with its octave so a small tablet's speaker carries it
+  const bass = (m, t0, d, v) => {
+    const f = cjHz(m);
+    osc('sine', f, t0, d + 0.1, env(v, t0, 0.012, d));
+    osc('triangle', f * 2, t0, d * 0.7 + 0.1, env(v * 0.42, t0, 0.008, d * 0.7));
+    osc('sine', f * 3, t0, 0.12, env(v * 0.15, t0, 0.004, 0.1));
+  };
+  const chs = CJ_FORM[n],
+    next = CJ_CH[CJ_FORM[(n + 1) % 32][0]][0],
+    walk = n >= 16; // two to the bar at first; from the middle part on, it walks
+  const step = to => (to - 1 < 36 ? to + 1 : to - 1); // a half step from the next note leads into it
+  chs.forEach((c, j) => {
+    const [root, fifth, hand] = CJ_CH[c],
+      b0 = j * 2,
+      then = j < chs.length - 1 ? CJ_CH[chs[j + 1]][0] : next;
+    if (chs.length > 1) {
+      bass(root, at(b0), 0.75, 0.42);
+      bass(step(then), at(b0 + 1), 0.6, 0.32);
+    } else if (walk) {
+      const third = hand[0] - 12 < 38 ? hand[0] : hand[0] - 12;
+      [root, third, fifth, step(then)].forEach((m, k) => bass(m, at(k), 0.72, k % 2 ? 0.34 : 0.42));
+    } else {
+      bass(root, at(0), 1.4, 0.44);
+      bass(fifth, at(2), i % 2 ? 1.0 : 1.4, 0.36);
+      if (i % 2) bass(step(then), at(3.67), 0.25, 0.26);
     }
-    return false;
+    const hits = chs.length > 1 ? [b0 + (j ? 0 : 0.67)] : CJ_COMP[(i * 5 + (i >> 2)) % 4];
+    hits.forEach(b => {
+      if (CJ_FILL[n] && b > 0.6 && chs.length === 1) return;
+      hand.forEach((m, k) => keys(m, at(b) + k * 0.012 + Math.random() * 0.008, b === 0 ? 1.9 : 1.1, 0.062));
+    });
+  });
+  CJ_TUNE[n].forEach(([b, m, d]) => vibes(m, at(b) + 0.012, d * CJ_BEAT, 0.2));
+  (CJ_FILL[n] || []).forEach(([b, m, d]) => keys(m, at(b), d * CJ_BEAT + 0.7, 0.11));
+  // finger snaps on two and four: a dry click with a little hollow ring, never a hiss
+  [1, 3].forEach(b => {
+    const t1 = at(b) + 0.01;
+    air('bandpass', 1900, 3.5, env(0.3, t1, 0.001, 0.045), t1, 0.07);
+    osc('sine', 1450, t1, 0.05, env(0.05, t1, 0.001, 0.035)).frequency.exponentialRampToValueAtTime(980, t1 + 0.04);
+  });
+  // the ride cymbal, just the ping of the stick: "ding, ding-a, ding"
+  const ping = (t1, v) => [2637, 3951, 5588].forEach((f, k) => osc('sine', f, t1, 0.5, env(v / (k + 1), t1, 0.002, 0.42 - k * 0.1)));
+  [[0, 0.011], [1, 0.015], [1.67, 0.008], [2, 0.011], [3, 0.015], [3.67, 0.008]].forEach(([b, v]) => ping(at(b), v));
+}
+function playNightJazz() {
+  const bus = musicBus(0.3);
+  if (!bus) return () => {};
+  const a = bus.a,
+    bar = CJ_BEAT * 4,
+    t0 = a.currentTime + 0.15,
+    // the room: a short, dark echo
+    echo = a.createDelay(1),
+    back = a.createGain(),
+    dark = a.createBiquadFilter(),
+    mix = a.createGain();
+  echo.delayTime.value = CJ_BEAT * 0.335;
+  back.gain.value = 0.28;
+  dark.type = 'lowpass';
+  dark.frequency.value = 1700;
+  mix.connect(bus.out);
+  mix.connect(echo);
+  echo.connect(dark);
+  dark.connect(back);
+  back.connect(echo);
+  back.connect(bus.out);
+  const me = (cbJazz = { a, t0 });
+  let next = 0;
+  const iv = setInterval(() => {
+    const now = a.currentTime;
+    if (t0 + next * bar < now - bar) next = Math.ceil((now - t0) / bar); // the tablet slept: carry on from here
+    while (t0 + next * bar < now + 0.4) {
+      cjBar(a, mix, next, t0 + next * bar);
+      next++;
+    }
+  }, 60);
+  return () => {
+    clearInterval(iv);
+    if (cbJazz === me) cbJazz = null;
+    bus.stop();
   };
-  for (let d = 0; d <= maxD; d++) if (dfs(d, '')) return path.slice();
-  return null;
 }
 // ================= cube channel =================
 // A close-up of a desk at night. The puzzle cube hovers over a display pad; every first-try correct answer
-// plays the next part of a beginner's-method solve (rubik.js), 16 milestones in all. The solving is always
+// plays the next few turns of a short, speed-cuber's solve (rubik.js), 16 milestones in all. The solving is always
 // automatic: the player can't turn the layers, only turn the whole cube by dragging, any way he likes, to look
 // at it from every side. Everything is drawn to one scale, set by the cube (about 6 cm): the clock is twice as
 // wide, and the cat's head nearly so.
@@ -11371,6 +11385,7 @@ function cbLoop(now) {
     CB.pitch *= Math.pow(calm ? 1e-7 : 0.12, dt);
   }
   cbCube.style.transform = CB.V.toString();
+  cbCatFrame(now);
   const t = CB.frozen != null ? CB.frozen : GAME.playing() && CB.t0 ? (Date.now() - CB.t0) / 1000 : 0,
     s = CB.frozen != null ? Math.min(t, 599.99).toFixed(2) : Math.min(t, 599.9).toFixed(1);
   if (s !== CB.shown) $('#cbTime').textContent = CB.shown = s;
@@ -11401,7 +11416,7 @@ function cbFanfare(t) {
 }
 
 // ================= the cube =================
-const RC = { cubies: [], busy: false, plan: null, pi: 0, scr: [], spread: 0 };
+const RC = { cubies: [], busy: false, plan: null, pi: 0, spread: 0 };
 const RC_COL = { U: '#f4f4f4', D: '#ffd23f', F: '#2fbf71', B: '#3a86ff', R: '#e63946', L: '#ff8c42' };
 const RC_FROT = {
   F: '',
@@ -11536,7 +11551,7 @@ function rcRenderAll() {
     c.el.style.transform = rcTf(c);
   });
 }
-// back to this game's scramble, with a fresh plan
+// back to this game's jumble
 function rcFresh() {
   RC.cubies.forEach(c => {
     c.pos = c.home.slice();
@@ -11546,8 +11561,7 @@ function rcFresh() {
       [0, 0, 1],
     ];
   });
-  RC.scr.forEach(m => rcModelTurn(...rcMoveSpec(m)));
-  RC.plan = rcSolve(rcState());
+  RC.plan.start.forEach(m => rcModelTurn(...rcMoveSpec(m)));
   RC.pi = 0;
   rcRenderAll();
 }
@@ -11567,14 +11581,17 @@ async function rcRunTo(m, fast) {
       tone(988, 0, 0.15, 'triangle', 0.08);
       return;
     }
-    const dur = fast ? 60 : Math.max(45, Math.min(170, 1800 / n));
+    const dur = fast ? 60 : Math.max(90, Math.min(360, 1700 / n)); // few turns, so each can be watched
     while (RC.pi < end && gen === CB.gen) {
       const [ax, l, s, q] = rcMoveSpec(RC.plan.moves[RC.pi]);
       await rcTurn(ax, l, s, q, dur * (q === 2 ? 1.4 : 1));
       if (gen !== CB.gen) return;
       RC.pi++;
     }
-    if (gen === CB.gen) tone(1319, 0, 0.12, 'sine', 0.07, 1760);
+    if (gen === CB.gen) {
+      tone(1319, 0, 0.12, 'sine', 0.07, 1760);
+      if (!fast && cbLive() && !(CT.act && CT.act.tap)) cbTrick('cheer');
+    }
   } finally {
     if (gen === CB.gen) {
       RC.busy = false;
@@ -11599,7 +11616,7 @@ function cubeReset() {
   cbCatRest();
   Object.assign(RC, { busy: false, want: 0, spread: 0 });
   rcBuild();
-  RC.scr = rcScramble(25);
+  RC.plan = rcPuzzle();
   rcFresh();
 }
 // make the cube match his progress (switching channels mid-game, ending previews)
@@ -11652,7 +11669,7 @@ function cubeFinish(perfect, mode) {
     if (gen !== CB.gen) return 0;
     cbWorld.classList.add('solved', 'show');
     CB.boost = 900;
-    cbCat.classList.add('up', 'glad');
+    cbTrick('dance');
     cbMeow(true);
     cbFanfare();
     ding(0.3);
@@ -11821,6 +11838,7 @@ $('#cbTimer').addEventListener('pointerdown', () => {
   tone(1760, 0, 0.08, 'square', 0.05);
   tone(2350, 0.1, 0.1, 'square', 0.05);
   logTap('clock');
+  [CT.look, CT.lookT] = [cbSpot.clock, performance.now() + 700];
   cbShowOff();
 });
 $('#cbLamp').addEventListener('pointerdown', () => {
@@ -11830,78 +11848,324 @@ $('#cbLamp').addEventListener('pointerdown', () => {
   tone(cbWorld.classList.contains('dark') ? 300 : 600, 0, 0.06, 'square', 0.06);
   noiseBurst(0.03, 0.08);
   logTap('lamp');
+  if (!CT.act) CT.flick = [performance.now() + 400, 'eL'];
 });
 addEventListener('resize', () => {
   if (theme === 'cube') cbSize();
 });
 
-// ---------- the cat: dozing with its chin on the desk until he taps it ----------
-function cbMeow(a) {
-  sweep(a ? 620 : 520, a ? 1050 : 820, 0.16, 'triangle', 0.16, 0, 9, 25);
-  sweep(a ? 1050 : 820, a ? 480 : 430, 0.3, 'triangle', 0.16, 0.16, 9, 25);
+// ---------- the cat ----------
+// It sleeps with its chin on the desk all through a trial, so there is nothing to watch but the cards. A right
+// answer wakes it: it follows the cube with its eyes, and in play time it looks about, blinks, nods to the
+// music and does a different trick each time it is tapped. cbCatFrame() eases its pose (C) towards the one it
+// is aiming for (T); a trick or a habit is a function of time that moves the aim.
+const CT_REST = { x: 0, y: 44, r: 0, lid: 0, px: 0, py: 0, eL: 0, eR: 0, ax: 712, ay: 424, bx: 888, by: 424, down: 0, tail: 0 },
+  CT_EASE = { x: 9, y: 10, r: 9, lid: 34, px: 14, py: 14, eL: 26, eR: 26, ax: 22, ay: 22, bx: 22, by: 22, down: 13, tail: 6 };
+const CT = { C: { ...CT_REST }, still: false, act: null, n: 0, blink: 0, habit: 0, look: null, lookT: 0, last: 0 };
+const cbCatOn = () => cbLive() || CB.ending;
+function cbMeow(a, v) {
+  sweep(a ? 620 : 520, a ? 1050 : 820, 0.16, 'triangle', v || 0.16, 0, 9, 25);
+  sweep(a ? 1050 : 820, a ? 480 : 430, 0.3, 'triangle', v || 0.16, 0.16, 9, 25);
 }
-// its near arm runs from the shoulder to a paw at (x, y), both in the cat's own place in the scene
-function cbArm(x, y) {
-  const d = `M698 374Q${(698 + x) / 2 + (y - 374) * 0.12} ${(374 + y) / 2 + 24} ${x} ${y}`;
-  $('#cbArm').setAttribute('d', d);
-  const turn = Math.max(-70, Math.min(12, (y - 420) * 0.5));
-  $('#cbPaw').setAttribute('transform', `translate(${x} ${y}) rotate(${turn})`);
-}
-// eyes on the finger, or on the cube
+// a little "mrrp?"
+const cbChirp = () => [0, 0.05, 0.1, 0.15].forEach((t, i) => sweep(420 + i * 70, 520 + i * 90, 0.05, 'triangle', 0.09, t));
+const cbSpot = {
+  cube: () => [CB.L.cube[0] - CB.L.cat[0], CB.L.cube[1]],
+  clock: () => [206 + CB.L.clock[0] - CB.L.cat[0], 370 + CB.L.clock[1]],
+  moon: () => [632 - CB.L.cat[0], 40],
+  you: () => [800, 270],
+};
+// eyes on the finger for a moment (the cube is being turned)
 function cbLook(px, py) {
-  const r = $('#cbHead').getBoundingClientRect(),
-    dx = px - r.left - r.width / 2,
-    dy = py - r.top - r.height / 2,
-    d = Math.hypot(dx, dy) || 1;
-  $('#cbPupils').setAttribute('transform', `translate(${((dx / d) * 11).toFixed(1)} ${((dy / d) * 8).toFixed(1)})`);
+  const m = cbCat.getScreenCTM();
+  if (!m) return;
+  const p = new DOMPoint(px, py).matrixTransform(m.inverse());
+  CT.look = () => [p.x, p.y];
+  CT.lookT = performance.now() + 900;
+}
+const cbCatFace = (...on) => ['up', 'glad', 'meow', 'yawn', 'shut'].forEach(c => cbCat.classList.toggle(c, on.includes(c)));
+function cbHearts(n) {
+  for (let i = 0; i < n; i++)
+    cbAt(i * 230, () => {
+      const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'),
+        x = 700 + Math.random() * 200;
+      g.setAttribute('transform', `translate(${x} ${150 + Math.random() * 50})`);
+      g.innerHTML = `<path class="cbHeart" style="--dx:${(Math.random() * 60 - 30).toFixed(0)}px;--r:${(Math.random() * 30 - 15).toFixed(0)}deg" d="M0 0C-30-20-34-46-16-50Q-4-52 0-38Q4-52 16-50C34-46 30-20 0 0Z" fill="${i % 2 ? '#ff7eb6' : '#ff5a7a'}"/>`;
+      $('#cbLove').appendChild(g);
+      cbAt(1600, () => g.remove());
+    });
+}
+function cbPurr(d) {
+  if (MUTED || !S.sfx) return;
+  const a = ac();
+  if (!a) return;
+  const s = a.createBufferSource(),
+    f = a.createBiquadFilter(),
+    w = a.createGain(),
+    o = a.createOscillator(),
+    k = a.createGain(),
+    g = a.createGain(),
+    t = a.currentTime;
+  s.buffer = noiseBuf(a);
+  s.loop = true;
+  f.type = 'bandpass';
+  f.frequency.value = 260;
+  f.Q.value = 0.9;
+  w.gain.value = 0.5;
+  o.type = 'sawtooth';
+  o.frequency.value = 23;
+  k.gain.value = 0.5;
+  o.connect(k);
+  k.connect(w.gain);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(0.3, t + 0.25);
+  g.gain.setValueAtTime(0.3, t + d - 0.4);
+  g.gain.linearRampToValueAtTime(0.0001, t + d);
+  s.connect(f);
+  f.connect(w);
+  w.connect(g);
+  g.connect(a.destination);
+  [s, o].forEach(n => (n.start(t), n.stop(t + d)));
+}
+function cbBongo(hi) {
+  sweep(hi ? 420 : 270, hi ? 330 : 200, 0.16, 'sine', 0.3);
+  sweep(hi ? 850 : 560, hi ? 640 : 400, 0.05, 'triangle', 0.12);
+  noiseBurst(0.02, 0.09);
+}
+// ----- its tricks: t is seconds since it began, T the pose to change; true when over -----
+const cbOnce = (a, k, fn) => (a[k] ? 0 : ((a[k] = 1), fn()));
+const cbHop = (t, at, len) => (t < at || t > at + len ? 0 : Math.sin(((t - at) / len) * Math.PI));
+const CB_BEATS = [0, 0.18, 0.36, 0.72, 0.9, 1.26, 1.44, 1.62, 1.98, 2.07, 2.16, 2.25, 2.52];
+const CB_TRICKS = {
+  // reaches out and bats the cube
+  swat(t, T, a) {
+    const [cx, cy, s] = CB.L.cube,
+      tx = cx - CB.L.cat[0] + s * 0.86;
+    T.look = cbSpot.cube;
+    if (t < 0.42) cbOnce(a, 'm', () => cbMeow(true));
+    a.face = t < 0.42 ? ['up', 'meow'] : ['up'];
+    if (t > 0.3 && t < 0.52) Object.assign(T, { ax: 738, ay: 430, r: -4, x: 10 }); // winds up
+    if (t >= 0.52 && t < 0.95) {
+      Object.assign(T, { ax: tx, ay: cy + 4, r: -7, x: -16 });
+      if (t > 0.62)
+        cbOnce(a, 'hit', () => {
+          noiseBurst(0.12, 0.18);
+          sweep(500, 1400, 0.4, 'sine', 0.12);
+          CB.boost = -1100;
+          CB.pitch = 160;
+          cbConfetti(14);
+        });
+    }
+    return t > 2;
+  },
+  // rubs its head about, purring
+  love(t, T, a) {
+    cbOnce(a, 'p', () => (cbPurr(2.6), cbHearts(6), cbChirp()));
+    a.face = ['up', 'glad'];
+    T.r = 13 * Math.sin(t * 3.4);
+    T.x = 26 * Math.sin(t * 3.4);
+    T.y = 14;
+    T.eL = T.eR = 10;
+    return t > 2.7;
+  },
+  // ducks behind the desk; two ears, two eyes ... boo!
+  peek(t, T, a) {
+    cbOnce(a, 'd', () => sweep(700, 220, 0.25, 'sine', 0.12));
+    a.face = ['up'];
+    if (t < 1) {
+      T.down = t < 0.45 ? 380 : 262;
+      if (t > 0.6) T.eL = T.eR = 14 * Math.sin(t * 40);
+    } else if (t < 2) {
+      cbOnce(a, 'e', () => sweep(260, 420, 0.18, 'sine', 0.08));
+      T.down = 128;
+      T.aim = [t < 1.45 ? -11 : 11, 0];
+    } else {
+      cbOnce(a, 'boo', () => {
+        cbMeow(true);
+        sweep(300, 900, 0.18, 'square', 0.05);
+        cbConfetti(18);
+      });
+      a.face = t < 2.5 ? ['up', 'meow'] : ['up', 'glad'];
+      if (t < 2.7) Object.assign(T, { y: -20, ax: 660, ay: 330, bx: 938, by: 330, eL: -8, eR: -8 });
+    }
+    return t > 3.1;
+  },
+  // a turn on the bongos
+  drums(t, T, a) {
+    $('#cbDrums').classList.add('on');
+    a.face = t > 3 ? ['up', 'glad'] : ['up'];
+    T.aim = [0, 6];
+    const at = t - 0.35;
+    let near = 0;
+    for (let i = 0; i < CB_BEATS.length; i++) {
+      const last = i === CB_BEATS.length - 1;
+      if (at >= CB_BEATS[i]) {
+        cbOnce(a, 'b' + i, () => {
+          if (last || i % 2 === 0) cbBongo(true);
+          if (last || i % 2) cbBongo(false);
+          if (last) noiseBurst(0.4, 0.1);
+        });
+        near = i + 1;
+      }
+    }
+    const up = i => (at < 3 && (near % 2 === i || at < 0) ? 1 : 0); // the paw whose turn is next is in the air
+    Object.assign(T, { ax: 742 - 26 * up(0), ay: 438 - 70 * up(0), bx: 862 + 26 * up(1), by: 438 - 70 * up(1), y: 2, r: 5 * Math.sin(at * 8.7) });
+    if (t > 3.1) {
+      Object.assign(T, { ax: 650, ay: 320, bx: 950, by: 320, y: -14 });
+      cbOnce(a, 'm', () => cbMeow(true));
+      a.face = ['up', 'meow'];
+    }
+    if (t > 3.8) $('#cbDrums').classList.remove('on');
+    return t > 3.8;
+  },
+  // what it does by itself in play time, quietly
+  yawn(t, T, a) {
+    a.face = t > 0.15 && t < 1.25 ? ['up', 'yawn', 'shut'] : ['up'];
+    if (t < 1.25) Object.assign(T, { y: -10, r: -5, eL: -10, eR: 10 });
+    return t > 1.5;
+  },
+  wash(t, T, a) {
+    a.face = ['up', 'shut'];
+    Object.assign(T, { r: 9, y: 16, x: -6, ax: 716 + 12 * Math.sin(t * 9), ay: 312 + 34 * Math.sin(t * 9) });
+    return t > 2.1;
+  },
+  // when some of the cube has been put right: a chirp and a pat of both paws
+  cheer(t, T, a) {
+    cbOnce(a, 'c', cbChirp);
+    a.face = ['up', 'glad'];
+    const h = Math.max(cbHop(t, 0, 0.26), cbHop(t, 0.3, 0.26));
+    Object.assign(T, { y: -16 * h, ay: 424 - 60 * h, by: 424 - 60 * h, eL: -6, eR: -6 });
+    return t > 0.8;
+  },
+  // the ending: it dances
+  dance(t, T, a) {
+    a.face = ['up', 'glad'];
+    const b = t * 2.3 * Math.PI,
+      s = Math.sin(b);
+    Object.assign(T, { x: 24 * s, r: 11 * s, y: 10 - 22 * Math.abs(Math.cos(b)) });
+    T.ax = 664;
+    T.bx = 936;
+    T.ay = s > 0 ? 300 : 392;
+    T.by = s > 0 ? 392 : 300;
+    return !CB.ending || t > 9;
+  },
+};
+const CB_TAPS = ['swat', 'peek', 'drums', 'love'];
+function cbTrick(k) {
+  $('#cbDrums').classList.remove('on');
+  CT.act = { fn: CB_TRICKS[k], k, t0: performance.now(), tap: CB_TAPS.includes(k) };
 }
 function cbCatRest() {
-  clearTimeout(CB.catT);
-  cancelAnimationFrame(CB.swat);
-  cbCat.classList.remove('up', 'glad', 'meow');
-  cbArm(712, 424);
+  CT.act = CT.look = null;
+  CT.still = false;
+  CT.awake = 0;
+  $('#cbDrums').classList.remove('on');
+  $('#cbLove').innerHTML = '';
+}
+function cbCatFrame(now) {
+  const on = cbCatOn(),
+    C = CT.C;
+  if (!on && CT.still) return; // asleep: nothing to draw
+  if ((LITE || CB.ending) && (CT.odd = !CT.odd)) return; // every other frame will do while the light show runs
+  const dt = Math.min(0.05, (now - (CT.last || now)) / 1000);
+  CT.last = now;
+  const T = { ...CT_REST };
+  let face = [];
+  if (!on) {
+    if (CT.act || CT.awake) cbCatRest(); // a trial has begun: back to sleep at once
+  } else {
+    if (!CT.awake) {
+      CT.awake = now;
+      CT.blink = now + 900;
+      CT.habit = now + 2600;
+    }
+    face = ['up'];
+    Object.assign(T, { y: 0, lid: 1 });
+    // the music, if it is playing: a nod on each beat and a slow sway
+    const beat = cbJazz && !reduce ? (cbJazz.a.currentTime - cbJazz.t0) / CJ_BEAT : now / 1000;
+    if (!reduce) {
+      T.y += 5 * Math.pow(Math.abs(Math.cos(beat * Math.PI)), 3);
+      T.r += 2.2 * Math.sin((beat * Math.PI) / 2);
+      T.tail = Math.sin((beat * Math.PI) / 2);
+    }
+    // what it is looking at: the cube while that turns, or the finger, or whatever took its fancy
+    T.look = RC.busy ? cbSpot.cube : now < CT.lookT && CT.look ? CT.look : cbSpot.cube;
+    if (Math.abs(CB.boost) > 330 && !CT.act) T.aim = [11 * Math.cos((now * CB.boost) / 50000), 9 * Math.sin((now * CB.boost) / 50000)]; // round and round
+    const idle = !CT.act && !RC.busy && !cbDrag && !CB.ending;
+    if (idle && now > CT.habit) {
+      const h = Math.random();
+      CT.habit = now + 900 + Math.random() * 1500;
+      if (h < 0.45) {
+        CT.look = cbSpot[['clock', 'moon', 'you', 'you'][Math.floor(Math.random() * 4)]];
+        CT.lookT = now + 1100;
+      } else if (h < 0.75) CT.flick = [now + 260, Math.random() < 0.5 ? 'eL' : 'eR'];
+      else if (h < 0.87) cbTrick('yawn');
+      else cbTrick('wash');
+    }
+    if (CT.act) {
+      const a = CT.act,
+        over = a.fn((now - a.t0) / 1000, T, a);
+      face = a.face || face;
+      if (over && CT.act === a) {
+        CT.act = null;
+        CT.habit = now + 1400;
+      }
+    }
+    if (CT.flick && now < CT.flick[0]) T[CT.flick[1]] = 18 * Math.sin(now / 28);
+    if (now > CT.blink) {
+      T.lid = 0.06;
+      if (now > CT.blink + 120) CT.blink = now + (Math.random() < 0.25 ? 160 : 1500 + Math.random() * 2600);
+    }
+    if (T.aim) [T.px, T.py] = T.aim;
+    else {
+      const [lx, ly] = T.look(),
+        dx = lx - 800,
+        dy = ly - 250,
+        d = Math.hypot(dx, dy) || 1,
+        far = Math.min(1, d / 160);
+      T.px = (dx / d) * 11 * far;
+      T.py = (dy / d) * 8 * far;
+      if (!CT.act) T.r += (dx / d) * 4 * far;
+    }
+  }
+  cbCatFace(...face);
+  let gap = 0;
+  for (const k in CT_EASE) {
+    C[k] += (T[k] - C[k]) * (1 - Math.exp(-CT_EASE[k] * dt));
+    gap = Math.max(gap, Math.abs(T[k] - C[k]));
+  }
+  if (!on && gap < 0.3) {
+    Object.assign(C, CT_REST);
+    CT.still = true;
+  } else CT.still = false;
+  // ----- draw it so -----
+  const f = v => v.toFixed(1),
+    set = (id, v, a) => $(id).setAttribute(a || 'transform', v);
+  set('#cbCat', `translate(0 ${f(C.down)})`);
+  set('#cbHead', `translate(${f(C.x)} ${f(C.y)}) rotate(${f(C.r)} 800 372)`);
+  set('#cbEarL', `rotate(${f(C.eL)} 722 150)`);
+  set('#cbEarR', `rotate(${f(-C.eR)} 878 150)`);
+  set('#cbEyes', `translate(0 ${f(246 * (1 - C.lid))}) scale(1 ${C.lid.toFixed(3)})`);
+  set('#cbPupils', `translate(${f(C.px)} ${f(C.py)})`);
+  const s = C.tail,
+    up = 1 - C.y / 44; // raised when it is awake
+  set('#cbTail', `M948 430Q${f(1010 + 8 * s)} 392 ${f(996 + 10 * s)} ${f(316 - 30 * up)}Q${f(986 + 26 * s)} ${f(262 - 50 * up)} ${f(952 + (18 + 30 * s) * up)} ${f(270 - 64 * up)}`, 'd');
+  const limb = (arm, paw, sx, x, y, m) => {
+    set(arm, `M${sx} 374Q${f((sx + x) / 2 + m * (y - 374) * 0.12)} ${f((374 + y) / 2 + 24)} ${f(x)} ${f(y)}`, 'd');
+    set(paw, `translate(${f(x)} ${f(y)}) rotate(${f(m * Math.max(-70, Math.min(12, (y - 420) * 0.5)))})`);
+  };
+  limb('#cbArm', '#cbPaw', 698, C.ax, C.ay, 1);
+  limb('#cbArmB', '#cbPawB', 902, C.bx, C.by, -1);
+  $('#cbPaws').style.opacity = C.down > 26 ? 0 : '';
 }
 cbCat.addEventListener('pointerdown', () => {
-  if (!cbLive() || cbCat.classList.contains('up')) return;
+  if (!cbLive() || (CT.act && CT.act.tap)) return;
   ac();
   logTap('cat');
-  const gen = CB.gen,
-    r = cbCube.getBoundingClientRect();
-  cbCat.classList.add('up', 'meow');
-  cbLook(r.left + r.width / 2, r.top + r.height / 2);
-  cbMeow(true);
-  cbAt(420, () => cbCat.classList.remove('meow'));
-  // reach out, bat the cube, and take the paw back
-  const [cx, cy, s] = CB.L.cube,
-    tx = cx - CB.L.cat[0] + s * 0.86,
-    ty = cy + 4,
-    t0 = performance.now() + 430;
-  let hit = false;
-  // how far along the reach: a little wind-up, a quick strike, then back
-  const reach = t =>
-    t < 0.3 ? -0.18 * Math.sin((t / 0.3) * Math.PI) : t < 0.44 ? (t - 0.3) / 0.14 : Math.max(0, Math.min(1, 2 - t * 2));
-  const step = now => {
-    if (gen !== CB.gen || !cbCat.classList.contains('up')) return;
-    if (!cbLive()) return cbCatRest();
-    const t = Math.max(0, (now - t0) / 1000),
-      k = reach(t),
-      e = k > 0 ? k * k * (3 - 2 * k) : k;
-    cbArm(712 + (tx - 712) * e, 424 + (ty - 424) * e);
-    if (t > 0.42 && !hit) {
-      hit = true;
-      noiseBurst(0.12, 0.18);
-      sweep(500, 1400, 0.4, 'sine', 0.12);
-      CB.boost = -1100;
-      CB.pitch = 160;
-      cbConfetti(14);
-    }
-    if (t < 1.05) CB.swat = requestAnimationFrame(step);
-  };
-  CB.swat = requestAnimationFrame(step);
-  CB.catT = setTimeout(cbCatRest, 2400);
+  cbTrick(CB_TAPS[CT.n++ % CB_TAPS.length]);
 });
 
-window.__cube = { CB, RC, run: rcRunTo, sync: cubeSync, state: rcState, solved: () => rcIsSolved(rcState()) }; // for tests
+window.__cube = { CB, RC, CT, trick: cbTrick, run: rcRunTo, sync: cubeSync, state: rcState, solved: () => rcIsSolved(rcState()) }; // for tests
 
 registerChannel('cube', {
   name: 'Cube',
@@ -11915,6 +12179,7 @@ registerChannel('cube', {
     ['plain', 'Solve + spin'],
     ['burst', 'Pop open and snap back'],
   ],
+  music: playNightJazz,
   init() {
     cubeReset();
     cbSize();

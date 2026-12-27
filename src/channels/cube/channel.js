@@ -1,6 +1,6 @@
 // ================= cube channel =================
 // A close-up of a desk at night. The puzzle cube hovers over a display pad; every first-try correct answer
-// plays the next part of a beginner's-method solve (rubik.js), 16 milestones in all. The solving is always
+// plays the next few turns of a short, speed-cuber's solve (rubik.js), 16 milestones in all. The solving is always
 // automatic: the player can't turn the layers, only turn the whole cube by dragging, any way he likes, to look
 // at it from every side. Everything is drawn to one scale, set by the cube (about 6 cm): the clock is twice as
 // wide, and the cat's head nearly so.
@@ -86,6 +86,7 @@ function cbLoop(now) {
     CB.pitch *= Math.pow(calm ? 1e-7 : 0.12, dt);
   }
   cbCube.style.transform = CB.V.toString();
+  cbCatFrame(now);
   const t = CB.frozen != null ? CB.frozen : GAME.playing() && CB.t0 ? (Date.now() - CB.t0) / 1000 : 0,
     s = CB.frozen != null ? Math.min(t, 599.99).toFixed(2) : Math.min(t, 599.9).toFixed(1);
   if (s !== CB.shown) $('#cbTime').textContent = CB.shown = s;
@@ -116,7 +117,7 @@ function cbFanfare(t) {
 }
 
 // ================= the cube =================
-const RC = { cubies: [], busy: false, plan: null, pi: 0, scr: [], spread: 0 };
+const RC = { cubies: [], busy: false, plan: null, pi: 0, spread: 0 };
 const RC_COL = { U: '#f4f4f4', D: '#ffd23f', F: '#2fbf71', B: '#3a86ff', R: '#e63946', L: '#ff8c42' };
 const RC_FROT = {
   F: '',
@@ -251,7 +252,7 @@ function rcRenderAll() {
     c.el.style.transform = rcTf(c);
   });
 }
-// back to this game's scramble, with a fresh plan
+// back to this game's jumble
 function rcFresh() {
   RC.cubies.forEach(c => {
     c.pos = c.home.slice();
@@ -261,8 +262,7 @@ function rcFresh() {
       [0, 0, 1],
     ];
   });
-  RC.scr.forEach(m => rcModelTurn(...rcMoveSpec(m)));
-  RC.plan = rcSolve(rcState());
+  RC.plan.start.forEach(m => rcModelTurn(...rcMoveSpec(m)));
   RC.pi = 0;
   rcRenderAll();
 }
@@ -282,14 +282,17 @@ async function rcRunTo(m, fast) {
       tone(988, 0, 0.15, 'triangle', 0.08);
       return;
     }
-    const dur = fast ? 60 : Math.max(45, Math.min(170, 1800 / n));
+    const dur = fast ? 60 : Math.max(90, Math.min(360, 1700 / n)); // few turns, so each can be watched
     while (RC.pi < end && gen === CB.gen) {
       const [ax, l, s, q] = rcMoveSpec(RC.plan.moves[RC.pi]);
       await rcTurn(ax, l, s, q, dur * (q === 2 ? 1.4 : 1));
       if (gen !== CB.gen) return;
       RC.pi++;
     }
-    if (gen === CB.gen) tone(1319, 0, 0.12, 'sine', 0.07, 1760);
+    if (gen === CB.gen) {
+      tone(1319, 0, 0.12, 'sine', 0.07, 1760);
+      if (!fast && cbLive() && !(CT.act && CT.act.tap)) cbTrick('cheer');
+    }
   } finally {
     if (gen === CB.gen) {
       RC.busy = false;
@@ -314,7 +317,7 @@ function cubeReset() {
   cbCatRest();
   Object.assign(RC, { busy: false, want: 0, spread: 0 });
   rcBuild();
-  RC.scr = rcScramble(25);
+  RC.plan = rcPuzzle();
   rcFresh();
 }
 // make the cube match his progress (switching channels mid-game, ending previews)
@@ -367,7 +370,7 @@ function cubeFinish(perfect, mode) {
     if (gen !== CB.gen) return 0;
     cbWorld.classList.add('solved', 'show');
     CB.boost = 900;
-    cbCat.classList.add('up', 'glad');
+    cbTrick('dance');
     cbMeow(true);
     cbFanfare();
     ding(0.3);
@@ -536,6 +539,7 @@ $('#cbTimer').addEventListener('pointerdown', () => {
   tone(1760, 0, 0.08, 'square', 0.05);
   tone(2350, 0.1, 0.1, 'square', 0.05);
   logTap('clock');
+  [CT.look, CT.lookT] = [cbSpot.clock, performance.now() + 700];
   cbShowOff();
 });
 $('#cbLamp').addEventListener('pointerdown', () => {
@@ -545,78 +549,324 @@ $('#cbLamp').addEventListener('pointerdown', () => {
   tone(cbWorld.classList.contains('dark') ? 300 : 600, 0, 0.06, 'square', 0.06);
   noiseBurst(0.03, 0.08);
   logTap('lamp');
+  if (!CT.act) CT.flick = [performance.now() + 400, 'eL'];
 });
 addEventListener('resize', () => {
   if (theme === 'cube') cbSize();
 });
 
-// ---------- the cat: dozing with its chin on the desk until he taps it ----------
-function cbMeow(a) {
-  sweep(a ? 620 : 520, a ? 1050 : 820, 0.16, 'triangle', 0.16, 0, 9, 25);
-  sweep(a ? 1050 : 820, a ? 480 : 430, 0.3, 'triangle', 0.16, 0.16, 9, 25);
+// ---------- the cat ----------
+// It sleeps with its chin on the desk all through a trial, so there is nothing to watch but the cards. A right
+// answer wakes it: it follows the cube with its eyes, and in play time it looks about, blinks, nods to the
+// music and does a different trick each time it is tapped. cbCatFrame() eases its pose (C) towards the one it
+// is aiming for (T); a trick or a habit is a function of time that moves the aim.
+const CT_REST = { x: 0, y: 44, r: 0, lid: 0, px: 0, py: 0, eL: 0, eR: 0, ax: 712, ay: 424, bx: 888, by: 424, down: 0, tail: 0 },
+  CT_EASE = { x: 9, y: 10, r: 9, lid: 34, px: 14, py: 14, eL: 26, eR: 26, ax: 22, ay: 22, bx: 22, by: 22, down: 13, tail: 6 };
+const CT = { C: { ...CT_REST }, still: false, act: null, n: 0, blink: 0, habit: 0, look: null, lookT: 0, last: 0 };
+const cbCatOn = () => cbLive() || CB.ending;
+function cbMeow(a, v) {
+  sweep(a ? 620 : 520, a ? 1050 : 820, 0.16, 'triangle', v || 0.16, 0, 9, 25);
+  sweep(a ? 1050 : 820, a ? 480 : 430, 0.3, 'triangle', v || 0.16, 0.16, 9, 25);
 }
-// its near arm runs from the shoulder to a paw at (x, y), both in the cat's own place in the scene
-function cbArm(x, y) {
-  const d = `M698 374Q${(698 + x) / 2 + (y - 374) * 0.12} ${(374 + y) / 2 + 24} ${x} ${y}`;
-  $('#cbArm').setAttribute('d', d);
-  const turn = Math.max(-70, Math.min(12, (y - 420) * 0.5));
-  $('#cbPaw').setAttribute('transform', `translate(${x} ${y}) rotate(${turn})`);
-}
-// eyes on the finger, or on the cube
+// a little "mrrp?"
+const cbChirp = () => [0, 0.05, 0.1, 0.15].forEach((t, i) => sweep(420 + i * 70, 520 + i * 90, 0.05, 'triangle', 0.09, t));
+const cbSpot = {
+  cube: () => [CB.L.cube[0] - CB.L.cat[0], CB.L.cube[1]],
+  clock: () => [206 + CB.L.clock[0] - CB.L.cat[0], 370 + CB.L.clock[1]],
+  moon: () => [632 - CB.L.cat[0], 40],
+  you: () => [800, 270],
+};
+// eyes on the finger for a moment (the cube is being turned)
 function cbLook(px, py) {
-  const r = $('#cbHead').getBoundingClientRect(),
-    dx = px - r.left - r.width / 2,
-    dy = py - r.top - r.height / 2,
-    d = Math.hypot(dx, dy) || 1;
-  $('#cbPupils').setAttribute('transform', `translate(${((dx / d) * 11).toFixed(1)} ${((dy / d) * 8).toFixed(1)})`);
+  const m = cbCat.getScreenCTM();
+  if (!m) return;
+  const p = new DOMPoint(px, py).matrixTransform(m.inverse());
+  CT.look = () => [p.x, p.y];
+  CT.lookT = performance.now() + 900;
+}
+const cbCatFace = (...on) => ['up', 'glad', 'meow', 'yawn', 'shut'].forEach(c => cbCat.classList.toggle(c, on.includes(c)));
+function cbHearts(n) {
+  for (let i = 0; i < n; i++)
+    cbAt(i * 230, () => {
+      const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'),
+        x = 700 + Math.random() * 200;
+      g.setAttribute('transform', `translate(${x} ${150 + Math.random() * 50})`);
+      g.innerHTML = `<path class="cbHeart" style="--dx:${(Math.random() * 60 - 30).toFixed(0)}px;--r:${(Math.random() * 30 - 15).toFixed(0)}deg" d="M0 0C-30-20-34-46-16-50Q-4-52 0-38Q4-52 16-50C34-46 30-20 0 0Z" fill="${i % 2 ? '#ff7eb6' : '#ff5a7a'}"/>`;
+      $('#cbLove').appendChild(g);
+      cbAt(1600, () => g.remove());
+    });
+}
+function cbPurr(d) {
+  if (MUTED || !S.sfx) return;
+  const a = ac();
+  if (!a) return;
+  const s = a.createBufferSource(),
+    f = a.createBiquadFilter(),
+    w = a.createGain(),
+    o = a.createOscillator(),
+    k = a.createGain(),
+    g = a.createGain(),
+    t = a.currentTime;
+  s.buffer = noiseBuf(a);
+  s.loop = true;
+  f.type = 'bandpass';
+  f.frequency.value = 260;
+  f.Q.value = 0.9;
+  w.gain.value = 0.5;
+  o.type = 'sawtooth';
+  o.frequency.value = 23;
+  k.gain.value = 0.5;
+  o.connect(k);
+  k.connect(w.gain);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(0.3, t + 0.25);
+  g.gain.setValueAtTime(0.3, t + d - 0.4);
+  g.gain.linearRampToValueAtTime(0.0001, t + d);
+  s.connect(f);
+  f.connect(w);
+  w.connect(g);
+  g.connect(a.destination);
+  [s, o].forEach(n => (n.start(t), n.stop(t + d)));
+}
+function cbBongo(hi) {
+  sweep(hi ? 420 : 270, hi ? 330 : 200, 0.16, 'sine', 0.3);
+  sweep(hi ? 850 : 560, hi ? 640 : 400, 0.05, 'triangle', 0.12);
+  noiseBurst(0.02, 0.09);
+}
+// ----- its tricks: t is seconds since it began, T the pose to change; true when over -----
+const cbOnce = (a, k, fn) => (a[k] ? 0 : ((a[k] = 1), fn()));
+const cbHop = (t, at, len) => (t < at || t > at + len ? 0 : Math.sin(((t - at) / len) * Math.PI));
+const CB_BEATS = [0, 0.18, 0.36, 0.72, 0.9, 1.26, 1.44, 1.62, 1.98, 2.07, 2.16, 2.25, 2.52];
+const CB_TRICKS = {
+  // reaches out and bats the cube
+  swat(t, T, a) {
+    const [cx, cy, s] = CB.L.cube,
+      tx = cx - CB.L.cat[0] + s * 0.86;
+    T.look = cbSpot.cube;
+    if (t < 0.42) cbOnce(a, 'm', () => cbMeow(true));
+    a.face = t < 0.42 ? ['up', 'meow'] : ['up'];
+    if (t > 0.3 && t < 0.52) Object.assign(T, { ax: 738, ay: 430, r: -4, x: 10 }); // winds up
+    if (t >= 0.52 && t < 0.95) {
+      Object.assign(T, { ax: tx, ay: cy + 4, r: -7, x: -16 });
+      if (t > 0.62)
+        cbOnce(a, 'hit', () => {
+          noiseBurst(0.12, 0.18);
+          sweep(500, 1400, 0.4, 'sine', 0.12);
+          CB.boost = -1100;
+          CB.pitch = 160;
+          cbConfetti(14);
+        });
+    }
+    return t > 2;
+  },
+  // rubs its head about, purring
+  love(t, T, a) {
+    cbOnce(a, 'p', () => (cbPurr(2.6), cbHearts(6), cbChirp()));
+    a.face = ['up', 'glad'];
+    T.r = 13 * Math.sin(t * 3.4);
+    T.x = 26 * Math.sin(t * 3.4);
+    T.y = 14;
+    T.eL = T.eR = 10;
+    return t > 2.7;
+  },
+  // ducks behind the desk; two ears, two eyes ... boo!
+  peek(t, T, a) {
+    cbOnce(a, 'd', () => sweep(700, 220, 0.25, 'sine', 0.12));
+    a.face = ['up'];
+    if (t < 1) {
+      T.down = t < 0.45 ? 380 : 262;
+      if (t > 0.6) T.eL = T.eR = 14 * Math.sin(t * 40);
+    } else if (t < 2) {
+      cbOnce(a, 'e', () => sweep(260, 420, 0.18, 'sine', 0.08));
+      T.down = 128;
+      T.aim = [t < 1.45 ? -11 : 11, 0];
+    } else {
+      cbOnce(a, 'boo', () => {
+        cbMeow(true);
+        sweep(300, 900, 0.18, 'square', 0.05);
+        cbConfetti(18);
+      });
+      a.face = t < 2.5 ? ['up', 'meow'] : ['up', 'glad'];
+      if (t < 2.7) Object.assign(T, { y: -20, ax: 660, ay: 330, bx: 938, by: 330, eL: -8, eR: -8 });
+    }
+    return t > 3.1;
+  },
+  // a turn on the bongos
+  drums(t, T, a) {
+    $('#cbDrums').classList.add('on');
+    a.face = t > 3 ? ['up', 'glad'] : ['up'];
+    T.aim = [0, 6];
+    const at = t - 0.35;
+    let near = 0;
+    for (let i = 0; i < CB_BEATS.length; i++) {
+      const last = i === CB_BEATS.length - 1;
+      if (at >= CB_BEATS[i]) {
+        cbOnce(a, 'b' + i, () => {
+          if (last || i % 2 === 0) cbBongo(true);
+          if (last || i % 2) cbBongo(false);
+          if (last) noiseBurst(0.4, 0.1);
+        });
+        near = i + 1;
+      }
+    }
+    const up = i => (at < 3 && (near % 2 === i || at < 0) ? 1 : 0); // the paw whose turn is next is in the air
+    Object.assign(T, { ax: 742 - 26 * up(0), ay: 438 - 70 * up(0), bx: 862 + 26 * up(1), by: 438 - 70 * up(1), y: 2, r: 5 * Math.sin(at * 8.7) });
+    if (t > 3.1) {
+      Object.assign(T, { ax: 650, ay: 320, bx: 950, by: 320, y: -14 });
+      cbOnce(a, 'm', () => cbMeow(true));
+      a.face = ['up', 'meow'];
+    }
+    if (t > 3.8) $('#cbDrums').classList.remove('on');
+    return t > 3.8;
+  },
+  // what it does by itself in play time, quietly
+  yawn(t, T, a) {
+    a.face = t > 0.15 && t < 1.25 ? ['up', 'yawn', 'shut'] : ['up'];
+    if (t < 1.25) Object.assign(T, { y: -10, r: -5, eL: -10, eR: 10 });
+    return t > 1.5;
+  },
+  wash(t, T, a) {
+    a.face = ['up', 'shut'];
+    Object.assign(T, { r: 9, y: 16, x: -6, ax: 716 + 12 * Math.sin(t * 9), ay: 312 + 34 * Math.sin(t * 9) });
+    return t > 2.1;
+  },
+  // when some of the cube has been put right: a chirp and a pat of both paws
+  cheer(t, T, a) {
+    cbOnce(a, 'c', cbChirp);
+    a.face = ['up', 'glad'];
+    const h = Math.max(cbHop(t, 0, 0.26), cbHop(t, 0.3, 0.26));
+    Object.assign(T, { y: -16 * h, ay: 424 - 60 * h, by: 424 - 60 * h, eL: -6, eR: -6 });
+    return t > 0.8;
+  },
+  // the ending: it dances
+  dance(t, T, a) {
+    a.face = ['up', 'glad'];
+    const b = t * 2.3 * Math.PI,
+      s = Math.sin(b);
+    Object.assign(T, { x: 24 * s, r: 11 * s, y: 10 - 22 * Math.abs(Math.cos(b)) });
+    T.ax = 664;
+    T.bx = 936;
+    T.ay = s > 0 ? 300 : 392;
+    T.by = s > 0 ? 392 : 300;
+    return !CB.ending || t > 9;
+  },
+};
+const CB_TAPS = ['swat', 'peek', 'drums', 'love'];
+function cbTrick(k) {
+  $('#cbDrums').classList.remove('on');
+  CT.act = { fn: CB_TRICKS[k], k, t0: performance.now(), tap: CB_TAPS.includes(k) };
 }
 function cbCatRest() {
-  clearTimeout(CB.catT);
-  cancelAnimationFrame(CB.swat);
-  cbCat.classList.remove('up', 'glad', 'meow');
-  cbArm(712, 424);
+  CT.act = CT.look = null;
+  CT.still = false;
+  CT.awake = 0;
+  $('#cbDrums').classList.remove('on');
+  $('#cbLove').innerHTML = '';
+}
+function cbCatFrame(now) {
+  const on = cbCatOn(),
+    C = CT.C;
+  if (!on && CT.still) return; // asleep: nothing to draw
+  if ((LITE || CB.ending) && (CT.odd = !CT.odd)) return; // every other frame will do while the light show runs
+  const dt = Math.min(0.05, (now - (CT.last || now)) / 1000);
+  CT.last = now;
+  const T = { ...CT_REST };
+  let face = [];
+  if (!on) {
+    if (CT.act || CT.awake) cbCatRest(); // a trial has begun: back to sleep at once
+  } else {
+    if (!CT.awake) {
+      CT.awake = now;
+      CT.blink = now + 900;
+      CT.habit = now + 2600;
+    }
+    face = ['up'];
+    Object.assign(T, { y: 0, lid: 1 });
+    // the music, if it is playing: a nod on each beat and a slow sway
+    const beat = cbJazz && !reduce ? (cbJazz.a.currentTime - cbJazz.t0) / CJ_BEAT : now / 1000;
+    if (!reduce) {
+      T.y += 5 * Math.pow(Math.abs(Math.cos(beat * Math.PI)), 3);
+      T.r += 2.2 * Math.sin((beat * Math.PI) / 2);
+      T.tail = Math.sin((beat * Math.PI) / 2);
+    }
+    // what it is looking at: the cube while that turns, or the finger, or whatever took its fancy
+    T.look = RC.busy ? cbSpot.cube : now < CT.lookT && CT.look ? CT.look : cbSpot.cube;
+    if (Math.abs(CB.boost) > 330 && !CT.act) T.aim = [11 * Math.cos((now * CB.boost) / 50000), 9 * Math.sin((now * CB.boost) / 50000)]; // round and round
+    const idle = !CT.act && !RC.busy && !cbDrag && !CB.ending;
+    if (idle && now > CT.habit) {
+      const h = Math.random();
+      CT.habit = now + 900 + Math.random() * 1500;
+      if (h < 0.45) {
+        CT.look = cbSpot[['clock', 'moon', 'you', 'you'][Math.floor(Math.random() * 4)]];
+        CT.lookT = now + 1100;
+      } else if (h < 0.75) CT.flick = [now + 260, Math.random() < 0.5 ? 'eL' : 'eR'];
+      else if (h < 0.87) cbTrick('yawn');
+      else cbTrick('wash');
+    }
+    if (CT.act) {
+      const a = CT.act,
+        over = a.fn((now - a.t0) / 1000, T, a);
+      face = a.face || face;
+      if (over && CT.act === a) {
+        CT.act = null;
+        CT.habit = now + 1400;
+      }
+    }
+    if (CT.flick && now < CT.flick[0]) T[CT.flick[1]] = 18 * Math.sin(now / 28);
+    if (now > CT.blink) {
+      T.lid = 0.06;
+      if (now > CT.blink + 120) CT.blink = now + (Math.random() < 0.25 ? 160 : 1500 + Math.random() * 2600);
+    }
+    if (T.aim) [T.px, T.py] = T.aim;
+    else {
+      const [lx, ly] = T.look(),
+        dx = lx - 800,
+        dy = ly - 250,
+        d = Math.hypot(dx, dy) || 1,
+        far = Math.min(1, d / 160);
+      T.px = (dx / d) * 11 * far;
+      T.py = (dy / d) * 8 * far;
+      if (!CT.act) T.r += (dx / d) * 4 * far;
+    }
+  }
+  cbCatFace(...face);
+  let gap = 0;
+  for (const k in CT_EASE) {
+    C[k] += (T[k] - C[k]) * (1 - Math.exp(-CT_EASE[k] * dt));
+    gap = Math.max(gap, Math.abs(T[k] - C[k]));
+  }
+  if (!on && gap < 0.3) {
+    Object.assign(C, CT_REST);
+    CT.still = true;
+  } else CT.still = false;
+  // ----- draw it so -----
+  const f = v => v.toFixed(1),
+    set = (id, v, a) => $(id).setAttribute(a || 'transform', v);
+  set('#cbCat', `translate(0 ${f(C.down)})`);
+  set('#cbHead', `translate(${f(C.x)} ${f(C.y)}) rotate(${f(C.r)} 800 372)`);
+  set('#cbEarL', `rotate(${f(C.eL)} 722 150)`);
+  set('#cbEarR', `rotate(${f(-C.eR)} 878 150)`);
+  set('#cbEyes', `translate(0 ${f(246 * (1 - C.lid))}) scale(1 ${C.lid.toFixed(3)})`);
+  set('#cbPupils', `translate(${f(C.px)} ${f(C.py)})`);
+  const s = C.tail,
+    up = 1 - C.y / 44; // raised when it is awake
+  set('#cbTail', `M948 430Q${f(1010 + 8 * s)} 392 ${f(996 + 10 * s)} ${f(316 - 30 * up)}Q${f(986 + 26 * s)} ${f(262 - 50 * up)} ${f(952 + (18 + 30 * s) * up)} ${f(270 - 64 * up)}`, 'd');
+  const limb = (arm, paw, sx, x, y, m) => {
+    set(arm, `M${sx} 374Q${f((sx + x) / 2 + m * (y - 374) * 0.12)} ${f((374 + y) / 2 + 24)} ${f(x)} ${f(y)}`, 'd');
+    set(paw, `translate(${f(x)} ${f(y)}) rotate(${f(m * Math.max(-70, Math.min(12, (y - 420) * 0.5)))})`);
+  };
+  limb('#cbArm', '#cbPaw', 698, C.ax, C.ay, 1);
+  limb('#cbArmB', '#cbPawB', 902, C.bx, C.by, -1);
+  $('#cbPaws').style.opacity = C.down > 26 ? 0 : '';
 }
 cbCat.addEventListener('pointerdown', () => {
-  if (!cbLive() || cbCat.classList.contains('up')) return;
+  if (!cbLive() || (CT.act && CT.act.tap)) return;
   ac();
   logTap('cat');
-  const gen = CB.gen,
-    r = cbCube.getBoundingClientRect();
-  cbCat.classList.add('up', 'meow');
-  cbLook(r.left + r.width / 2, r.top + r.height / 2);
-  cbMeow(true);
-  cbAt(420, () => cbCat.classList.remove('meow'));
-  // reach out, bat the cube, and take the paw back
-  const [cx, cy, s] = CB.L.cube,
-    tx = cx - CB.L.cat[0] + s * 0.86,
-    ty = cy + 4,
-    t0 = performance.now() + 430;
-  let hit = false;
-  // how far along the reach: a little wind-up, a quick strike, then back
-  const reach = t =>
-    t < 0.3 ? -0.18 * Math.sin((t / 0.3) * Math.PI) : t < 0.44 ? (t - 0.3) / 0.14 : Math.max(0, Math.min(1, 2 - t * 2));
-  const step = now => {
-    if (gen !== CB.gen || !cbCat.classList.contains('up')) return;
-    if (!cbLive()) return cbCatRest();
-    const t = Math.max(0, (now - t0) / 1000),
-      k = reach(t),
-      e = k > 0 ? k * k * (3 - 2 * k) : k;
-    cbArm(712 + (tx - 712) * e, 424 + (ty - 424) * e);
-    if (t > 0.42 && !hit) {
-      hit = true;
-      noiseBurst(0.12, 0.18);
-      sweep(500, 1400, 0.4, 'sine', 0.12);
-      CB.boost = -1100;
-      CB.pitch = 160;
-      cbConfetti(14);
-    }
-    if (t < 1.05) CB.swat = requestAnimationFrame(step);
-  };
-  CB.swat = requestAnimationFrame(step);
-  CB.catT = setTimeout(cbCatRest, 2400);
+  cbTrick(CB_TAPS[CT.n++ % CB_TAPS.length]);
 });
 
-window.__cube = { CB, RC, run: rcRunTo, sync: cubeSync, state: rcState, solved: () => rcIsSolved(rcState()) }; // for tests
+window.__cube = { CB, RC, CT, trick: cbTrick, run: rcRunTo, sync: cubeSync, state: rcState, solved: () => rcIsSolved(rcState()) }; // for tests
 
 registerChannel('cube', {
   name: 'Cube',
@@ -630,6 +880,7 @@ registerChannel('cube', {
     ['plain', 'Solve + spin'],
     ['burst', 'Pop open and snap back'],
   ],
+  music: playNightJazz,
   init() {
     cubeReset();
     cbSize();

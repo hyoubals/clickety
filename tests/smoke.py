@@ -194,12 +194,11 @@ async def music_states(b, url, order):
     check(await pg.evaluate("__t.music()"), 'ocean game: playing')
     await next_chan(pg)
     th = await pg.evaluate("__t.theme()")
-    has = th != 'cube'   # every channel but the cube has its own music
-    check(await pg.evaluate("__t.music()") == has, f'{th}: plays its own music only if it has some ({has})')
+    check(await pg.evaluate("__t.music()"), f'{th}: plays its own music')
     await pg.click('#mute'); await pg.wait_for_timeout(150)
     check(not await pg.evaluate("__t.music()"), 'mute button: music stops')
     await pg.click('#mute'); await pg.wait_for_timeout(150)
-    check(await pg.evaluate("__t.music()") == has, 'mute button again: music back')
+    check(await pg.evaluate("__t.music()"), 'mute button again: music back')
     for _ in order[1:]:
         if await pg.evaluate("__t.theme()") != 'ocean': await next_chan(pg)
     check(await pg.evaluate("__t.music()"), 'back on ocean: playing again')
@@ -360,11 +359,16 @@ async def cube_view(b, url):
     v, p = await pg.evaluate(view), await pg.evaluate(puzzle)
     await drag()
     check(v == await pg.evaluate(view), 'the cube does not turn during a trial')
+    await pg.wait_for_timeout(1200)
+    check(await pg.evaluate('__cube.CT.still'), 'the cat sleeps through a trial')
+    n = await pg.evaluate('__cube.RC.plan.moves.length')
+    check(20 <= n <= 30, f'the puzzle has a short solution ({n} turns)')
     w = await pg.evaluate("__t.G().cur.word")
     await pg.click(f'#tiles .tile[data-w="{w}"]')
     for _ in range(80):
         if await pg.evaluate("!!__t.G().free&&!__cube.RC.busy"): break
         await pg.wait_for_timeout(100)
+    check(await pg.evaluate("document.getElementById('cbCat').classList.contains('up')"), 'a right answer wakes the cat')
     q = await pg.evaluate(puzzle)
     check(p != q and await pg.evaluate("__cube.RC.pi") > 0, 'a correct answer solves the next part by itself')
     v = await pg.evaluate(view)
