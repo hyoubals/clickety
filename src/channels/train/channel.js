@@ -1932,7 +1932,7 @@ const TRAIN_RIDE = (() => {
       return;
     }
     // an animal in the countryside: the nearest one under the finger, with some room round it
-    if (t.closest && t.closest('#trW')) return;
+    if (t.closest && t.closest('#trW .trO')) return; // a platform or a person is in front
     const w = trWorld.getBoundingClientRect(),
       x = ((e.clientX - w.left) / w.width) * landW,
       y = ((e.clientY - w.top) / w.height) * VH,
