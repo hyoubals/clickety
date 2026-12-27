@@ -1,5 +1,5 @@
 // ---------- the desk at night (original): a slow jazz ballad in E flat, 32 bars (A A B A), 76 beats a minute ----------
-// A vibraphone sings, a soft piano answers it, a double bass strolls and brushes sweep a snare. Off-beats are
+// A vibraphone sings, a soft piano answers it, a double bass strolls and fingers snap on two and four. Off-beats are
 // swung: "and" is two thirds of the way through a beat. Numbers are midi notes and beats, four to a bar.
 const CJ_BEAT = 60 / 76;
 let cbJazz = null; // {a, t0} while it plays, so the cat can nod along
@@ -152,18 +152,15 @@ function cjBar(a, out, i, t) {
   });
   CJ_TUNE[n].forEach(([b, m, d]) => vibes(m, at(b) + 0.012, d * CJ_BEAT, 0.2));
   (CJ_FILL[n] || []).forEach(([b, m, d]) => keys(m, at(b), d * CJ_BEAT + 0.7, 0.11));
-  // brushes: a sweep round the drum on every beat, a pat on two and four, and a whisper of cymbal
-  for (let b = 0; b < 4; b++) {
-    const g = a.createGain();
-    g.gain.setValueAtTime(0.0001, at(b));
-    g.gain.linearRampToValueAtTime(b % 2 ? 0.034 : 0.05, at(b + 0.45));
-    g.gain.linearRampToValueAtTime(0.0001, at(b + 0.95));
-    g.connect(out);
-    const k = air('bandpass', 2600, 0.6, g, at(b), CJ_BEAT);
-    k.frequency.linearRampToValueAtTime(4200, at(b + 0.9));
-    if (b % 2) air('highpass', 3200, 0.5, env(0.075, at(b), 0.004, 0.11), at(b), 0.16);
-  }
-  [0, 1, 1.67, 2, 3, 3.67].forEach(b => air('highpass', 8500, 0.7, env(b % 1 ? 0.012 : 0.02, at(b), 0.003, 0.22), at(b), 0.28));
+  // finger snaps on two and four: a dry click with a little hollow ring, never a hiss
+  [1, 3].forEach(b => {
+    const t1 = at(b) + 0.01;
+    air('bandpass', 1900, 3.5, env(0.3, t1, 0.001, 0.045), t1, 0.07);
+    osc('sine', 1450, t1, 0.05, env(0.05, t1, 0.001, 0.035)).frequency.exponentialRampToValueAtTime(980, t1 + 0.04);
+  });
+  // the ride cymbal, just the ping of the stick: "ding, ding-a, ding"
+  const ping = (t1, v) => [2637, 3951, 5588].forEach((f, k) => osc('sine', f, t1, 0.5, env(v / (k + 1), t1, 0.002, 0.42 - k * 0.1)));
+  [[0, 0.011], [1, 0.015], [1.67, 0.008], [2, 0.011], [3, 0.015], [3.67, 0.008]].forEach(([b, v]) => ping(at(b), v));
 }
 function playNightJazz() {
   const bus = musicBus(0.3);
