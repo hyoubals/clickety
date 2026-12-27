@@ -3,7 +3,8 @@
 // come alive (trowel digs, seed packet sows, watering can waters), the sun shines, a bee pollinates.
 // Ten steps grow a tomato plant from seed to harvest; each first-try correct answer does
 // round(10*good/n) of them, so a perfect game always reaches the harvest.
-// Art rule (same as the kitchen): one base colour, one shadow shape, one highlight; springy motion.
+// The yard and the bed stand still, so they are drawn once in their own layer (#gdBack, in scene.html, with the
+// colours). #gdScene on top holds only what moves. Both share one viewBox: see GDVIEW.
 const gdW = $('#gardenWorld'),
   gdS = $('#gdScene'),
   gdFx = $('#gdFx'),
@@ -42,13 +43,21 @@ const GDL = [
   [212, 1, 0.75],
 ]; // leaves: y, right side?, size
 const GDHOME = {
-  trowel: { x: 292, y: 376, r: 84 }, // stuck in the soil
-  packet: { x: 800, y: 436, r: 4 }, // on its stake
-  can: { x: 200, y: 532, r: 0 },
-  basket: { x: 808, y: 538, r: 0 },
+  trowel: { x: 294, y: 352, r: 84 }, // stuck in the soil
+  packet: { x: 692, y: 344, r: 4 }, // on its stake, in the soil
+  can: { x: 158, y: 534, r: 0 },
+  basket: { x: 846, y: 540, r: 0 },
 };
-// the shadows of the things that stand on the grass: y and half-width. They fade while the tool is away.
-const GDSHADE = { can: [583, 58], basket: [580, 62] };
+// the tools' widths in the scene
+const GDW = { can: 188, trowel: 150, packet: 76, basket: 164 };
+// the shadows of the things that stand on the grass: below the middle, and half-width. They fade while it is away.
+const GDSHADE = { can: [62, 78], basket: [54, 80] };
+// a wide screen looks at the bed with a tool on either side; a phone held upright comes closer, with the tools
+// in front of the bed. box: x, y, width, height. sun and clouds: where they hang (clouds: how far they are moved).
+const GDVIEW = {
+  wide: { box: [72, 128, 856, 530], sun: [780, 214], clouds: [[24, 26], [92, 52]], can: [158, 534], basket: [846, 540] },
+  tall: { box: [220, -190, 560, 1061], sun: [668, 0], clouds: [[60, -6], [60, 76]], can: [340, 672], basket: [664, 676] },
+};
 const GDBS = [
   [40, 36],
   [65, 30],
@@ -58,98 +67,128 @@ const GDBS = [
 ]; // tomato spots in the basket drawing
 
 // ---------- art ----------
-const GDBASKET0 = `<path d="M22 44Q65-12 108 44" stroke="#c98d55" stroke-width="7" fill="none" stroke-linecap="round"/><ellipse cx="65" cy="44" rx="50" ry="10" fill="#a86f3d"/>
-<path d="M14 44h102l-10 38q-2 6-8 6H32q-6 0-8-6z" fill="#e0a96d"/><path d="M80 44h36l-10 38q-2 6-8 6H86z" fill="#c98d55"/><g stroke="#c98d55" stroke-width="3" fill="none" opacity=".8"><path d="M20 56h90M24 68h82M28 80h74"/></g><rect x="12" y="40" width="106" height="9" rx="4.5" fill="#c98d55"/><rect x="12" y="40" width="106" height="3.5" rx="1.75" fill="#f0c48e"/>`;
+// Drawn with the colours in scene.html (gdg...) and the ones gdBuild() adds.
+const GDBASKET_B =
+  '<path d="M20 44Q65-22 110 44" stroke="#8f5a2e" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M20 43Q65-22 110 43" stroke="#d9a05e" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="7 3"/><ellipse cx="65" cy="44" rx="52" ry="12" fill="#6b3f20"/>';
+const GDBASKET_F =
+  '<path d="M13 44Q65 62 117 44L107 80Q104 88 96 88H34Q26 88 23 80Z" fill="#b97a3f"/>' +
+  [0, 1, 2, 3]
+    .map(j => {
+      const y = 57 + j * 9;
+      return `<g fill="${j % 2 ? '#e3b06c' : '#d99e57'}">${[...Array(9)].map((_, i) => `<rect x="${17 + j * 2.4 + i * (10.6 - j * 0.5) + (j % 2 ? 3 : 0)}" y="${y - Math.sin(((i + 0.5) / 9) * 3.14) * -4 - 6}" width="8.6" height="7.2" rx="2.5"/>`).join('')}</g>`;
+    })
+    .join('') +
+  '<path d="M92 50Q106 48 117 44L107 80Q104 88 96 88H88Q98 70 92 50Z" fill="#7d4a22" opacity=".3"/><path d="M11 43Q65 63 119 43" stroke="#8f5a2e" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M11 42Q65 62 119 42" stroke="#f0c486" stroke-width="6" fill="none" stroke-linecap="round" stroke-dasharray="8 3.5"/>';
 const GDPKT =
-  '<rect x="4" y="4" width="62" height="82" rx="7" fill="#fff4d6"/><rect x="46" y="4" width="20" height="82" rx="7" fill="#f3e3bc"/><rect x="4" y="4" width="62" height="18" rx="7" fill="#f4a261"/><path d="M8 6l6 4 6-4 6 4 6-4 6 4 6-4 6 4 6-4 6 4" stroke="#fff4d6" stroke-width="2.5" fill="none" stroke-linejoin="round"/><ellipse cx="35" cy="8" rx="22" ry="3" fill="#7a4a1a" opacity=".55"/><path d="M4 18h62" stroke="#e48a45" stroke-width="4"/><g fill="#d9b97a"><ellipse cx="18" cy="78" rx="3.5" ry="2.2"/><ellipse cx="30" cy="78" rx="3.5" ry="2.2"/><ellipse cx="42" cy="78" rx="3.5" ry="2.2"/></g>';
+  '<rect x="4" y="4" width="62" height="83" rx="5" fill="#d9b77e"/><rect x="4" y="3" width="62" height="82" rx="5" fill="#fff6df"/><path d="M58 3h3q5 0 5 5v72q0 5-5 5h-3Z" fill="#ecd9ae"/><path d="M4 21V8q0-5 5-5h52q5 0 5 5V21Z" fill="#ff8f6b"/><path d="M58 3h3q5 0 5 5V21H58Z" fill="#e06f4c"/><path d="M4 21h62" stroke="#fff" stroke-width="2" stroke-dasharray="4 3"/><path d="M9 4.500l4 4 4-4 4 4 4-4 4 4 4-4 4 4 4-4 4 4 4-4 4 4 4-4 4 4" stroke="#fff6df" stroke-width="2.2" fill="none" stroke-linejoin="round"/><path d="M9 14H40" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".75"/>';
 const GDA = {
   trowel: [
-    '0 0 130 44',
-    '<rect x="2" y="15" width="52" height="14" rx="7" fill="#e0a96d"/><rect x="2" y="23" width="52" height="6" rx="3" fill="#c98d55"/><rect x="8" y="17" width="20" height="3" rx="1.5" fill="#f6cf9a"/><rect x="52" y="13" width="12" height="18" rx="3" fill="#9fb0c2"/><path d="M62 8Q100 4 128 22Q100 40 62 36Z" fill="#dfe6ee"/><path d="M62 22H128Q100 40 62 36Z" fill="#c3cfdb"/><path d="M70 12Q92 9 110 16" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none"/>',
+    '0 0 130 60',
+    '<path d="M44 26H66V34H44Z" fill="#8fa0b3"/><path d="M44 26H66V29H44Z" fill="#e4ebf1"/><path d="M60 14Q84-2 108 9Q129 18 129 30T108 51Q84 62 60 46Q66 30 60 14Z" fill="#8fa0b3"/><path d="M60 14Q84-2 108 9Q129 18 129 29T108 49Q84 59 61 43Q66 30 60 14Z" fill="#d3dde6"/><path d="M60 14Q84-2 108 9Q129 18 129 29Q96 24 65 28Q65 20 60 14Z" fill="#f4f8fb"/><path d="M68 30Q94 26 118 30" stroke="#a9b8c8" stroke-width="3" stroke-linecap="round" fill="none"/><path d="M74 13Q92 6 108 15" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M50 20Q42 16 32 18Q3 14 2 30T32 42Q42 44 50 40Z" fill="#12807a"/><path d="M50 20Q42 16 32 18Q3 14 2 29Q5 36 31 35Q42 37 50 34Z" fill="#22b3a6"/><path d="M14 22Q28 19 42 22" stroke="#a6f0e4" stroke-width="4" stroke-linecap="round" fill="none"/><rect x="45" y="17" width="7" height="26" rx="2.5" fill="#ffd23f"/><circle cx="10" cy="29" r="3" fill="#0b5a55"/>',
   ],
   packet: ['0 0 70 90', '' + GDPKT + ''],
   bug: [
     '0 0 40 40',
-    '<circle cx="20" cy="9" r="7" fill="#2b2b2b"/><circle cx="17" cy="6" r="1.8" fill="#fff"/><circle cx="23" cy="6" r="1.8" fill="#fff"/><circle cx="20" cy="23" r="15" fill="#e63946"/><path d="M31 13a15 15 0 0 1-8 25a15 15 0 0 0 8-25z" fill="#b71f2b"/><path d="M20 9v29" stroke="#2b2b2b" stroke-width="2"/><g fill="#2b2b2b"><circle cx="13" cy="18" r="3"/><circle cx="27" cy="18" r="3"/><circle cx="12" cy="29" r="2.6"/><circle cx="28" cy="29" r="2.6"/></g><ellipse cx="13" cy="13" rx="3" ry="2" fill="#fff" opacity=".5"/>',
+    '<path d="M16 5L11 0M24 5L29 0" stroke="#222" stroke-width="2" stroke-linecap="round"/><circle cx="20" cy="9" r="7.5" fill="#26262e"/><circle cx="16.5" cy="6.5" r="2.2" fill="#fff"/><circle cx="23.5" cy="6.5" r="2.2" fill="#fff"/><circle cx="20" cy="24" r="15" fill="#a81f28"/><circle cx="20" cy="23" r="15" fill="#ec3f47"/><path d="M20 8.500v29.5" stroke="#26262e" stroke-width="2"/><g fill="#26262e"><circle cx="13" cy="17" r="3.2"/><circle cx="27" cy="17" r="3.2"/><circle cx="11.5" cy="28" r="2.8"/><circle cx="28.5" cy="28" r="2.8"/></g><ellipse cx="12" cy="13" rx="4" ry="2" fill="#fff" opacity=".6" transform="rotate(-35 12 13)"/>',
   ],
   can: [
     '0 0 150 110',
-    '<path d="M38 40q-30 0-30 26" stroke="#5fb3a6" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M96 76L134 26" stroke="#7fd1c3" stroke-width="12" stroke-linecap="round"/><path d="M96 80L134 30" stroke="#5fb3a6" stroke-width="5" stroke-linecap="round"/><ellipse cx="138" cy="22" rx="9" ry="12" fill="#5fb3a6" transform="rotate(38 138 22)"/><ellipse cx="140" cy="20" rx="4" ry="8" fill="#7fd1c3" transform="rotate(38 140 20)"/><rect x="30" y="34" width="72" height="66" rx="18" fill="#7fd1c3"/><path d="M30 74h72v8q0 18-18 18H48q-18 0-18-18z" fill="#5fb3a6"/><path d="M44 34q22-26 44 0" stroke="#5fb3a6" stroke-width="9" fill="none" stroke-linecap="round"/><rect x="40" y="44" width="10" height="26" rx="5" fill="#b6ece2"/><circle cx="66" cy="58" r="10" fill="#ff9fb8"/><circle cx="66" cy="58" r="4" fill="#ffd34d"/>',
+    '<path d="M36 44Q4 40 6 66Q8 86 34 84" stroke="#2f67b8" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M36 42Q6 39 8 64" stroke="#7fb4f5" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M92 88L88 66L128 26L138 34Z" fill="#2f67b8"/><path d="M88 74L87 64L128 25L133 29Z" fill="#6aa5f0"/><g transform="rotate(42 137 23)"><path d="M126 34L122 16H152L148 34Z" fill="#2f67b8"/><ellipse cx="137" cy="16" rx="16" ry="5.5" fill="#ffd23f"/><g fill="#b98414"><circle cx="129" cy="16" r="1.4"/><circle cx="134" cy="14.5" r="1.4"/><circle cx="140" cy="14.5" r="1.4"/><circle cx="145" cy="16" r="1.4"/><circle cx="137" cy="17.8" r="1.4"/></g></g><path d="M42 38Q66-4 90 38" stroke="#2f67b8" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M43 35Q66-3 87 32" stroke="#8fc0f8" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M30 42H102L106 94Q106 106 94 106H38Q26 106 26 94Z" fill="url(#gdgCan)"/><path d="M27 82H105L106 94Q106 106 94 106H38Q26 106 26 94Z" fill="#1f4f96" opacity=".32"/><ellipse cx="66" cy="42" rx="37" ry="8" fill="#2f67b8"/><ellipse cx="66" cy="43" rx="31" ry="5" fill="#1c3f78"/><path d="M29 42a37 8 0 0 0 74 0" fill="none" stroke="#a9d0fb" stroke-width="3"/><path d="M38 56Q35 74 36 88" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none" opacity=".6"/><g transform="translate(70 74)"><g fill="#fff">' +
+      [0, 45, 90, 135, 180, 225, 270, 315].map(a => `<ellipse cy="-11" rx="4.6" ry="8" transform="rotate(${a})"/>`).join('') +
+      '</g><circle r="6" fill="#ffd23f"/><circle cx="-1.5" cy="-1.5" r="2.2" fill="#fff" opacity=".6"/></g>',
   ],
   seed: [
     '0 0 20 14',
-    '<ellipse cx="10" cy="7" rx="8" ry="5.5" fill="#f3e0b5"/><path d="M4 8q6 4 12-1" stroke="#d9b97a" stroke-width="2" fill="none" stroke-linecap="round"/><ellipse cx="7" cy="5" rx="2.5" ry="1.4" fill="#fff"/>',
+    '<path d="M2 7Q5 1 11 1T18.5 7Q15 13 10 13T2 7Z" fill="#c9a566"/><path d="M2 7Q5 1 11 1T18.5 6Q14 10 9 10T2 7Z" fill="#f8e6bd"/><ellipse cx="8" cy="4.5" rx="3" ry="1.4" fill="#fff"/>',
   ],
   bee: [
     '0 0 70 56',
-    '<ellipse class="gdWing" cx="30" cy="14" rx="10" ry="13" fill="#fff" opacity=".9"/><ellipse class="gdWing" cx="42" cy="15" rx="8" ry="11" fill="#e8f6ff" opacity=".9"/><ellipse cx="34" cy="34" rx="22" ry="17" fill="#ffd34d"/><path d="M50 26a22 17 0 0 1-30 24a22 17 0 0 0 30-24z" fill="#f2b81f"/><path d="M26 19q-4 15 0 31M38 17q-4 17 0 34" stroke="#5a3a1a" stroke-width="6" fill="none"/><circle cx="52" cy="31" r="10" fill="#5a3a1a"/><circle cx="55" cy="29" r="2.4" fill="#fff"/><path d="M50 36q4 3 8 0" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M12 34l-8 2 8 3z" fill="#5a3a1a"/><path d="M56 22q4-10 10-10" stroke="#5a3a1a" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="66" cy="12" r="2.5" fill="#5a3a1a"/><ellipse cx="28" cy="27" rx="5" ry="3" fill="#fff" opacity=".5"/>',
+    '<path class="gdWing" d="M34 20Q14 14 20 1Q34-5 38 18Z" fill="#fff" opacity=".88"/><path class="gdWing" d="M38 19Q36 0 50 1Q58 9 42 20Z" fill="#dff2ff" opacity=".92"/><path d="M13 33l-10 3 10 3z" fill="#3b2614"/><ellipse cx="33" cy="35" rx="23" ry="17" fill="#d9951a"/><ellipse cx="33" cy="33" rx="22.5" ry="16" fill="#ffd23f"/><path d="M22 20.500q-5 14 0 28q4 2 8 2.500q-5-16 0-33q-4 .5-8 2.500zM37 17q4 16 0 34q5-.5 9-3q4-14 0-28q-4-2.5-9-3z" fill="#4a2f17"/><ellipse cx="27" cy="23" rx="7" ry="3" fill="#fff" opacity=".55"/><circle cx="54" cy="32" r="11" fill="#4a2f17"/><circle cx="53" cy="30" r="10" fill="#6b4524"/><circle cx="57" cy="29" r="3.6" fill="#fff"/><circle cx="58" cy="29.5" r="2" fill="#22283a"/><path d="M53 37q4 3 8 0" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="50" cy="35" r="2.3" fill="#ff9c8a" opacity=".8"/><path d="M55 22q2-10 9-12M50 21q-1-9 5-13" stroke="#4a2f17" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="65" cy="10" r="2.5" fill="#4a2f17"/><circle cx="56" cy="7.5" r="2.5" fill="#4a2f17"/>',
   ],
   fly: [
     '0 0 60 50',
-    '<ellipse class="gdWing" cx="20" cy="18" rx="16" ry="16" fill="#ff8fb1"/><ellipse class="gdWing" cx="40" cy="18" rx="16" ry="16" fill="#ffb3c9"/><ellipse class="gdWing" cx="20" cy="36" rx="11" ry="10" fill="#b98cf0"/><ellipse class="gdWing" cx="40" cy="36" rx="11" ry="10" fill="#cfaef5"/><circle cx="20" cy="18" r="5" fill="#fff" opacity=".6"/><rect x="27" y="12" width="6" height="30" rx="3" fill="#5a3a1a"/><path d="M30 12q-4-8-8-9M30 12q4-8 8-9" stroke="#5a3a1a" stroke-width="1.8" fill="none" stroke-linecap="round"/>',
+    '<g class="gdWing"><path d="M29 24Q22-2 4 3Q-4 12 6 24Q14 30 29 25Z" fill="#ff7aa8"/><path d="M29 25Q12 26 9 36Q12 48 21 45Q29 38 30 27Z" fill="#b07cf0"/><circle cx="13" cy="13" r="5" fill="#ffd9e6"/><circle cx="18" cy="37" r="3.5" fill="#e6d2ff"/></g><g class="gdWing"><path d="M31 24Q38-2 56 3Q64 12 54 24Q46 30 31 25Z" fill="#ff98bd"/><path d="M31 25Q48 26 51 36Q48 48 39 45Q31 38 30 27Z" fill="#c59af7"/><circle cx="47" cy="13" r="5" fill="#ffe6ef"/><circle cx="42" cy="37" r="3.5" fill="#f0e3ff"/></g><path d="M30 13q-4-8-9-10M30 13q4-8 9-10" stroke="#4a2f17" stroke-width="1.8" fill="none" stroke-linecap="round"/><rect x="27" y="12" width="6" height="30" rx="3" fill="#4a2f17"/>',
   ],
-  basket: ['0 0 130 90', GDBASKET0],
+  basket: ['0 0 130 90', GDBASKET_B + GDBASKET_F],
 };
 
-const GDLEAF =
-  '<path d="M0 0Q-30-30-78-14Q-46 24 0 0Z" fill="#7cd04f"/><path d="M0 0Q-46 24-78-14Q-40 8 0 0z" fill="#5fae38"/><path d="M-6-2Q-36-14-64-12" stroke="#b6ea8a" stroke-width="3" fill="none" stroke-linecap="round"/>';
+// leaves reach left from (0,0), about 80 long: a lobed one for the tomato, a pointed one for the peppers
+const GDLEAF_T =
+  '<path d="M0 0C-6-14-14-20-22-15C-22-31-37-36-43-24C-49-36-62-35-64-22C-74-26-84-18-88-6C-78-4-73 5-64 3C-62 14-49 16-43 7C-37 18-24 17-21 7C-13 10-4 7 0 0Z" fill="url(#gdgLeaf)"/><path d="M0 0C-26-7-58-12-88-6C-78-4-73 5-64 3C-62 14-49 16-43 7C-37 18-24 17-21 7C-13 10-4 7 0 0Z" fill="#2f7a38" opacity=".35"/><path d="M-2-1C-28-8-56-12-80-8M-22-6L-28-20M-43-9.500L-50-24M-24-5L-28 8M-45-9L-52 5" stroke="#c9ee92" stroke-width="2.2" fill="none" stroke-linecap="round" opacity=".85"/>';
+const GDLEAF_P =
+  '<path d="M0 0C-16-28-52-32-90-10C-60 18-24 18 0 0Z" fill="url(#gdgLeaf)"/><path d="M0 0C-28-6-58-12-90-10C-60 18-24 18 0 0Z" fill="#2f7a38" opacity=".35"/><path d="M-3-1C-28-7-56-11-80-10M-24-6L-34-18M-42-9L-52-20M-26-5L-38 6M-46-8L-58 1" stroke="#c9ee92" stroke-width="2.2" fill="none" stroke-linecap="round" opacity=".85"/>';
+// fruit: .tb is the colour that ripens; the shading on top stays the same
 const GDCAL =
-  '<path d="M-6-11q6-4 12 0" stroke="#5fa32c" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M0-12q-1-6 3-9" stroke="#5fa32c" stroke-width="3.5" stroke-linecap="round" fill="none"/>';
+  '<path d="M-8-10Q0-17 8-10Q4-5 0-7Q-4-5-8-10Z" fill="#4c9a3a"/><path d="M0-12q-1-7 4-11" stroke="#4c9a3a" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M-5-11Q0-14 4-12" stroke="#a6dc78" stroke-width="1.8" stroke-linecap="round" fill="none"/>';
+const gdBody = (d, shine) => `<path d="${d}" class="tb"/><path d="${d}" fill="url(#gdgRound)"/>${shine}`;
 const GDJAL =
-  '<path d="M-9-10Q-12 14-6 28Q0 36 6 28Q12 14 9-10Q0-15-9-10Z" class="tb"/><path d="M4-11Q12 4 8 22Q6 30 2 32Q10 14 4-11z" class="ts"/><ellipse cx="-4" cy="3" rx="2.4" ry="9" fill="#fff" opacity=".45"/>' +
-  GDCAL;
+  gdBody(
+    'M-9-10Q-13 14-7 28Q0 38 7 28Q13 14 9-10Q0-15-9-10Z',
+    '<path d="M-5-3Q-7 9-4 20" stroke="#fff" stroke-width="3.5" stroke-linecap="round" fill="none" opacity=".6"/>'
+  ) + GDCAL;
 const GDCAY =
-  '<path d="M-5-10Q-8 10-4 28Q2 44 12 46Q4 34 4 20Q6 4 5-10Q0-13-5-10Z" class="tb"/><path d="M2-10Q6 6 4 22Q4 36 12 46Q2 40 0 24Q-1 6 2-10z" class="ts"/><ellipse cx="-3" cy="6" rx="1.6" ry="8" fill="#fff" opacity=".45"/>' +
-  GDCAL;
+  gdBody(
+    'M-6-10Q-9 10-5 28Q1 44 13 47Q5 34 5 20Q7 4 6-10Q0-13-6-10Z',
+    '<path d="M-3-4Q-5 9-2 22" stroke="#fff" stroke-width="2.6" stroke-linecap="round" fill="none" opacity=".6"/>'
+  ) + GDCAL;
 // carrot root (top at the soil line, grows down), a carrot frond (grows up), leek shaft, leek leaf, the soil hill for leeks
 const GDCAR =
-  '<path d="M-24-6Q-26 40-6 150Q0 160 6 150Q26 40 24-6Q0-14-24-6Z" fill="#f28c28"/><path d="M6-10Q26 10 20 60Q14 110 6 150Q16 60 6-10z" fill="#d9731a"/><g stroke="#d9731a" stroke-width="3" stroke-linecap="round"><path d="M-18 30h10M8 55h10M-14 80h9M4 105h8"/></g><path d="M-14 4Q-16 40-8 90" stroke="#ffb15e" stroke-width="5" stroke-linecap="round" fill="none"/>';
+  '<path d="M-26-4Q-30 38-7 146Q0 162 6 148Q30 40 26-4Q0-16-26-4Z" fill="url(#gdgCarrot)"/><path d="M12-10Q34 8 22 62Q14 112 5 150Q14 60 12-10Z" fill="#b5500f" opacity=".35"/><g stroke="#c9620f" stroke-width="3" stroke-linecap="round" fill="none"><path d="M-23 22q7 3 13 1M12 40q6 1 10-2M-17 64q6 3 10 1M6 88q5 1 8-1M-10 108q4 2 8 0"/></g><path d="M-16 4Q-18 42-9 90" stroke="#ffc88a" stroke-width="5.5" stroke-linecap="round" fill="none"/><ellipse cy="-6" rx="17" ry="5" fill="#c9620f" opacity=".5"/>';
 const GDFROND =
-  '<path d="M0 0Q3-45 0-95" stroke="#5fae38" stroke-width="4" fill="none" stroke-linecap="round"/>' +
-  [30, 46, 61, 75]
-    .map(
-      (y, i) =>
-        `<ellipse cx="-10" cy="${-y}" rx="11" ry="5" fill="${i % 2 ? '#5fae38' : '#7cd04f'}" transform="rotate(-28 -10 ${-y})"/><ellipse cx="10" cy="${-y - 6}" rx="11" ry="5" fill="${i % 2 ? '#7cd04f' : '#5fae38'}" transform="rotate(28 10 ${-y - 6})"/>`
-    )
+  '<path d="M0 0Q4-46 0-96" stroke="#4c9a3f" stroke-width="4.5" fill="none" stroke-linecap="round"/>' +
+  [28, 42, 55, 67, 78, 88]
+    .map((y, i) => {
+      const k = 1.15 - i * 0.12,
+        lf = '<path d="M0 0Q-3-9-12-10Q-14-18-22-14Q-27-19-31-11Q-24-8-21-4Q-12 4 0 0Z"/>';
+      return `<g transform="translate(1 ${-y}) scale(${k})" fill="${i % 2 ? '#4fa446' : '#6cbd50'}">${lf}</g><g transform="translate(1 ${-y - 4}) scale(${-k} ${k})" fill="${i % 2 ? '#6cbd50' : '#4fa446'}">${lf}</g>`;
+    })
     .join('') +
-  '<ellipse cx="0" cy="-98" rx="6" ry="9" fill="#7cd04f"/>';
+  '<path d="M0-90Q-9-98-5-108Q0-116 5-108Q9-98 0-90Z" fill="#8ed463"/>';
 const GDLEEKS =
-  '<rect x="-14" y="-50" width="28" height="150" rx="12" fill="#f4f6ea"/><rect x="2" y="-50" width="12" height="150" rx="6" fill="#dfe6cf"/><rect x="-14" y="-50" width="28" height="24" rx="10" fill="#bfe3a0"/><rect x="-9" y="-40" width="5" height="120" rx="2.5" fill="#fff"/><g stroke="#f3e6c8" stroke-width="2.5" stroke-linecap="round" fill="none"><path d="M-8 98q-6 14-14 18M0 100v20M8 98q6 14 14 18"/></g>';
+  '<path d="M-15-48Q-16 40-15 84Q-14 100 0 100T15 84Q16 40 15-48Z" fill="url(#gdgLeek)"/><path d="M4-48Q6 40 3 99Q14 98 15 84Q16 40 15-48Z" fill="#8fae7a" opacity=".35"/><path d="M-9-36Q-10 30-9 82" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M0-40Q1 20 0 90M8-40Q9 20 8 88" stroke="#c9d8b0" stroke-width="1.8" fill="none"/><g stroke="#f3e6c8" stroke-width="2.6" stroke-linecap="round" fill="none"><path d="M-9 97q-5 14-15 19M-3 100q-1 12-5 22M4 100q2 12 1 20M9 96q6 13 15 17"/></g>';
 const GDLEEKL =
-  '<path d="M-7 0Q-10-90-2-170Q6-176 8-168Q2-90 7 0Z" fill="#6fbf8a"/><path d="M1 0Q-2-90 4-170Q8-172 8-168Q2-90 7 0z" fill="#4f9e6e"/><path d="M-4-20Q-6-90 0-150" stroke="#a6e0b8" stroke-width="2.5" fill="none" stroke-linecap="round"/>';
+  '<path d="M-10 0Q-15-88-5-164Q2-180 13-166Q18-158 15-150Q4-88 10 0Z" fill="url(#gdgLeekL)"/><path d="M2 0Q-3-88 5-172Q11-172 13-166Q18-158 15-150Q4-88 10 0Z" fill="#2f7d58" opacity=".4"/><path d="M-5-16Q-9-88 0-150" stroke="#c0eccb" stroke-width="3" fill="none" stroke-linecap="round"/>';
 const GDHILL =
-  '<path d="M-56 4Q-46-28 0-28T56 4Z" fill="#a06a48"/><path d="M0-28Q44-28 56 4H22Q24-14 0-28z" fill="#8b5a3c"/><g fill="#74482f"><circle cx="-26" cy="-8" r="3"/><circle cx="16" cy="-16" r="2.5"/></g>';
+  '<path d="M-112 12Q-84 2-62-14Q-34-34 0-35T62-14Q84 2 112 12Z" fill="#a3694a"/><path d="M-70-8Q-40-28-20-30M28-30Q52-22 70-8" stroke="#cf9a74" stroke-width="3.5" stroke-linecap="round" fill="none"/><g fill="#7d4b32"><circle cx="-52" cy="-6" r="3"/><circle cx="40" cy="-14" r="2.5"/><circle cx="-30" cy="-16" r="2"/><circle cx="66" cy="0" r="2.5"/></g>';
+const GDPET = 'M0 0C-11-5-13-18-4-22Q0-20 4-22C13-18 11-5 0 0Z';
 const GDFLOWER = (c1, c2) =>
-  `<g fill="${c1}">${[0, 72, 144, 216, 288].map(a => `<ellipse cx="0" cy="-10" rx="7.5" ry="11" transform="rotate(${a})"/>`).join('')}</g><path d="M4-15a7.5 11 0 0 1 3 14" stroke="${c2}" stroke-width="3" fill="none" opacity=".7"/><circle r="6" fill="#f4a261"/><circle cx="-2" cy="-2" r="2" fill="#ffe0b0"/>`;
+  `<g fill="${c2}" transform="translate(.6 1.4)">${[0, 72, 144, 216, 288].map(a => `<path d="${GDPET}" transform="rotate(${a})"/>`).join('')}</g><g fill="${c1}">${[0, 72, 144, 216, 288].map(a => `<path d="${GDPET}" transform="rotate(${a})"/>`).join('')}</g><g stroke="${c2}" stroke-width="1.5" stroke-linecap="round">${[0, 72, 144, 216, 288].map(a => `<path d="M0-7V-14" transform="rotate(${a})"/>`).join('')}</g><circle r="6" fill="#e58a1c"/><circle cy="-.6" r="5" fill="#ffc83d"/><circle cx="-1.6" cy="-2.2" r="1.7" fill="#fff2b8"/>`;
 const GDTOM =
-  '<circle r="15" class="tb"/><path d="M11 -9a15 15 0 0 1-19 21a15 15 0 0 0 19-21z" class="ts"/><ellipse cx="-6" cy="-6" rx="5" ry="3" fill="#fff" opacity=".45" transform="rotate(-30 -6 -6)"/><g fill="#4f9a3a"><path d="M0-14l-7-3 4 5-6 2 7 1-2 5 4-4 4 4-2-5 7-1-6-2 4-5z"/></g>';
+  gdBody(
+    'M0-13Q7-17 12-10Q18-3 15 6Q11 15 0 15T-15 6Q-18-3-12-10Q-7-17 0-13Z',
+    '<ellipse cx="-7" cy="-5" rx="4.5" ry="3" fill="#fff" opacity=".65" transform="rotate(-38 -7 -5)"/>'
+  ) +
+  '<path d="M0-12q0-6 3-9" stroke="#4c9a3a" stroke-width="3.5" stroke-linecap="round" fill="none"/><path d="M0-13Q-5-17-12-13Q-7-10-5-9Q-8-5-7-1Q-2-4 0-8Q2-4 7-1Q8-5 5-9Q8-10 12-13Q5-17 0-13Z" fill="#4c9a3a"/><path d="M-9-13Q-4-14 0-11" stroke="#a6dc78" stroke-width="1.5" stroke-linecap="round" fill="none"/>';
 
 const GDVEG = {
   tomato: {
     fruit: 1,
-    flower: ['#ffd34d', '#f2b81f'],
-    raw: ['#8fd14f', '#6fae38'],
+    leaf: GDLEAF_T,
+    flower: ['#ffdc4a', '#eaa81c'],
+    raw: ['#a9d957', '#6fae38'],
     mid: ['#ffb13b', '#e9893a'],
-    ripe: ['#ef4b3f', '#c9342a'],
-    fs: 1,
+    ripe: ['#f2493b', '#c9342a'],
+    fs: 1.32,
     win: 'Tomatoes! What a harvest!',
   },
   jalapeno: {
     fruit: 1,
-    flower: ['#ffffff', '#dfe6ee'],
-    raw: ['#b5e07a', '#93c45a'],
-    mid: ['#6fae38', '#4f8f2a'],
-    ripe: ['#2f7a2a', '#1f5a1c'],
-    fs: 1.1,
+    leaf: GDLEAF_P,
+    flower: ['#ffffff', '#ccd8e4'],
+    raw: ['#c4e67e', '#93c45a'],
+    mid: ['#78b843', '#4f8f2a'],
+    ripe: ['#3a8f33', '#1f5a1c'],
+    fs: 1.32,
     win: 'Jalapeños! What a harvest!',
   },
   cayenne: {
     fruit: 1,
-    flower: ['#ffffff', '#dfe6ee'],
-    raw: ['#8fd14f', '#6fae38'],
+    leaf: GDLEAF_P,
+    flower: ['#ffffff', '#ccd8e4'],
+    raw: ['#a9d957', '#6fae38'],
     mid: ['#ff9a3a', '#e07a1e'],
-    ripe: ['#e2262f', '#a8141c'],
-    fs: 1.1,
+    ripe: ['#ea2f35', '#a8141c'],
+    fs: 1.28,
     win: 'Cayenne peppers! What a harvest!',
   },
   carrot: { win: 'Carrots! What a harvest!' },
@@ -160,7 +199,7 @@ GDVEG.jalapeno.art = GDJAL;
 GDVEG.cayenne.art = GDCAY;
 const gdVeg = () => GDVEG[GD.veg] || GDVEG.tomato;
 const gdRipeArt = v =>
-  v.art.replace(/class="tb"/g, `fill="${v.ripe[0]}"`).replace(/class="ts"/g, `fill="${v.ripe[1]}"`);
+  v.art.replace(/class="tb"/g, `fill="${v.ripe[0]}"`);
 const GDCARX = `<g transform="scale(.42)">${[-30, 0, 30].map(a => `<g transform="translate(0 -4) rotate(${a})">${GDFROND}</g>`).join('')}${GDCAR}</g>`; // a whole carrot
 const GDLEEKX = `<g transform="scale(.4)">${GDLEEKS}${[-14, 10, -4].map(a => `<g transform="translate(0 -46) rotate(${a})">${GDLEEKL}</g>`).join('')}</g>`; // a whole leek
 // the picture printed on the seed packet: small, and kept inside its panel
@@ -206,11 +245,11 @@ function gdBasketArt(veg) {
   if (v.fruit)
     inner = GDBS.map(
       ([x, y], i) =>
-        `<g class="gdBT bt${i}"><g transform="translate(${x} ${y}) scale(${0.86 * v.fs})">${gdRipeArt(v)}</g></g>`
+        `<g class="gdBT bt${i}"><g transform="translate(${x} ${y}) scale(${0.7 * v.fs})">${gdRipeArt(v)}</g></g>`
     ).join('');
   else
     inner = `<g class="gdBT bt0"><g transform="translate(64 30) rotate(-72) scale(1.05)">${veg === 'carrot' ? GDCARX : GDLEEKX}</g></g>`;
-  return ['0 0 130 90', GDBASKET0.replace('<path d="M14 44h102', inner + '<path d="M14 44h102')];
+  return ['0 0 130 90', GDBASKET_B + inner + GDBASKET_F];
 }
 function gdSproutSVG(veg) {
   const coty =
@@ -218,22 +257,22 @@ function gdSproutSVG(veg) {
       ? '<path d="M60 101Q56 60 74 30Q79 28 77 35Q63 66 65 101Z" fill="#6fbf8a"/><path d="M62 100Q60 64 76 32Q74 60 65 101z" fill="#4f9e6e"/>'
       : veg === 'carrot'
         ? '<path d="M60 101Q58 80 61 62" stroke="#6cc04a" stroke-width="5" stroke-linecap="round" fill="none"/><path d="M61 62Q36 40 8 40Q34 54 61 66Z" fill="#7cd04f"/><path d="M62 62Q88 38 114 36Q90 54 62 66Z" fill="#5fae38"/>'
-        : '<path d="M60 101Q56 74 62 52" stroke="#6cc04a" stroke-width="7" stroke-linecap="round" fill="none"/><path d="M62 98Q59 76 64 56" stroke="#57a63a" stroke-width="3" stroke-linecap="round" fill="none"/><path d="M61 54Q36 30 16 44Q30 70 61 56Z" fill="#7cd04f"/><path d="M61 56Q34 64 16 44Q34 70 61 56z" fill="#5fae38"/><path d="M58 54Q40 46 24 46" stroke="#b6ea8a" stroke-width="3" stroke-linecap="round" fill="none"/><path d="M63 54Q88 28 110 40Q98 68 63 56Z" fill="#7cd04f"/><path d="M63 56Q92 64 110 40Q94 68 63 56z" fill="#5fae38"/><path d="M66 53Q86 44 102 42" stroke="#b6ea8a" stroke-width="3" stroke-linecap="round" fill="none"/>';
+        : '<path d="M60 101Q56 74 62 52" stroke="#6cc04a" stroke-width="7" stroke-linecap="round" fill="none"/><path d="M62 98Q59 76 64 56" stroke="#57a63a" stroke-width="3" stroke-linecap="round" fill="none"/><path d="M61 54Q36 30 16 44Q30 70 61 56Z" fill="url(#gdgLeaf)"/><path d="M61 56Q34 64 16 44Q34 70 61 56z" fill="#2f7a38" opacity=".5"/><path d="M58 54Q40 46 24 46" stroke="#b6ea8a" stroke-width="3" stroke-linecap="round" fill="none"/><path d="M63 54Q88 28 110 40Q98 68 63 56Z" fill="url(#gdgLeaf)"/><path d="M63 56Q92 64 110 40Q94 68 63 56z" fill="#2f7a38" opacity=".5"/><path d="M66 53Q86 44 102 42" stroke="#b6ea8a" stroke-width="3" stroke-linecap="round" fill="none"/>';
   return `<g transform="translate(405 249) scale(1.583)"><g class="gdSp" style="transform-origin:60px 100px">${coty}</g></g>`;
 }
 function gdPlantSVG(veg) {
   const v = GDVEG[veg];
   if (v.fruit) {
     const leaf = (y, right, sc, i) =>
-      `<g transform="translate(${500 + (right ? 2 : -2)} ${y}) scale(${right ? -sc : sc} ${sc}) rotate(-12)"><g class="gdLeaf l${i}">${GDLEAF}</g></g>`;
-    return `<path class="gdStem" pathLength="1" d="M500 404C494 350 508 300 500 250S496 190 501 160" stroke="#6cc04a" stroke-width="10" stroke-linecap="round" fill="none"/>
-      ${GDF.map(([x, y]) => `<path class="gdStalk" pathLength="1" d="M500 ${y + 8}Q${(x + 500) / 2} ${y + 2} ${x} ${y}" stroke="#6cc04a" stroke-width="4" stroke-linecap="round" fill="none"/>`).join('')}
+      `<g transform="translate(${500 + (right ? 2 : -2)} ${y}) scale(${right ? -sc : sc} ${sc}) rotate(-12)"><g class="gdLeaf l${i}">${v.leaf}${i === 5 ? `<g transform="translate(15 -56) rotate(36) scale(.6)">${v.leaf}</g><g transform="translate(15 -56) rotate(128) scale(.5)">${v.leaf}</g>` : ''}</g></g>`;
+    return `<path class="gdStem" pathLength="1" d="M500 406C494 350 508 300 500 250S496 190 501 160" stroke="#3f8d42" stroke-width="13" stroke-linecap="round" fill="none"/><path class="gdStem" pathLength="1" d="M498 406C492 350 506 300 498 250S494 190 499 160" stroke="#8ed463" stroke-width="5" stroke-linecap="round" fill="none"/>
+      ${GDF.map(([x, y]) => `<path class="gdStalk" pathLength="1" d="M500 ${y + 8}Q${(x + 500) / 2} ${y + 2} ${x} ${y}" stroke="#55a648" stroke-width="5.5" stroke-linecap="round" fill="none"/>`).join('')}
       ${GDL.map(([y, r, sc], i) => leaf(y, r, sc, i)).join('')}${gdSproutSVG(veg)}
       ${GDF.map(([x, y], i) => `<g transform="translate(${x} ${y})"><g class="gdFl f${i}">${GDFLOWER(v.flower[0], v.flower[1])}</g></g>`).join('')}
       ${GDF.map(([x, y], i) => `<g transform="translate(${x} ${y + 16}) scale(${v.fs})"><g class="gdTm t${i}">${v.art}</g></g>`).join('')}`;
   }
   if (veg === 'carrot')
-    return `<g transform="translate(500 404)"><g class="gdRV"><g transform="scale(.8)">${GDCAR}</g></g></g>
+    return `${gdSproutSVG(veg)}<g transform="translate(500 404)"><g class="gdRV"><g transform="scale(.8)">${GDCAR}</g></g></g>
       ${[
         [-28, 0.9],
         [22, 0.95],
@@ -246,8 +285,8 @@ function gdPlantSVG(veg) {
           ([a, sc], i) =>
             `<g transform="translate(500 398) rotate(${a}) scale(${sc * 1.3})"><g class="gdLeaf l${i}">${GDFROND}</g></g>`
         )
-        .join('')}${gdSproutSVG(veg)}`;
-  return `<g transform="translate(500 404)"><g class="gdRV">${GDLEEKS}</g></g>
+        .join('')}`;
+  return `${gdSproutSVG(veg)}<g transform="translate(500 408)"><g class="gdHill">${GDHILL}</g></g><g transform="translate(500 404)"><g class="gdRV">${GDLEEKS}</g></g>
       ${[
         [-10, 0.6],
         [10, 0.65],
@@ -260,8 +299,7 @@ function gdPlantSVG(veg) {
           ([a, sc], i) =>
             `<g transform="translate(500 396) rotate(${a}) scale(${sc})"><g class="gdLeaf l${i}">${GDLEEKL}</g></g>`
         )
-        .join('')}${gdSproutSVG(veg)}
-      <g transform="translate(500 406)"><g class="gdHill">${GDHILL}</g></g>`;
+        .join('')}`;
 }
 function gdSetVeg() {
   if (GD.builtVeg === GD.veg) return;
@@ -273,60 +311,51 @@ function gdSetVeg() {
   gdW.classList.toggle('rootcrop', !v.fruit);
   if (v.fruit) {
     pl.style.setProperty('--raw', v.raw[0]);
-    pl.style.setProperty('--raw2', v.raw[1]);
     pl.style.setProperty('--ripe', v.ripe[0]);
-    pl.style.setProperty('--ripe2', v.ripe[1]);
   }
 }
 
-// behind the bed: a picket fence all the way along, and on wide screens a shed, trees and sunflowers
-const GDTREE = (x, s, fruit) =>
-  `<g transform="translate(${x} 484) scale(${s})"><path d="M-12 0Q-8 -50 -14 -90H14Q8 -50 14 0Z" fill="#a86f3d"/><path d="M4 0Q2 -50 2 -90H14Q8 -50 14 0Z" fill="#8b5a3c"/><path d="M-70 -100A38 38 0 0 1 -52 -162A48 48 0 0 1 34 -184A42 42 0 0 1 72 -118A34 34 0 0 1 36 -76H-44A34 34 0 0 1 -70 -100Z" fill="#6fbf57"/><path d="M34 -184A42 42 0 0 1 72 -118A34 34 0 0 1 36 -76H4Q58 -110 34 -184Z" fill="#5aa845"/><g fill="${fruit}"><circle cx="-38" cy="-122" r="8"/><circle cx="-8" cy="-156" r="8"/><circle cx="28" cy="-128" r="8"/><circle cx="-6" cy="-100" r="8"/><circle cx="46" cy="-98" r="7"/></g></g>`;
-const GDSUNFL = (x, h) =>
-  `<g transform="translate(${x} 484)"><path d="M0 0V${-h}" stroke="#5fae38" stroke-width="6"/><path d="M0 ${-h * 0.4}Q24 ${-h * 0.55} 34 ${-h * 0.36}Q16 ${-h * 0.26} 0 ${-h * 0.4}ZM0 ${-h * 0.55}Q-24 ${-h * 0.7} -34 ${-h * 0.5}Q-16 ${-h * 0.4} 0 ${-h * 0.55}Z" fill="#6cc04a"/><g transform="translate(0 ${-h})"><g fill="#ffd34d">${[...Array(12)].map((_, i) => `<ellipse cy="-21" rx="6.5" ry="12" transform="rotate(${i * 30})"/>`).join('')}</g><circle r="15" fill="#8b5a3c"/><circle r="9" fill="#74482f"/></g></g>`;
-const GDYARD = `<g class="gdNo"><g transform="translate(-210 484)"><path d="M-70 0V-104H70V0Z" fill="#d9694a"/><path d="M30 -104H70V0H30Z" fill="#c4573a"/><path d="M-84 -98L0 -160L84 -98L74 -88L0 -142L-74 -88Z" fill="#8b5a3c"/><path d="M-70 -92L0 -142L70 -92V-100H-70Z" fill="#d9694a"/><rect x="-24" y="-68" width="48" height="68" fill="#fff7e2"/><path d="M-24 -68L24 0M24 -68L-24 0" stroke="#d9694a" stroke-width="5"/><rect x="-24" y="-68" width="48" height="68" fill="none" stroke="#c4573a" stroke-width="5"/></g>
-  ${GDTREE(-40, 1.15, '#ef4b3f')}${GDTREE(1060, 1.25, '#ff9f3a')}${GDTREE(1330, 0.95, '#ef4b3f')}${GDTREE(-420, 0.95, '#ff9f3a')}
-  <path d="M-1000 442H2000V450H-1000ZM-1000 466H2000V474H-1000Z" fill="#eef2ee"/><g fill="#fff">${[...Array(100)].map((_, i) => `<path d="M${-1000 + i * 30} 486V436l7-9 7 9V486z"/>`).join('')}</g><g fill="#dde6dc">${[...Array(100)].map((_, i) => `<path d="M${-989 + i * 30} 486V431l3 5V486z"/>`).join('')}</g>
-  ${GDSUNFL(900, 128)}${GDSUNFL(948, 104)}${GDSUNFL(1180, 120)}${GDSUNFL(96, 118)}${GDSUNFL(54, 92)}</g>`;
-
 // ---------- the scene ----------
+const GDBOW = ['#ff7a85', '#ffb05e', '#ffe16b', '#8edb7a', '#7cc8f5', '#b79bf0'];
 function gdBuild() {
   if (GD.built) return;
   GD.built = true;
   gdS.innerHTML = `
-  <defs><radialGradient id="gdGlowG" gradientUnits="userSpaceOnUse" cx="770" cy="190" r="700"><stop offset="0" stop-color="#fff6b8" stop-opacity=".95"/><stop offset=".5" stop-color="#ffe98a" stop-opacity=".45"/><stop offset="1" stop-color="#ffe98a" stop-opacity="0"/></radialGradient></defs>
-  <rect x="-1000" y="-600" width="3000" height="1400" fill="#d6f0fb"/>
-  <g transform="translate(770 190)"><g id="gdSun" class="gdTool"><g id="gdRays" fill="#ffe58a">${[...Array(12)].map((_, i) => `<path d="M0 0L-8-72h16z" transform="rotate(${i * 30})"/>`).join('')}</g>
-    <circle r="52" fill="#ffd54a"/><path d="M44-22a52 52 0 0 1-58 72a52 52 0 0 0 58-72z" fill="#f7c331"/><ellipse cx="-20" cy="-22" rx="14" ry="8" fill="#fff3b8" transform="rotate(-30 -20 -22)"/>
-    <circle cx="-15" r="5" fill="#7a4a1a"/><circle id="gdEyeR" cx="15" r="5" fill="#7a4a1a"/><path d="M-14 14q14 12 28 0" stroke="#7a4a1a" stroke-width="5" stroke-linecap="round" fill="none"/><circle cx="-24" cy="14" r="6" fill="#ffab5e" opacity=".6"/><circle cx="24" cy="14" r="6" fill="#ffab5e" opacity=".6"/></g></g>
-  <g id="gdCloud1" class="gdCloud gdTool" fill="#fff"><circle cx="230" cy="160" r="30"/><circle cx="265" cy="145" r="38"/><circle cx="305" cy="162" r="28"/><rect x="230" y="160" width="78" height="30" rx="15"/></g>
-  <g id="gdCloud2" class="gdCloud c2 gdTool" fill="#fff" opacity=".9"><circle cx="500" cy="118" r="22"/><circle cx="528" cy="106" r="28"/><circle cx="558" cy="120" r="20"/><rect x="500" y="118" width="60" height="22" rx="11"/></g>
-  <g id="gdBow" class="gdNo" opacity="0" fill="none" stroke-width="17">${['#ff7a85', '#ffb05e', '#ffe16b', '#8edb7a', '#7cc8f5', '#b79bf0'].map((c, i) => `<path pathLength="1" stroke-dasharray="1" stroke="${c}" d="M${90 + i * 17} 470A${410 - i * 17} ${352 - i * 17} 0 0 1 ${910 - i * 17} 470"/>`).join('')}</g>
-  <path class="gdNo" d="M-1000 400H0Q160 300 330 380T680 360T1000 380H2000V900H-1000z" fill="#bfe6a8"/>
-  <path class="gdNo" d="M-1000 440H0Q220 380 460 430T1000 420H2000V900H-1000z" fill="#a5d88d"/>
-  ${GDYARD}
-  <rect class="gdNo" x="-1000" y="478" width="3000" height="1600" fill="#8cc97a"/><rect class="gdNo" x="-1000" y="478" width="3000" height="10" fill="#a9dc93"/>
-  <g fill="#7ab868" class="gdNo"><path d="M160 500l6-16 6 16z"/><path d="M880 520l6-16 6 16z"/><path d="M850 575l6-16 6 16z"/><path d="M150 590l6-16 6 16z"/></g>
+  <defs><radialGradient id="gdGlowG" gradientUnits="userSpaceOnUse" cx="760" cy="222" r="700"><stop offset="0" stop-color="#fff6b8" stop-opacity=".95"/><stop offset=".5" stop-color="#ffe98a" stop-opacity=".45"/><stop offset="1" stop-color="#ffe98a" stop-opacity="0"/></radialGradient>
+    <linearGradient id="gdgLeaf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a2dc64"/><stop offset="1" stop-color="#4aa447"/></linearGradient>
+    <radialGradient id="gdgRound" cx=".34" cy=".28" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset=".4" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#3a0c14" stop-opacity=".42"/></radialGradient>
+    <linearGradient id="gdgCarrot" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffa64a"/><stop offset=".5" stop-color="#f98a25"/><stop offset="1" stop-color="#e26f12"/></linearGradient>
+    <linearGradient id="gdgLeek" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fcf8f"/><stop offset=".3" stop-color="#e4f2cf"/><stop offset=".5" stop-color="#fbfcf0"/><stop offset="1" stop-color="#f3f1dc"/></linearGradient>
+    <linearGradient id="gdgLeekL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4f9f78"/><stop offset="1" stop-color="#8fd6a4"/></linearGradient>
+    <linearGradient id="gdgCan" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7db3f5"/><stop offset=".45" stop-color="#4b8fe6"/><stop offset="1" stop-color="#2f6cc4"/></linearGradient>
+    <radialGradient id="gdgSun" cx=".36" cy=".32" r=".75"><stop offset="0" stop-color="#fff2a6"/><stop offset=".5" stop-color="#ffd84a"/><stop offset="1" stop-color="#f7ae25"/></radialGradient>
+    ${GDBOW.map((c, i) => `<linearGradient id="gdgBow${i}" gradientUnits="userSpaceOnUse" x1="0" y1="290" x2="0" y2="392"><stop offset="0" stop-color="${c}"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')}</defs>
+  <g id="gdSunAt"><g id="gdSun" class="gdTool"><g transform="scale(.86)"><g fill="#ffc93a">${[...Array(12)].map((_, i) => `<path d="M-10-58Q0-62 10-58Q5-74 0-${i % 2 ? 78 : 88}Q-5-74-10-58Z" transform="rotate(${i * 30})"/>`).join('')}</g>
+    <circle r="54" fill="#f2a01e"/><circle r="51" cy="-1.5" fill="url(#gdgSun)"/><ellipse cx="-20" cy="-25" rx="14" ry="7" fill="#fff" opacity=".7" transform="rotate(-32 -20 -25)"/>
+    <circle cx="-17" cy="-1" r="6.5" fill="#6b3f14"/><circle cx="-15" cy="-3.5" r="2.2" fill="#fff"/><g id="gdEyeR" style="transform-box:fill-box;transform-origin:center"><circle cx="17" cy="-1" r="6.5" fill="#6b3f14"/><circle cx="19" cy="-3.5" r="2.2" fill="#fff"/></g><path d="M-14 14Q0 32 14 14Q0 19-14 14Z" fill="#a8432a" stroke="#6b3f14" stroke-width="3" stroke-linejoin="round"/><circle cx="-30" cy="13" r="7.5" fill="#ff8f5a" opacity=".55"/><circle cx="30" cy="13" r="7.5" fill="#ff8f5a" opacity=".55"/></g></g></g>
+  ${[
+    ['gdCloud1', 268, 150, 0.72, 'gdCloud'],
+    ['gdCloud2', 528, 112, 0.5, 'gdCloud c2'],
+  ]
+    .map(
+      ([id, x, y, k, cls]) =>
+        `<g id="${id}At"><g id="${id}" class="${cls} gdTool" fill="#fff"><g transform="translate(${x} ${y}) scale(${k})"><path d="M-84 24Q-108 22-106 0Q-102-20-76-18Q-68-50-32-46Q-12-70 20-54Q50-58 58-30Q92-36 100-8Q108 22 80 24Z"/><path d="M-84 24Q-108 22-106 0Q-60 14 0 8T100-8Q108 22 80 24Z" fill="#9fc6dd" opacity=".45"/></g></g></g>`
+    )
+    .join('')}
+  <g id="gdBow" class="gdNo" opacity="0" fill="none" stroke-width="18">${GDBOW.map((c, i) => `<path pathLength="1" stroke-dasharray="1" stroke="url(#gdgBow${i})" d="M${120 + i * 17} 392A${380 - i * 17} ${236 - i * 17} 0 0 1 ${880 - i * 17} 392"/>`).join('')}</g>
   <g id="gdBed" class="gdTool">
-    <rect x="258" y="420" width="484" height="158" rx="6" fill="#7fb36a" opacity=".55" transform="translate(10 10)"/>
-    <rect x="250" y="400" width="500" height="150" fill="#8b5a3c"/><rect x="250" y="470" width="500" height="80" fill="#74482f"/>
-    <g fill="#a87a5a"><ellipse cx="300" cy="450" rx="9" ry="6"/><ellipse cx="660" cy="520" rx="11" ry="7"/><ellipse cx="400" cy="525" rx="7" ry="5"/><ellipse cx="710" cy="440" rx="6" ry="4"/><ellipse cx="590" cy="455" rx="5" ry="4"/></g>
-    <g fill="#5f3a25"><ellipse cx="380" cy="470" rx="4" ry="3"/><ellipse cx="620" cy="430" rx="4" ry="3"/><ellipse cx="330" cy="530" rx="5" ry="3"/></g>
-    <g class="gdRoots" stroke="#f3e6c8" fill="none" stroke-linecap="round">
-      <g transform="translate(405 249) scale(1.583)" stroke-width="2.4"><path class="gdRoot r1" pathLength="1" d="M60 100q-2 18 4 34t-4 30"/><path class="gdRoot r1" pathLength="1" d="M61 112q-14 8-22 22"/><path class="gdRoot r1" pathLength="1" d="M63 118q14 6 20 20"/></g>
-      <path class="gdRoot r2" pathLength="1" stroke-width="3.5" d="M498 440q-40 20-70 60"/><path class="gdRoot r2" pathLength="1" stroke-width="3.5" d="M503 450q40 16 62 56"/>
-      <path class="gdRoot r3" pathLength="1" stroke-width="3" d="M440 482q-30 10-46 40"/><path class="gdRoot r3" pathLength="1" stroke-width="3" d="M555 492q26 6 40 34"/><path class="gdRoot r3" pathLength="1" stroke-width="3" d="M502 520q6 14-2 24"/>
+    <rect x="228" y="396" width="544" height="182" fill="#000" fill-opacity="0"/>
+    <g class="gdRoots" stroke="#f6e9cc" fill="none" stroke-linecap="round">
+      <g transform="translate(405 249) scale(1.583)" stroke-width="2.8"><path class="gdRoot r1" pathLength="1" d="M60 100q-2 18 4 34t-4 30"/><path class="gdRoot r1" pathLength="1" d="M61 112q-14 8-22 22"/><path class="gdRoot r1" pathLength="1" d="M63 118q14 6 20 20"/></g>
+      <path class="gdRoot r2" pathLength="1" stroke-width="4" d="M498 440q-40 20-70 60"/><path class="gdRoot r2" pathLength="1" stroke-width="4" d="M503 450q40 16 62 56"/>
+      <path class="gdRoot r3" pathLength="1" stroke-width="3" d="M440 482q-30 10-46 40"/><path class="gdRoot r3" pathLength="1" stroke-width="3" d="M555 492q26 6 40 34"/><path class="gdRoot r3" pathLength="1" stroke-width="3" d="M500 508q8 14 0 26"/>
     </g>
     <g id="gdHoles"></g>
-    <g id="gdWorm" class="gdTool"><path d="M640 500q10-14 22 0t22 0t20 0" stroke="#f4a3b4" stroke-width="11" stroke-linecap="round" fill="none"/><circle cx="704" cy="500" r="2.2" fill="#5a2a35"/><path d="M640 497q10-12 20-2" stroke="#ffd0da" stroke-width="3" stroke-linecap="round" fill="none"/></g>
-    <path d="M250 404q20-10 40-2t40 0t40-2t40 2t40-2t40 2t40-2t40 2t40-2t40 2t40-2t40 2t30-2v14H250z" fill="#a06a48"/>
-    <ellipse class="gdWet" cx="500" cy="410" rx="70" ry="10" fill="#5e3a26"/>
-    <g transform="translate(500 406)"><g class="gdHole"><ellipse rx="34" ry="11" fill="#4a2c1c"/><path d="M-34 1a34 11 0 0 1 68 0a34 7 0 0 0-68 0z" fill="#2f1b11"/></g></g>
-    <g transform="translate(410 408)"><g class="gdMound"><path d="M-40 0Q-34-20 0-20T40 0Z" fill="#a06a48"/><path d="M0-20Q32-20 40 0H14Q16-12 0-20z" fill="#8b5a3c"/><g fill="#74482f"><circle cx="-16" cy="-6" r="3"/><circle cx="8" cy="-11" r="2.5"/></g><path d="M-22-10q10-7 20-8" stroke="#c48a63" stroke-width="3" stroke-linecap="round" fill="none"/></g></g>
-    <g transform="translate(500 410)"><g class="gdHump"><path d="M-30 0Q-26-14 0-14T30 0Z" fill="#a06a48"/><path d="M0-14Q24-14 30 0H10Q12-8 0-14z" fill="#8b5a3c"/></g></g>
-    <rect x="236" y="380" width="28" height="186" rx="6" fill="#c98d55"/><rect x="236" y="380" width="10" height="186" rx="5" fill="#e0a96d"/>
-    <rect x="736" y="380" width="28" height="186" rx="6" fill="#c98d55"/><rect x="736" y="380" width="10" height="186" rx="5" fill="#e0a96d"/>
-    <rect x="236" y="544" width="528" height="22" rx="6" fill="#a86f3d"/><rect x="236" y="544" width="528" height="7" rx="3.5" fill="#c98d55"/>
+    <g id="gdWorm" class="gdTool"><path d="M636 502q12-17 26 0t26 0t24-2" stroke="#000" stroke-opacity="0" stroke-width="46" stroke-linecap="round" fill="none"/><path d="M636 502q12-17 26 0t26 0t24-2" stroke="#c9657d" stroke-width="17" stroke-linecap="round" fill="none"/><path d="M636 500q12-17 26 0t26 0t24-2" stroke="#ff9fb6" stroke-width="14" stroke-linecap="round" fill="none"/><path d="M664 496q-4 5-3 11M676 501q-4 4-4 10M690 494q-5 5-4 11" stroke="#d97991" stroke-width="2" stroke-linecap="round" fill="none"/><path d="M637 495q9-10 18-2" stroke="#ffd6e0" stroke-width="3.5" stroke-linecap="round" fill="none"/><circle cx="710" cy="495" r="3" fill="#fff"/><circle cx="711" cy="495" r="1.8" fill="#3a1a24"/><path d="M706 502q4 4 8 1" stroke="#8a3a50" stroke-width="1.8" stroke-linecap="round" fill="none"/></g>
+    <ellipse class="gdWet" cx="500" cy="409" rx="86" ry="11" fill="#3f2317"/>
+    <g transform="translate(500 406)"><g class="gdHole"><ellipse rx="38" ry="12" fill="#4a2a1b"/><path d="M-38 1a38 12 0 0 1 76 0a38 8 0 0 0-76 0z" fill="#2a160d"/></g></g>
+    <g transform="translate(410 408)"><g class="gdMound"><path d="M-44 2Q-38-14-20-18Q0-28 18-19Q38-14 44 2Z" fill="#a3694a"/><path d="M8-23Q36-16 44 2H16Q20-12 8-23Z" fill="#6f412a" opacity=".5"/><path d="M-28-8Q-16-18-2-19" stroke="#cf9a74" stroke-width="3.5" stroke-linecap="round" fill="none"/><g fill="#6f412a"><circle cx="-16" cy="-5" r="3"/><circle cx="6" cy="-10" r="2.5"/></g></g></g>
+    <g transform="translate(500 410)"><g class="gdHump"><path d="M-34 0Q-28-15 0-16T34 0Z" fill="#a3694a"/><path d="M4-16Q28-14 34 0H12Q14-9 4-16Z" fill="#6f412a" opacity=".45"/><path d="M-20-6Q-10-12 0-12" stroke="#cf9a74" stroke-width="3" stroke-linecap="round" fill="none"/></g></g>
   </g>
   <g id="gdPlant" style="transform-box:view-box;transform-origin:500px 404px"></g>
   <rect id="gdGlow" x="-1000" y="-600" width="3000" height="1400" fill="url(#gdGlowG)" opacity="0" pointer-events="none"/>
@@ -336,15 +365,15 @@ function gdBuild() {
         `<g transform="translate(${x} ${y}) scale(${s})"><g class="gdBl b${i}"><path d="M0 0v24" stroke="#5fae38" stroke-width="4" stroke-linecap="round"/>${GDFLOWER(c[0], c[1])}</g></g>`
     )
     .join('')}</g>
-  <path d="M797 470h8v66l-4 6-4-6z" fill="#c98d55"/><path d="M801 470h4v66l-4 6z" fill="#a86f3d"/><ellipse cx="801" cy="539" rx="16" ry="4" fill="rgba(40,90,40,.35)"/>
-  <g class="gdNo" fill="rgba(40,90,40,.35)">${Object.keys(GDSHADE)
+  <g class="gdNo" fill="rgba(28,84,46,.42)">${Object.keys(GDSHADE)
     .map(
       k =>
-        `<ellipse id="gdSh_${k}" class="gdSh" cx="${GDHOME[k].x}" cy="${GDSHADE[k][0]}" rx="${GDSHADE[k][1]}" ry="9"/>`
+        `<ellipse id="gdSh_${k}" class="gdSh" rx="${GDSHADE[k][1]}" ry="11"/>`
     )
     .join('')}</g>
   <g id="gdMine"></g>
   <g id="gdMovers"></g>`;
+  gdPlace();
   // taps in play time
   $('#gdSun').addEventListener('pointerdown', () => {
     ac();
@@ -398,6 +427,36 @@ function gdBuild() {
     noiseBurst(0.05, 0.06);
   });
 }
+// look at the garden the way this screen needs: which part of it shows, and where the sun, clouds and tools are
+function gdPlace() {
+  const tall = gdW.offsetHeight > gdW.offsetWidth,
+    V = tall ? GDVIEW.tall : GDVIEW.wide,
+    [x, y, w, h] = V.box,
+    k = Math.min(gdW.offsetWidth / w, gdW.offsetHeight / h) || 1,
+    left = x + w / 2 - gdW.offsetWidth / k / 2,
+    bottom = y + h / 2 + gdW.offsetHeight / k / 2,
+    move = (id, a, b) => $(id).setAttribute('transform', `translate(${a} ${b})`);
+  [gdS, $('#gdBack')].forEach(v => v.setAttribute('viewBox', V.box.join(' ')));
+  gdW.classList.toggle('tall', tall);
+  GD.sun = V.sun;
+  move('#gdSunAt', ...V.sun);
+  $('#gdHalo').setAttribute('cx', V.sun[0]);
+  $('#gdHalo').setAttribute('cy', V.sun[1]);
+  move('#gdCloud1At', ...V.clouds[0]);
+  move('#gdCloud2At', ...V.clouds[1]);
+  move('#gdCorL', left, bottom + 16);
+  move('#gdCorR', 2 * x + w - left, bottom + 16);
+  for (const n in GDSHADE) {
+    [GDHOME[n].x, GDHOME[n].y] = V[n];
+    $('#gdSh_' + n).setAttribute('cx', GDHOME[n].x);
+    $('#gdSh_' + n).setAttribute('cy', GDHOME[n].y + GDSHADE[n][0]);
+  }
+}
+addEventListener('resize', () => {
+  if (theme !== 'garden' || !GD.built) return;
+  gdPlace();
+  if (!GD.busy && !GD.ending) for (const n in GD.tools) gdPut(GD.tools[n], { ...GDHOME[n] });
+});
 function gdBloomSpots() {
   const C = [
     ['#ff8fb1', '#e66a91'],
@@ -406,8 +465,9 @@ function gdBloomSpots() {
     ['#ffd34d', '#f2b81f'],
     ['#ff9f5a', '#e9803a'],
   ];
-  const xs = [290, 330, 370, 410, 590, 630, 670, 710, 160, 200, 800, 850, 180, 830];
-  return xs.map((x, i) => [x, i < 8 ? 396 : i < 12 ? 500 : 560, C[i % 5], i < 8 ? 0.9 : 1.1]);
+  // eight along the bed, eight in the grass in front of it
+  const xs = [284, 330, 376, 420, 580, 624, 670, 714, 262, 330, 398, 466, 534, 602, 670, 738];
+  return xs.map((x, i) => [x, i < 8 ? 384 : 592 + (i % 2) * 14, C[i % 5], i < 8 ? 1.25 : 1.6]);
 }
 // screen point -> scene point
 function gdPt(e) {
@@ -661,7 +721,7 @@ function gdDirt(x, y, n) {
       g: 900,
       life: 0.7,
       r: 3 + Math.random() * 3,
-      c: ['#a06a48', '#8b5a3c', '#74482f'][i % 3],
+      c: ['#bd8460', '#8a5638', '#5a3322'][i % 3],
     });
 }
 function gdPetals(x, y, n, c) {
@@ -682,10 +742,10 @@ function gdPetals(x, y, n, c) {
 // ---------- the tools ----------
 function gdTools() {
   const t = GD.tools;
-  t.can = gdPut(gdMk('can', 140, 'gdTool'), GDHOME.can);
-  t.trowel = gdPut(gdMk('trowel', 110, 'gdTool'), GDHOME.trowel);
-  t.packet = gdPut(gdMk(gdPacketArt(GD.veg), 64, 'gdTool'), GDHOME.packet);
-  t.basket = gdPut(gdMk(gdBasketArt(GD.veg), 124, 'gdTool'), GDHOME.basket);
+  t.can = gdPut(gdMk('can', GDW.can, 'gdTool'), GDHOME.can);
+  t.trowel = gdPut(gdMk('trowel', GDW.trowel, 'gdTool'), GDHOME.trowel);
+  t.packet = gdPut(gdMk(gdPacketArt(GD.veg), GDW.packet, 'gdTool'), GDHOME.packet);
+  t.basket = gdPut(gdMk(gdBasketArt(GD.veg), GDW.basket, 'gdTool'), GDHOME.basket);
   Object.values(t).forEach(m =>
     m.addEventListener('pointerdown', e => {
       e.stopPropagation();
@@ -711,7 +771,7 @@ async function gdSunBeam(g) {
   );
   for (let i = 0; i < 5; i++)
     gdAt(i * 90, () =>
-      gdEmit({ x: 730 - i * 50, y: 240 + i * 40, vx: -120, vy: 110, life: 0.9, r: 8, c: '#fff3b8', star: 1 })
+      gdEmit({ x: GD.sun[0] - 40 - i * 45, y: GD.sun[1] + 44 + i * 32, vx: -120, vy: 110, life: 0.9, r: 8, c: '#fff3b8', star: 1 })
     );
   tone(784, 0, 0.3, 'sine', 0.06);
   tone(988, 0.12, 0.3, 'sine', 0.05);
@@ -720,11 +780,11 @@ async function gdSunBeam(g) {
 async function gdWater(g, ms) {
   const can = GD.tools.can;
   await g(gdWake(can));
-  await g(gdHop(can, { x: GDP.x - 110, y: GDP.y - 150, r: 0 }, 600));
+  await g(gdHop(can, { x: GDP.x - 134, y: GDP.y - 156, r: 0 }, 600));
   await g(gdTo(can, { r: 32 }, 360));
-  // spout tip, in scene units: the spout end is (138,22) of the 150x110 drawing, drawn 140 wide
+  // spout tip, in scene units: the spout end is (138,22) of the 150x110 drawing
   const a = (32 * Math.PI) / 180,
-    k = 140 / 150,
+    k = GDW.can / 150,
     sx = (138 - 75) * k,
     sy = (22 - 55) * k,
     tx = can.p.x + sx * Math.cos(a) - sy * Math.sin(a),
@@ -764,9 +824,9 @@ async function sgDig(g) {
     hole = gdQ('.gdHole'),
     mound = gdQ('.gdMound');
   await g(gdWake(tr));
-  await g(gdHop(tr, { x: GDP.x + 6, y: GDP.y - 60, r: 70 }, 620));
+  await g(gdHop(tr, { x: GDP.x + 4, y: GDP.y - 82, r: 70 }, 620));
   for (let k = 0; k < 2; k++) {
-    await g(gdTo(tr, { y: GDP.y - 30, r: 80 }, 160, 'ease-in'));
+    await g(gdTo(tr, { y: GDP.y - 48, r: 80 }, 160, 'ease-in'));
     gdDig();
     gdDirt(GDP.x, GDP.y, 10);
     hole.animate([{ transform: `scale(${k * 0.6})` }, { transform: `scale(${0.6 + k * 0.4})` }], {
@@ -774,10 +834,10 @@ async function sgDig(g) {
       fill: 'forwards',
       easing: GDSPRING,
     });
-    await g(gdTo(tr, { x: GDP.x - 40, y: GDP.y - 70, r: 20 }, 240, 'ease-out'));
+    await g(gdTo(tr, { x: GDP.x - 60, y: GDP.y - 88, r: 20 }, 240, 'ease-out'));
     gdPop(mound, k * 0.6, 0.6 + k * 0.4, 320);
     tone(500 + k * 120, 0, 0.08, 'sine', 0.05);
-    await g(gdTo(tr, { x: GDP.x + 6, y: GDP.y - 60, r: 70 }, 200, 'ease-in-out'));
+    await g(gdTo(tr, { x: GDP.x + 4, y: GDP.y - 82, r: 70 }, 200, 'ease-in-out'));
   }
   await gdHome(g, tr, GDHOME.trowel);
 }
@@ -789,7 +849,7 @@ async function sgSeed(g) {
   // tip the packet so its open top points down at the hole, a shake, and one seed slides out
   const PR = -150,
     ar = (PR * Math.PI) / 180,
-    dd = 41 - 6,
+    dd = 43, // from the packet's middle to its open top
     ox = dd * Math.sin(ar),
     oy = -dd * Math.cos(ar),
     OP = { x: GDP.x, y: GDP.y - 70 };
@@ -899,13 +959,18 @@ async function sgGrow(g, first) {
     );
   if (st)
     await g(
-      st.animate(
-        [
-          { strokeDashoffset: from, opacity: 1 },
-          { strokeDashoffset: to, opacity: 1 },
-        ],
-        { duration: 800, easing: 'ease-out', fill: 'forwards' }
-      ).finished
+      Promise.all(
+        [...gdS.querySelectorAll('.gdStem')].map(
+          p =>
+            p.animate(
+              [
+                { strokeDashoffset: from, opacity: 1 },
+                { strokeDashoffset: to, opacity: 1 },
+              ],
+              { duration: 800, easing: 'ease-out', fill: 'forwards' }
+            ).finished
+        )
+      )
     );
   else await g(gdWait(500));
   for (const i of first ? [0, 1, 2] : [3, 4, 5]) {
@@ -946,7 +1011,7 @@ async function sgFlowers(g) {
   await g(gdWait(400));
 }
 async function sgBee(g) {
-  const bee = gdPut(gdMk('bee', 56), { x: 80, y: 250, r: 0 });
+  const bee = gdPut(gdMk('bee', 72), { x: 80, y: 250, r: 0 });
   const buzz = () => {
     for (let k = 0; k < 6; k++) tone(200 + Math.random() * 30, k * 0.05, 0.05, 'sawtooth', 0.012);
   };
@@ -1011,10 +1076,6 @@ async function sgRipen(g) {
       duration: 900,
       fill: 'forwards',
     });
-    tm.querySelector('.ts').animate([{ fill: v.raw[1] }, { fill: v.mid[1] }, { fill: v.ripe[1] }], {
-      duration: 900,
-      fill: 'forwards',
-    });
     tone([523, 659, 784, 880, 1047][i], 0.1, 0.2, 'sine', 0.06);
     await g(gdWait(220));
   }
@@ -1034,8 +1095,8 @@ async function sgHarvest(g) {
     gdPut(m, { x, y: y + 16, s: 1 });
     sweep(600, 1000, 0.08, 'sine', 0.07);
     await g(
-      gdHop(m, { x: bk.p.x + ((bx - 65) * 124) / 130, y: bk.p.y + ((by - 45) * 124) / 130, r: 200 }, 520, {
-        arc: 0.5,
+      gdHop(m, { x: bk.p.x + ((bx - 65) * GDW.basket) / 130, y: bk.p.y + ((by - 45) * GDW.basket) / 130, r: 200 }, 520, {
+        arc: 0.36,
         quiet: i > 0,
       })
     );
@@ -1107,7 +1168,7 @@ async function sgWorm(g) {
   );
 }
 async function sgBug(g) {
-  const b = gdPut(gdMk('bug', 34), { x: 60, y: 200, r: 30 });
+  const b = gdPut(gdMk('bug', 42), { x: 60, y: 200, r: 30 });
   // a ladybug lands on the leek, walks down a leaf, and flies away
   for (let k = 0; k < 6; k++) tone(300 + Math.random() * 30, k * 0.05, 0.05, 'sawtooth', 0.01);
   await g(gdHop(b, { x: 492, y: 236, r: 180 }, 900, { arc: 0.3, quiet: true }));
@@ -1134,10 +1195,10 @@ async function sgBig(g) {
       [430, 60],
       [570, 120],
     ]) {
-      await g(gdHop(tr, { x, y: 368, r }, 420, { arc: 0.15 }));
+      await g(gdHop(tr, { x, y: 344, r }, 420, { arc: 0.15 }));
       gdDig();
       gdDirt(500, 404, 8);
-      await g(gdTo(tr, { x: x + (x < 500 ? 28 : -28), y: 388 }, 200, 'ease-out'));
+      await g(gdTo(tr, { x: x + (x < 500 ? 28 : -28), y: 366 }, 200, 'ease-out'));
     }
     gdPop(gdQ('.gdHill'), 0, 1, 500);
     gdBg(gdHome(g, tr, GDHOME.trowel));
@@ -1170,8 +1231,11 @@ async function sgPull(g) {
   gdDirt(500, 404, 14);
   sweep(300, 900, 0.2, 'sine', 0.1);
   gdQ('.gdRoots').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, fill: 'forwards' });
+  // the heaped soil falls back into the bed as the leek comes out
+  const hill = gdQ('.gdHill');
+  if (hill) hill.animate([{ opacity: 1 }, { transform: 'scale(.6,0)', opacity: 0 }], { duration: 110, fill: 'forwards' });
   await g(
-    pl.animate([{ transform: 'none' }, { transform: 'translateY(-170px)' }], {
+    pl.animate([{ transform: 'none' }, { transform: 'translateY(-135px)' }], {
       duration: 420,
       easing: 'cubic-bezier(.2,1.4,.5,1)',
       fill: 'forwards',
@@ -1185,7 +1249,7 @@ async function sgPull(g) {
   await g(
     pl.animate(
       [
-        { transform: 'translateY(-170px)' },
+        { transform: 'translateY(-135px)' },
         { transform: `translate(${dx / 2}px,${dy / 2 - 260}px) rotate(-40deg) scale(.7)` },
         { transform: `translate(${dx}px,${dy}px) rotate(-75deg) scale(.4)`, opacity: 0.2 },
       ],
@@ -1242,8 +1306,8 @@ function gdSunshine() {
     setTimeout(
       () =>
         gdEmit({
-          x: 770 - Math.random() * 60,
-          y: 200 + Math.random() * 40,
+          x: GD.sun[0] - Math.random() * 60,
+          y: GD.sun[1] + Math.random() * 40,
           vx: -140 - Math.random() * 120,
           vy: 90 + Math.random() * 120,
           life: 1.4,
@@ -1286,7 +1350,7 @@ function gdRain(cl) {
         vx: -20,
         vy: 160,
         g: 700,
-        life: 0.9,
+        life: gdW.classList.contains('tall') ? 1.1 : 0.9,
         r: 3.5,
         c: 'rgba(110,180,245,.9)',
         drop: 1,
@@ -1333,6 +1397,7 @@ function gdPlayWatch() {
   const t0 = performance.now();
   clearInterval(GPL.watch);
   GPL.watch = setInterval(() => {
+    gdW.classList.toggle('live', gdLive());
     if (gdLive()) GPL.on = true;
     else if (GPL.on) gdPlayStop();
     else if (performance.now() - t0 > 20000) clearInterval(GPL.watch);
@@ -1340,6 +1405,7 @@ function gdPlayWatch() {
 }
 function gdPlayStop() {
   clearInterval(GPL.watch);
+  gdW.classList.remove('live');
   GPL.timers.forEach(clearTimeout);
   const was = GPL.on;
   Object.assign(GPL, { on: false, pid: null, timers: [], busy: 0, can: null });
@@ -1362,7 +1428,7 @@ function gdPlantFlower(x, y, quiet) {
     s = 0.95 + Math.max(0, (y - 480) / 160) * 0.7 + Math.random() * 0.25,
     g = document.createElementNS(GDNS, 'g');
   g.setAttribute('transform', `translate(${x.toFixed(0)} ${(y - 24 * s).toFixed(0)}) scale(${s.toFixed(2)})`);
-  g.innerHTML = `<g class="gdMy"><path d="M0 0v24" stroke="#5fae38" stroke-width="4" stroke-linecap="round"/><path d="M0 20Q-12 18-14 8Q-3 9 0 20Z" fill="#6cc04a"/>${GDFLOWER(c[0], c[1])}</g>`;
+  g.innerHTML = `<g class="gdMy"><path d="M0 0v24" stroke="#3f8d42" stroke-width="4.5" stroke-linecap="round"/><path d="M0 22Q-15 20-18 6Q-3 8 0 22Z" fill="url(#gdgLeaf)"/>${GDFLOWER(c[0], c[1])}</g>`;
   mine.appendChild(g);
   g.firstChild.animate(
     [{ transform: 'scale(0) rotate(-100deg)' }, { transform: 'scale(1.3) rotate(10deg)', offset: 0.65 }, { transform: 'none' }],
@@ -1391,7 +1457,7 @@ function gdFlowerTap(f) {
 // ---------- butterflies ----------
 function gdFlutter(x, y) {
   if (gdS.querySelectorAll('.gdToy').length > 12) return;
-  const m = gdMk('fly', 46, 'gdToy'),
+  const m = gdMk('fly', 56, 'gdToy'),
     d = Math.random() < 0.5 ? -1 : 1,
     keys = [{ transform: `translate(${x}px,${y}px) scale(.2)` }];
   for (let k = 1; k <= 6; k++)
@@ -1417,7 +1483,7 @@ function gdDigAt(x, y, sure) {
   y = Math.max(428, Math.min(526, y));
   const h = document.createElementNS(GDNS, 'g'),
     holes = $('#gdHoles');
-  h.innerHTML = `<g transform="translate(${x} ${y})"><g><ellipse rx="25" ry="19" fill="#4a2c1c"/><path d="M-25 1a25 19 0 0 1 50 0a25 14 0 0 0-50 0z" fill="#2f1b11"/></g></g>`;
+  h.innerHTML = `<g transform="translate(${x} ${y})"><g><ellipse rx="27" ry="21" fill="#a3694a"/><ellipse cy="1.5" rx="24" ry="18" fill="#331b10"/><path d="M-24 2a24 18 0 0 1 48 0a24 13 0 0 0-48 0z" fill="#1d0e07"/></g></g>`;
   if (holes.childElementCount > 14) holes.firstElementChild.remove();
   holes.appendChild(h);
   h.firstChild.firstChild.animate([{ transform: 'scale(.2)' }, { transform: 'scale(1.15)' }, { transform: 'none' }], 260);
@@ -1471,7 +1537,7 @@ function gdWormLeap() {
 // ---------- the watering can ----------
 function gdPour(m, k) {
   const a = (m.p.r * Math.PI) / 180,
-    q = 140 / 150,
+    q = GDW.can / 150,
     sx = 63 * q,
     sy = -33 * q,
     tx = m.p.x + sx * Math.cos(a) - sy * Math.sin(a),
@@ -1588,9 +1654,9 @@ function gdAlone(k) {
       } else if (k === 'trowel') {
         const x = 330 + Math.random() * 320,
           y = 450 + Math.random() * 50;
-        await g(gdHop(m, { x, y: y - 40, r: 60 }, 480));
+        await g(gdHop(m, { x, y: y - 56, r: 60 }, 480));
         gdDigAt(x, y, true);
-        await g(gdTo(m, { y: y - 70, r: 20 }, 220));
+        await g(gdTo(m, { y: y - 88, r: 20 }, 220));
         gdBack('trowel');
       } else if (k === 'packet') {
         await g(gdHop(m, { x: 500, y: 520, r: 150 }, 480));
@@ -1655,6 +1721,7 @@ function gdClasses(n) {
 }
 function gdApply(n) {
   gdBuild();
+  gdPlace();
   gdSetVeg();
   GD.tok++;
   GD.busy = 0;
@@ -1691,7 +1758,11 @@ function gdRun(to) {
     } catch (e) {
       if (e !== 'gdstop' && !(e && e.name === 'AbortError')) console.error(e);
     } finally {
-      if (tok === GD.tok) GD.busy = 0;
+      if (tok === GD.tok) {
+        GD.busy = 0;
+        // the screen may have been turned while the tools were out
+        if (!GD.ending) for (const n in GD.tools) gdPut(GD.tools[n], { ...GDHOME[n], s: 1 });
+      }
     }
   })();
 }
@@ -1795,8 +1866,8 @@ async function gdBloomEnd(g) {
       tone(523 * Math.pow(2, [0, 2, 4, 7, 9][k % 5] / 12) * (k > 9 ? 2 : 1), 0, 0.2, 'triangle', 0.05);
     })
   );
-  const f1 = gdPut(gdMk('fly', 50), { x: 60, y: 330, r: 10 }),
-    f2 = gdPut(gdMk('fly', 42), { x: 960, y: 250, r: -10 });
+  const f1 = gdPut(gdMk('fly', 60), { x: 60, y: 330, r: 10 }),
+    f2 = gdPut(gdMk('fly', 52), { x: 960, y: 250, r: -10 });
   await g(gdWait(500));
   gdBg(
     (async () => {
@@ -1853,6 +1924,7 @@ function gdEnding(perfect, mode) {
     return 900;
   }
   app.classList.add('biting');
+  gdW.classList.add('live');
   gdApply(10);
   const g = gdGuard(GD.tok);
   gdAt(200, () => {
@@ -1999,11 +2071,7 @@ function playGarden() {
 
 registerChannel('garden', {
   name: 'Garden',
-  thumb: `<rect width="160" height="100" fill="#d6f0fb"/><circle cx="134" cy="20" r="11" fill="#ffd54a"/><path d="M0 70Q50 54 90 66T160 62V100H0z" fill="#a5d88d"/><rect y="80" width="160" height="20" fill="#8cc97a"/>
-    <rect x="30" y="66" width="100" height="26" fill="#8b5a3c"/><rect x="30" y="78" width="100" height="14" fill="#74482f"/><rect x="27" y="62" width="6" height="32" rx="2" fill="#c98d55"/><rect x="127" y="62" width="6" height="32" rx="2" fill="#c98d55"/>
-    <path d="M80 66V28" stroke="#6cc04a" stroke-width="3" stroke-linecap="round"/><g fill="#7cd04f"><ellipse cx="70" cy="52" rx="10" ry="4"/><ellipse cx="90" cy="44" rx="10" ry="4"/><ellipse cx="71" cy="36" rx="8" ry="3.5"/></g>
-    <g fill="#ef4b3f"><circle cx="72" cy="46" r="5"/><circle cx="89" cy="51" r="5"/><circle cx="84" cy="32" r="4.5"/></g><path d="M80 70q-6 6-10 12M80 70q6 6 9 12" stroke="#f3e6c8" stroke-width="1.5" fill="none"/>
-    <path d="M104 86q4-5 8 0t8 0" stroke="#f4a3b4" stroke-width="3" stroke-linecap="round" fill="none"/>`,
+  thumb: `<defs><linearGradient id="gtS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6cc0ea"/><stop offset=".62" stop-color="#fdf3cf"/></linearGradient></defs><rect width="160" height="100" fill="url(#gtS)"/><path d="M0 50Q30 38 66 48T130 44T160 46V70H0Z" fill="#b3d9b0"/><g transform="translate(134 24)"><path d="M15 0L20 0M10.6 10.6L14.1 14.1M0 15L0 20M-10.6 10.6L-14.1 14.2M-15 0L-20 0M-10.6 -10.6L-14.2 -14.1M-0 -15L-0 -20M10.6 -10.6L14.1 -14.2" stroke="#ffc93a" stroke-width="4.5" stroke-linecap="round"/><circle r="12.5" fill="#ffd84a"/><circle cx="-4" cy="-1" r="1.7" fill="#6b3f14"/><circle cx="4" cy="-1" r="1.7" fill="#6b3f14"/><path d="M-4 3.500q4 4 8 0" stroke="#6b3f14" stroke-width="1.6" fill="none" stroke-linecap="round"/></g><path d="M0 48H160V51H0ZM0 58H160V61H0Z" fill="#d5e2ea"/><path d="M-2 66V44l4-4 4 4V66zM9 66V44l4-4 4 4V66zM20 66V44l4-4 4 4V66zM136 66V44l4-4 4 4V66zM147 66V44l4-4 4 4V66zM158 66V44l4-4 4 4V66z" fill="#fff"/><path d="M0 64H160V100H0Z" fill="#7cc256"/><rect x="28" y="59" width="104" height="34" fill="#6f412a"/><path d="M28 76H132V93H28Z" fill="#54301f"/><path d="M28 62Q40 56 54 59T80 58T106 59T132 60V66H28Z" fill="#a3694a"/><path d="M80 66q-8 8-18 14M80 68q8 6 16 14M80 66q2 10-1 18" stroke="#f6e9cc" stroke-width="2" stroke-linecap="round" fill="none"/><path d="M108 82q4-6 8 0t8-1" stroke="#ff9fb6" stroke-width="4.5" stroke-linecap="round" fill="none"/><rect x="23" y="53" width="8" height="43" rx="2" fill="#d99e62"/><rect x="129" y="53" width="8" height="43" rx="2" fill="#d99e62"/><rect x="25" y="89" width="110" height="8" rx="2" fill="#c98a50"/><path d="M80 62Q78 40 80 12" stroke="#3f8d42" stroke-width="4.5" stroke-linecap="round" fill="none"/><g fill="#5fb14e"><path d="M80 52Q62 40 48 50Q62 62 80 52ZM80 44Q98 32 112 42Q98 54 80 44ZM80 32Q64 20 52 29Q64 40 80 32ZM80 24Q94 13 106 21Q95 32 80 24Z"/></g><g fill="#f2493b"><circle cx="66" cy="42" r="7"/><circle cx="95" cy="34" r="7"/><circle cx="68" cy="22" r="6"/><circle cx="82" cy="13" r="5.5"/></g><g fill="#fff" opacity=".65"><circle cx="64" cy="39.5" r="1.8"/><circle cx="93" cy="31.5" r="1.8"/><circle cx="66" cy="20" r="1.6"/></g><path d="M4 76Q9 64 15 76" stroke="#2f67b8" stroke-width="3" fill="none"/><path d="M3 74H16L17.5 90Q17.5 93 14 93H5Q1.5 93 1.5 90Z" fill="#4b8fe6"/><path d="M15 84L25 73" stroke="#2f67b8" stroke-width="3.5" stroke-linecap="round"/>`,
   label: 'Garden cam 9',
   lead: 'Listen carefully and help the garden grow!',
   get win() {
