@@ -53,9 +53,9 @@
 .dwMtn.volcano .snow{transform:translateY(-30px) scale(.6);opacity:0}
 .dwMtn.shake{animation:dwShake .07s linear 8;transform-box:fill-box}
 @keyframes dwShake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
-.dwMtn .glow{animation:dwGlow 1.6s ease-in-out infinite alternate}
+.dwMtn.volcano .glow{animation:dwGlow 1.6s ease-in-out infinite alternate}
 @keyframes dwGlow{to{fill:#ffe066}}
-.dwMtn .wisp{transform-box:fill-box;transform-origin:50% 100%;animation:dwWisp 3.2s ease-out infinite}
+.dwMtn .wisp{transform-box:fill-box;transform-origin:50% 100%}.dwMtn.volcano .wisp{animation:dwWisp 3.2s ease-out infinite}
 @keyframes dwWisp{0%{transform:translateY(6px) scale(.5);opacity:0}25%{opacity:.85}100%{transform:translateY(-26px) scale(1.4);opacity:0}}
 /* palms; toy cars in play time */
 .dwPalm{position:absolute;z-index:1;pointer-events:none}

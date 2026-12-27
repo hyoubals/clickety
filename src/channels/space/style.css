@@ -22,8 +22,8 @@
 @keyframes sbBeam{0%{opacity:.9;transform:scale(.3)}100%{opacity:0;transform:scale(1.4)}}
 .sb-bkLed{animation:sbBlink 1.6s infinite}.sb-bkLed.sb-b2{animation-delay:.5s}.sb-bkLed.sb-b3{animation-delay:1s}
 @keyframes sbBlink{50%{opacity:.35}}
-.sb-target{transform-box:fill-box;transform-origin:50% 50%;animation:sbTgt 1s ease-in-out infinite;opacity:0;pointer-events:none}
-.sb-working .sb-target{opacity:1}
+.sb-target{transform-box:fill-box;transform-origin:50% 50%;opacity:0;pointer-events:none}
+.sb-working .sb-target{opacity:1;animation:sbTgt 1s ease-in-out infinite}
 @keyframes sbTgt{50%{transform:scale(1.06)}}
 .sb-spark,#sbArm,#sbTether{pointer-events:none}
 .sb-boltIn{transform-box:fill-box;transform-origin:50% 50%}
@@ -31,7 +31,7 @@
 .sb-jet{opacity:0;transition:opacity .2s}.sb-jets .sb-jet{opacity:1;animation:sbJet .09s infinite alternate}
 @keyframes sbJet{to{opacity:.6}}
 #sbAstroWrap,#sbAstroWrap2{cursor:pointer}
-#sbFront{opacity:0;transition:opacity .5s;pointer-events:none}#sbFront.sb-show{opacity:1}
+#sbFront{opacity:0;transition:opacity .5s;pointer-events:none}#sbFront.sb-show{opacity:1}#sbFront:not(.sb-show) *{animation-play-state:paused!important}
 #sbAstroWrap,#sbAstroWrap2,#sbArm{transition:opacity .4s}#sbAstroWrap.sb-gone,#sbAstroWrap2.sb-gone,#sbArm.sb-gone{opacity:0;pointer-events:none}
 #sbTether{transition:opacity .6s}#sbTether.sb-gone{opacity:0}
 .sb-wide-only{opacity:0;transition:opacity 1.2s}.sb-wide .sb-wide-only{opacity:1}

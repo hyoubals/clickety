@@ -51,6 +51,37 @@ const store = {
   },
 };
 
+// ---------- tablets that can't keep up ----------
+// How smoothly the rewards play is watched. If the screen misses its beat through three of them, the app
+// goes easy on the tablet for the rest of the day (LITE): the drawn effects are a little less sharp, and the
+// background holds still while the cards are up. Nothing about the trials changes.
+let LITE = store.get('liteDay', '') === new Date().toDateString();
+const canvasScale = max => (LITE ? 1 : Math.min(max, window.devicePixelRatio || 1));
+let paceBad = 0;
+function goLite() {
+  LITE = true;
+  store.set('liteDay', new Date().toDateString());
+  document.getElementById('app').classList.add('lite');
+  dispatchEvent(new Event('resize')); // the canvases take their size again
+}
+function watchPace() {
+  if (LITE) return;
+  const t0 = performance.now();
+  let last = t0,
+    n = 0,
+    slow = 0;
+  requestAnimationFrame(function step(t) {
+    const d = t - last;
+    last = t;
+    if (document.hidden || d > 1000) return; // put away for a moment: this one doesn't count
+    n++;
+    if (d > 45) slow++;
+    if (t - t0 < 2400) return requestAnimationFrame(step);
+    if (slow > n * 0.35 && ++paceBad >= 3) goLite();
+  });
+}
+if (LITE) document.getElementById('app').classList.add('lite');
+
 const shuffle = a => {
   a = a.slice();
   for (let i = a.length - 1; i > 0; i--) {
@@ -934,6 +965,7 @@ function feed(b) {
   G.lock = true;
   b.classList.add('served');
   renderPips(true);
+  watchPace();
   const said = CH().reward(b);
   cardsDown(380);
   const g = G,

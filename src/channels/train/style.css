@@ -13,18 +13,9 @@
 #trainWorld.city #trSky{opacity:.45}
 #trainWorld.under #trSky,#trainWorld.under #trHills{visibility:hidden}
 #trHills{position:absolute;left:0;right:0;top:var(--hz,17%);width:100%;height:14%;transform:translateY(-92%);pointer-events:none}
-/* #trSlab is the ground, a long strip tilted away from us from its near edge */
 /* six of these stacked, back to front: see inScene() in channel.js */
 .trScene{position:absolute;left:50%;bottom:var(--gb,-60px);width:4000px;height:3400px;margin-left:-2000px;transform-style:preserve-3d;
   transform:scale3d(var(--k,4.4),var(--k,4.4),var(--k,4.4));transform-origin:50% 100%}
-#trSlab{position:absolute;inset:0;transform-style:preserve-3d;transform:rotateX(var(--tilt,73deg));transform-origin:50% 100%}
-#trTurf{position:absolute;left:0;width:100%;top:-680px;height:4080px;transform-style:preserve-3d}
-#trTurf i{position:absolute;display:block}
-#trSlab::after{content:'';position:absolute;left:0;right:0;top:-680px;height:1430px;background:linear-gradient(#dff3ff 0 680px,rgba(223,243,255,0) 1430px);pointer-events:none;transform:translateZ(1px)}
-#trainWorld.city #trSlab::after{background:linear-gradient(#ffe7c6 0 680px,rgba(255,231,198,0) 1430px)}
-#trBed{position:absolute;left:1940px;width:120px;top:0;height:100%;background:#b9a27f;transform:translateZ(.5px)}
-#trTies{position:absolute;left:1950px;width:100px;top:-34px;height:3434px;will-change:transform;background:repeating-linear-gradient(0deg,#7a5534 0 10px,transparent 10px 34px);transform:translateZ(1px)}
-#trRails{position:absolute;left:1962px;width:76px;top:0;height:100%;border-left:6px solid #8a93a6;border-right:6px solid #8a93a6;box-sizing:border-box;transform:translateZ(2px)}
 .trScene .trO{position:absolute;left:0;top:0;transform-style:preserve-3d}
 .trScene .trFl{position:absolute;transform:translateZ(1.5px)}
 /* upright things face us; the channel puts their feet on the ground (upright() in channel.js) */
@@ -40,16 +31,13 @@
 /* a wave: the arm goes up from the shoulder (its top) and swings side to side; bags are in the other hand */
 .trScene .trWave .arm{animation:trWv .42s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 12%}
 @keyframes trWv{from{transform:rotate(-168deg)}to{transform:rotate(-126deg)}}
-.trScene .trMoo svg{animation:trMooA .9s ease-in-out}
-@keyframes trMooA{30%,70%{transform:translateY(-8px) rotate(-4deg)}}
-.trScene .trSheep{cursor:pointer;-webkit-tap-highlight-color:transparent}
+#trGround,#trLand{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
 .trScene .trPuff{position:absolute;width:40px;height:40px;border-radius:50%;background:radial-gradient(circle,#fff,#e9eef5 60%,rgba(233,238,245,0) 72%);pointer-events:none}
 #trW [data-tap]{cursor:pointer;-webkit-tap-highlight-color:transparent}
 /* the ends of the tower blocks, square across the track */
 .trScene .trPic{position:absolute;transform-style:preserve-3d}
 .trScene .trPic canvas{position:absolute;display:block;will-change:transform}
 .trScene .trLn{will-change:transform}
-.trScene .trWall{position:absolute;bottom:0;transform-origin:50% 100%;transform:rotateX(-90deg)}
 .trScene .trTl{width:90px;height:90px;left:-45px;background:radial-gradient(circle,#fff6d2 0 9px,rgba(255,200,100,.5) 13px,rgba(255,184,77,.18) 26px,rgba(255,184,77,0) 44px)}
 /* inside the tunnel: dim at the edges; and the glare of coming out into the light */
 #trDark,#trGlare{position:absolute;inset:0;pointer-events:none;opacity:0;z-index:4}

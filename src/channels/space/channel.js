@@ -939,6 +939,9 @@ function sbFrame(now) {
       r();
     }
   }
+  // when she is only floating, every second frame is plenty
+  const busy = V.tw || V.ctw || V.rtw || V.ttw || V.reach.m || V.shake || now - V.wobT < 1500;
+  if ((V.odd = !V.odd) && !busy) return;
   const bob = reduce ? 0 : Math.sin(now / 650) * 7 * pose.s,
     rot = pose.r + (reduce ? 0 : Math.sin(now / 900));
   const TR = `translate(${pose.x} ${pose.y + bob}) rotate(${rot}) scale(${pose.s})`;
@@ -956,8 +959,9 @@ function sbFrame(now) {
   );
 }
 (function sbLoop(now) {
+  if (theme !== 'space') return setTimeout(sbLoop, 100); // resting while another channel is on
   requestAnimationFrame(sbLoop);
-  if (theme === 'space' && now) sbFrame(now);
+  if (now) sbFrame(now);
 })();
 // her right arm: a two-bone reach drawn in screen space, narrowing as it reaches into the scene
 function sbArm(now, c, sn, bob) {

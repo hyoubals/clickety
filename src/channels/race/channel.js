@@ -1199,23 +1199,28 @@ function raceStand() {
   st.dataset.w = W;
   let seed = 11,
     fans = '',
+    k = 0,
     posts = '';
   const rnd = m => (seed = (seed * 16807) % 2147483647) % m;
-  for (let row = 0; row < 3; row++)
+  // each row is three groups that hop one after another, so a cheer moves 9 things and not hundreds
+  for (let row = 0; row < 3; row++) {
+    const hop = ['', '', ''];
     for (let x = 10 + row * 5; x < W - 4; x += 20) {
       if (rnd(9) === 0) continue; // an empty seat
       const c = FAN_COL[rnd(7)],
         y = 46 + row * 20,
         skin = FAN_SKIN[rnd(5)],
         up = rnd(3);
-      fans += `<g class="fan" transform="translate(${x} ${y})"><g>${
+      hop[k++ % 3] += `<g transform="translate(${x} ${y})">${
         up === 0
           ? `<path d="M-6 6L-10 -9M6 6L10 -9" stroke="${skin}" stroke-width="3.4" stroke-linecap="round"/>`
           : up === 1
             ? `<path d="M6 6L11 -8" stroke="${skin}" stroke-width="3.4" stroke-linecap="round"/><path d="M11 -9V-22L22 -18L11 -13" fill="${FAN_COL[rnd(7)]}" stroke="#ddd" stroke-width="1"/>`
             : ''
-      }<path d="M-8 16V8Q-8 2 0 2T8 8V16Z" fill="${c}"/><circle cy="-4" r="6.2" fill="${skin}"/><path d="M-6.4 -4A6.4 6.4 0 0 1 6.4 -4Q0 -8 -6.4 -4Z" fill="${FAN_HAIR[rnd(5)]}"/></g></g>`;
+      }<path d="M-8 16V8Q-8 2 0 2T8 8V16Z" fill="${c}"/><circle cy="-4" r="6.2" fill="${skin}"/><path d="M-6.4 -4A6.4 6.4 0 0 1 6.4 -4Q0 -8 -6.4 -4Z" fill="${FAN_HAIR[rnd(5)]}"/></g>`;
     }
+    fans += hop.map((h, i) => `<g class="fans f${i}">${h}</g>`).join('');
+  }
   for (let b = 0; b < n; b++) {
     const c = ['#ff5e7e', '#ffd23f', '#4cc9f0'][b % 3];
     posts += `<rect x="${b * 120 + 57}" y="14" width="5" height="70" fill="#8d86c4"/><path d="M${b * 120 + 60} 0V14" stroke="#ddd" stroke-width="2.4"/><path d="M${b * 120 + 60} 0l15 4-15 4z" fill="${c}"/>`;

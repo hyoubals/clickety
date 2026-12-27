@@ -249,3 +249,5 @@ details.exp summary{font-weight:700;cursor:pointer}
 #rvQrCap{font-weight:700;font-size:18px;margin:10px 0 2px}
 #rvQrBox .qHint{margin:0 0 8px}
 #rvQrBox .row{margin-top:8px}
+/* a tablet that can't keep up (LITE in game-a.js): the background holds still while the cards are up */
+#app.lite.trialOn.cardsUp #world *,#app.lite.trialOn.cardsUp #dinoWorld *,#app.lite.trialOn.cardsUp #robotWorld *,#app.lite.trialOn.cardsUp #spaceWorld *{animation-play-state:paused}

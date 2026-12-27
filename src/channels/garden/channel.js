@@ -649,7 +649,7 @@ function gdEmit(o) {
 function gdLoop(now) {
   const dt = Math.min(0.05, (now - (gdLast || now)) / 1000);
   gdLast = now;
-  const d = devicePixelRatio || 1,
+  const d = canvasScale(2),
     m = gdS.getScreenCTM(),
     wr = gdW.getBoundingClientRect();
   if (!m || !wr.width) {

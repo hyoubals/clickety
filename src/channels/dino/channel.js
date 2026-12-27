@@ -239,7 +239,7 @@ const DW_WIDE = {
     car: [444, 96],
   };
 function dwLayout() {
-  const dpr = Math.min(2, window.devicePixelRatio || 1),
+  const dpr = canvasScale(2),
     W = dwC.clientWidth,
     H = dwC.clientHeight,
     T = H > W ? DW_TALL : DW_WIDE,
@@ -988,7 +988,7 @@ function dvHit(cx, cy) {
 function dvLoop(now) {
   const W = dwEl.clientWidth,
     H = dwEl.clientHeight,
-    d = Math.min(2, devicePixelRatio || 1);
+    d = canvasScale(2);
   if (dvFx.width !== Math.round(W * d)) {
     dvFx.width = Math.round(W * d);
     dvFx.height = Math.round(H * d);
