@@ -25,8 +25,7 @@ const TRAIN_RIDE = (() => {
     trHills = $('#trHills'),
     trDark = $('#trDark'),
     trGlare = $('#trGlare'),
-    trTurf = $('#trTurf'),
-    trTies = $('#trTies'),
+    trGround = $('#trGround'),
     trFx = $('#trFx'),
     trJob = $('#trJob');
   const VH = 820,
@@ -141,7 +140,8 @@ const TRAIN_RIDE = (() => {
   // straight at their spot in front of the camera, facing it, with their feet LIFT clear of the
   // ground's layers, so a platform doesn't cut through them (see inScene).
   const LIFT = 3.2;
-  let tilt = (CAM0[1] * Math.PI) / 180;
+  let tilt = (CAM0[1] * Math.PI) / 180,
+    cam = CAM0;
   const onGround = (x, y, z, rot) =>
     `translate3d(0,${G_H}px,0) rotateX(var(--tilt,73deg)) translate3d(${x}px,${-y}px,${z}px) rotateZ(${rot || 0}rad)`;
   const upright = (x, y, z) => {
@@ -152,6 +152,10 @@ const TRAIN_RIDE = (() => {
   };
   function place(o) {
     o.dirty = false;
+    if (o.land || o.tower) {
+      landDirty = true;
+      return;
+    }
     if (o.hide) {
       o.el.style.display = 'none';
       return;
@@ -169,11 +173,19 @@ const TRAIN_RIDE = (() => {
       }
     }
   }
-  // Six scenes stacked back to front, each sorted by depth only within itself: the ground (#trSlab);
+  // Six scenes stacked back to front, each sorted by depth only within itself: the ground (a canvas);
   // far and flat things (fields, mountains, the city, a turn's tracks); the tunnel; the mountain's
-  // face (later the station's arches); the countryside's upright drawings; and #trW with the train
+  // face (later the station's arches); the countryside's upright drawings (a canvas); and #trW with the train
   // and the stops. They are kept apart because, to sort by depth, Chrome cuts a drawing where
   // another's plane passes through it, and one drawn big then loses pieces.
+  // The camera looks along the track, so of a box on the right only its left side shows, and the other way
+  // round; of one on the track (the train, its load) neither does.
+  function unseen(el, x) {
+    el.querySelectorAll('.bxL,.bxR').forEach(f => {
+      const left = f.classList.contains('bxL');
+      if (left ? x < TRACK + 45 : x > TRACK - 45) f.remove();
+    });
+  }
   let scene = trW; // where add() puts things
   function inScene(root, fn) {
     const was = scene;
@@ -195,28 +207,249 @@ const TRAIN_RIDE = (() => {
     });
     paints.length = 0;
     scene.appendChild(el);
+    if (cls !== 'trTurned') unseen(el, x);
     const o = { el, x, y, z: z || 0, up: !!el.querySelector(':scope > .trBb') };
     objs.push(o);
     place(o);
     return o;
   }
+  // ---------- the countryside: every tree, house and animal in one picture ----------
+  // There are about 150 of them in view. As elements each was a layer of its own, which budget tablets
+  // can't keep up with, so they are painted on #trLand, back to front, and only when something moved.
+  // Each is painted once from its SVG at about the size it is seen, and that picture is used again.
+  let landDirty = true,
+    inTown = false,
+    showTrack = true, // hidden while the train goes round the turn, which has its own
+    spritePx = 0;
+  const land = [],
+    towers = [],
+    sprites = new Map(),
+    svgBox = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  // paints a simple SVG drawing (g, path, rect, circle, ellipse; fill, stroke, opacity, transform)
+  function paintSvg(g, node, st) {
+    for (const n of node.children) {
+      const a = k => n.getAttribute(k),
+        num = k => +a(k) || 0,
+        s = {
+          fill: a('fill') || st.fill,
+          stroke: a('stroke') || st.stroke,
+          w: +(a('stroke-width') || st.w),
+          cap: a('stroke-linecap') || st.cap,
+          join: a('stroke-linejoin') || st.join,
+          o: st.o * +(a('opacity') || 1),
+        };
+      g.save();
+      (a('transform') || '').replace(/(\w+)\(([^)]*)\)/g, (_, f, v) => {
+        const [x, y, z] = v.split(/[\s,]+/).map(Number);
+        if (f === 'translate') g.translate(x, y || 0);
+        if (f === 'scale') g.scale(x, y === undefined ? x : y);
+        if (f === 'rotate') {
+          g.translate(y || 0, z || 0);
+          g.rotate((x * Math.PI) / 180);
+          g.translate(-(y || 0), -(z || 0));
+        }
+      });
+      if (n.tagName === 'g') paintSvg(g, n, s);
+      else {
+        let p = new Path2D();
+        if (n.tagName === 'path') p = new Path2D(a('d'));
+        else if (n.tagName === 'circle') p.arc(num('cx'), num('cy'), num('r'), 0, 7);
+        else if (n.tagName === 'ellipse') p.ellipse(num('cx'), num('cy'), num('rx'), num('ry'), 0, 0, 7);
+        else if (n.tagName === 'rect') {
+          const x = num('x'),
+            y = num('y'),
+            w = num('width'),
+            h = num('height'),
+            c = Math.min(num('rx'), w / 2, h / 2);
+          p.moveTo(x + c, y);
+          p.arcTo(x + w, y, x + w, y + h, c);
+          p.arcTo(x + w, y + h, x, y + h, c);
+          p.arcTo(x, y + h, x, y, c);
+          p.arcTo(x, y, x + w, y, c);
+          p.closePath();
+        }
+        g.globalAlpha = s.o;
+        if (s.fill !== 'none') {
+          g.fillStyle = s.fill;
+          g.fill(p);
+        }
+        if (s.stroke !== 'none') {
+          g.strokeStyle = s.stroke;
+          g.lineWidth = s.w;
+          g.lineCap = s.cap;
+          g.lineJoin = s.join;
+          g.stroke(p);
+        }
+      }
+      g.restore();
+    }
+  }
+  const PAD = 6; // room round a drawing for what sticks out of its box
+  function sprite(o, scale) {
+    const res = Math.pow(2, Math.max(-2, Math.min(3, Math.ceil(Math.log2(scale) - 0.25)))),
+      key = res + o.svg;
+    let c = sprites.get(key);
+    if (c) return c;
+    if (spritePx > 9e6) {
+      sprites.clear();
+      spritePx = 0;
+    }
+    c = document.createElement('canvas');
+    c.width = Math.ceil((o.w + PAD * 2) * res);
+    c.height = Math.ceil((o.h + PAD * 2) * res);
+    c.res = res;
+    spritePx += c.width * c.height;
+    const g = c.getContext('2d');
+    g.scale(res, res);
+    g.translate(PAD, PAD);
+    svgBox.innerHTML = o.svg;
+    paintSvg(g, svgBox, { fill: '#000', stroke: 'none', w: 1, cap: 'butt', join: 'miter', o: 1 });
+    sprites.set(key, c);
+    return c;
+  }
+  // where a spot in the world (py ahead of the camera's end of the ground, z up) is on the screen, and its scale
+  function project(x, py, z) {
+    const [k, , P, po, gb] = cam,
+      c = Math.cos(tilt),
+      sn = Math.sin(tilt),
+      s = P / (P - Math.min((z * c - py * sn) * k, P * 0.93)),
+      oy = (VH * po) / 100;
+    return { py, s: s * k, x: landW / 2 + (x - TRACK) * k * s, y: oy + (VH - gb - (py * c + z * sn) * k - oy) * s };
+  }
+  function onScreen(o) {
+    const [x, py] = view(o);
+    if (py < -400 || py > G_H || (((o.z || 0) + LIFT) * Math.cos(tilt) - py * Math.sin(tilt)) * cam[0] > cam[2] * 0.93) return null;
+    return project(x, py, (o.z || 0) + LIFT);
+  }
+  let landW = 0,
+    landK = 1;
+  // The ground's surface: plain stripes of grass or, in the city, paving and roads. It slides by up to one
+  // BLOCK and starts again.
+  function drawGround() {
+    const g = trGround.getContext('2d'),
+      off = dist % BLOCK,
+      strip = (x, y, w, h, c, z = 0, by = off) => {
+        const y0 = Math.max(-150, y - by),
+          y1 = y + h - by;
+        if (y1 < y0) return;
+        const a = project(x, y0, z),
+          b = project(x + w, y0, z),
+          d = project(x + w, y1, z),
+          e = project(x, y1, z);
+        g.fillStyle = c;
+        g.beginPath();
+        g.moveTo(a.x, a.y);
+        g.lineTo(b.x, b.y);
+        g.lineTo(d.x, d.y);
+        g.lineTo(e.x, e.y);
+        g.fill();
+      },
+      rows = f => [0, 1, 2, 3, 4, 5].forEach(b => f(b * BLOCK));
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, trGround.width, trGround.height);
+    g.setTransform(landK, 0, 0, landK, 0, 0);
+    const all = G_H + BLOCK + off;
+    if (!inTown) {
+      strip(0, 0, 4000, all, '#8fc75a');
+      rows(y => [170, 510].forEach(d => strip(0, y + d, 4000, 170, '#86bf52')));
+    } else {
+      // paving, a road with kerbs each side of the railway, and a cross street every block
+      strip(0, 0, 4000, all, '#c9bbac');
+      for (const x of [TRACK - 358, TRACK + 222]) {
+        strip(x, 0, 136, all, '#efe8dc');
+        strip(x + 8, 0, 120, all, '#6f727c');
+      }
+      rows(y => {
+        strip(0, y + 532, 4000, 148, '#efe8dc');
+        strip(0, y + 540, 4000, 132, '#6f727c');
+      });
+    }
+    if (showTrack) {
+      // the track: its bed, the ties (they slide by one repeat and start again) and the rails
+      strip(TRACK - 60, 0, 120, G_H, '#b9a27f', 0.5, 0);
+      for (let y = 0; y < G_H; y += 34) strip(TRACK - 50, y, 100, 10, '#7a5534', 1, dist % 34);
+      for (const x of [-38, 32]) strip(TRACK + x, 0, 6, G_H, '#8a93a6', 2, 0);
+    }
+    // haze over the far end
+    const at = py => project(TRACK, py, 1).y,
+      top = at(G_H + BLOCK),
+      low = at(G_H - 750),
+      haze = g.createLinearGradient(0, top, 0, low),
+      rgb = inTown ? '255,231,198' : '223,243,255';
+    haze.addColorStop(0, `rgb(${rgb})`);
+    for (let i = 0; i <= 8; i++) haze.addColorStop(Math.min(1, (at(G_H - (750 * i) / 8) - top) / (low - top)), `rgba(${rgb},${1 - i / 8})`);
+    strip(0, G_H - 750, 4000, BLOCK + 750, haze, 1, 0);
+    if (inTown) drawTowers(g);
+  }
+  function drawLand(t) {
+    landDirty = false;
+    drawGround();
+    const g = trLand.getContext('2d');
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, trLand.width, trLand.height);
+    const seen = [];
+    for (const o of land) {
+      const p = o.hide ? null : onScreen(o);
+      if (!p || p.y - (o.h + PAD) * p.s > VH || p.y < 0 || Math.abs(p.x - landW / 2) > landW / 2 + o.w * p.s) continue;
+      p.o = o;
+      seen.push(p);
+    }
+    seen.sort((a, b) => b.py - a.py);
+    for (const p of seen) {
+      const o = p.o,
+        c = sprite(o, p.s * landK),
+        m = o.moo ? (t - o.moo) / 900 : 1; // a tapped animal hops
+      let up = 0;
+      if (m < 1) {
+        landDirty = true;
+        up = Math.max(0, Math.min(1, m / 0.3, (1 - m) / 0.3));
+        up = up * up * (3 - 2 * up);
+      }
+      g.setTransform(landK * p.s, 0, 0, landK * p.s, landK * p.x, landK * p.y);
+      if (up) {
+        g.translate(0, -8 * up - o.h / 2);
+        g.rotate(-0.07 * up);
+        g.translate(0, o.h / 2);
+      }
+      g.drawImage(c, -o.w / 2 - PAD, -o.h - PAD, c.width / c.res, c.height / c.res);
+    }
+  }
+  function addLand([svg, w, h], x, y, animal) {
+    const o = { land: true, svg, w, h, x, y, z: 0, animal };
+    land.push(o);
+    objs.push(o);
+    landDirty = true;
+    return o;
+  }
+  function gone(o) {
+    if (o.el) return o.el.remove();
+    const from = o.tower ? towers : land;
+    from.splice(from.indexOf(o), 1);
+    landDirty = true;
+  }
   function drop(o) {
-    o.el.remove();
+    gone(o);
     const i = objs.indexOf(o);
     if (i >= 0) objs.splice(i, 1);
   }
   // sh: half the width of its shadow on the ground (the sun is behind us, to the left)
+  // art() is for the countryside's canvas: [drawing, width, height]; bb() makes the same into an element
+  const art = (svg, w, h, sh) => [
+    (sh ? `<ellipse cx="${w / 2 + sh * 0.3}" cy="${h - 1}" rx="${sh}" ry="${sh * 0.24}" fill="#1d3a12" opacity=".26"/>` : '') + svg,
+    w,
+    h,
+  ];
   const bb = (svg, w, h, sh) =>
-    `<div class="trBb" style="width:${w}px;height:${h}px;left:${-w / 2}px"><svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${sh ? `<ellipse cx="${w / 2 + sh * 0.3}" cy="${h - 1}" rx="${sh}" ry="${sh * 0.24}" fill="#1d3a12" opacity=".26"/>` : ''}${svg}</svg></div>`;
-  // a box: w across, l along the track, h tall; colours: top, side, end, other side
+    `<div class="trBb" style="width:${w}px;height:${h}px;left:${-w / 2}px"><svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${art(svg, w, h, sh)[0]}</svg></div>`;
+  // a box: w across, l along the track, h tall; colours: top, side, end, other side. The end facing away
+  // from us is never seen, so it isn't made; unseen() also takes out the sides that face away.
   // extra: drawn on its top; near: an SVG drawn on the end facing us
   function box(w, l, h, c, extra, near) {
     const [top, side, end, side2] = c;
     return `<div class="trBox" style="left:${-w / 2}px;top:${-l / 2}px;width:${w}px;height:${l}px">
   <i style="width:${w}px;height:${h}px;top:${l}px;left:0;background:${end};transform-origin:0 0;transform:rotateX(90deg)">${near ? `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="display:block;transform:scaleY(-1)">${near}</svg>` : ''}</i>
-  <i style="width:${w}px;height:${h}px;top:0;left:0;background:${end};transform-origin:0 0;transform:rotateX(90deg)"></i>
-  <i style="width:${h}px;height:${l}px;left:0;top:0;background:${side};transform-origin:0 0;transform:rotateY(-90deg)"></i>
-  <i style="width:${h}px;height:${l}px;left:${w}px;top:0;background:${side2 || side};transform-origin:0 0;transform:rotateY(-90deg)"></i>
+  <i class="bxL" style="width:${h}px;height:${l}px;left:0;top:0;background:${side};transform-origin:0 0;transform:rotateY(-90deg)"></i>
+  <i class="bxR" style="width:${h}px;height:${l}px;left:${w}px;top:0;background:${side2 || side};transform-origin:0 0;transform:rotateY(-90deg)"></i>
   <i style="width:${w}px;height:${l}px;left:0;top:0;background:${top};transform:translateZ(${h}px)">${extra || ''}</i></div>`;
   }
   // A big picture, painted once (at res times its size) in pieces of at most 500 by 500, which the
@@ -253,55 +486,56 @@ const TRAIN_RIDE = (() => {
 
   // ---------- art ----------
   const TREE = s => {
+    s = Math.round(s * 10) / 10; // few sizes, so their pictures can be shared
     const [dk, md, lt] = [
       ['#2f8037', '#43a047', '#6cc060'],
       ['#3b8a3a', '#57a83f', '#86c95c'],
       ['#2b7a4b', '#3d9a5f', '#69bd7e'],
     ][Math.floor(R() * 3)];
-    return bb(
+    return art(
       `<g transform="scale(${s})"><path d="M27 92L28.5 62L20 52L23 50L30 57L37 48L40 50L32.5 62L34 92Z" fill="#7a5534"/><path d="M31 92L31 60L32.5 62L34 92Z" fill="#5f4026"/><g fill="${dk}"><circle cx="16" cy="46" r="15"/><circle cx="44" cy="46" r="15"/><circle cx="30" cy="52" r="15"/></g><g fill="${md}"><circle cx="30" cy="25" r="20"/><circle cx="15" cy="38" r="14"/><circle cx="43" cy="37" r="14"/><circle cx="29" cy="42" r="14"/></g><g fill="${lt}"><circle cx="23" cy="19" r="10"/><circle cx="12" cy="33" r="6"/><circle cx="37" cy="30" r="5"/></g></g>`,
       60 * s,
       92 * s,
       25 * s
     );
   };
-  const PINE = s =>
-    bb(
+  const PINE = (z, s = Math.round(z * 10) / 10) =>
+    art(
       `<g transform="scale(${s})"><rect x="20" y="80" width="8" height="14" fill="#6b4a2d"/><path d="M24 34L48 82H0Z" fill="#23683a"/><path d="M24 18L43 58H5Z" fill="#2c7a43"/><path d="M24 0L38 34H10Z" fill="#378d4e"/><path d="M24 34L11 62L3 76L0 82H14L20 60ZM24 18L13 42L5 58H15L20 42ZM24 0L16 20L10 34H17Z" fill="#fff" opacity=".12"/></g>`,
       48 * s,
       94 * s,
       21 * s
     );
   const HOUSE = c =>
-    bb(
+    art(
       `<rect x="54" y="8" width="9" height="20" fill="#a34a3a"/><rect x="6" y="40" width="68" height="46" fill="${c}"/><rect x="50" y="40" width="24" height="46" fill="#000" opacity=".07"/><path d="M0 45L40 6L80 45L74 48L40 15L6 48Z" fill="#9c3227"/><path d="M6 46L40 13L74 46Z" fill="#c8483a"/><circle cx="40" cy="33" r="6" fill="#fff3c9"/><rect x="33" y="60" width="15" height="26" rx="1" fill="#6d4a30"/><circle cx="45" cy="74" r="1.3" fill="#ffd23f"/><g fill="#fff"><rect x="11" y="54" width="17" height="17"/><rect x="53" y="54" width="17" height="17"/></g><g fill="#8fd0f5"><path d="M13 56h5.5v6H13zM20.5 56H26v6h-5.5zM13 64h5.5v5H13zM20.5 64H26v5h-5.5zM55 56h5.5v6H55zM62.5 56H68v6h-5.5zM55 64h5.5v5H55zM62.5 64H68v5h-5.5z"/></g><g fill="#4fa547"><circle cx="13" cy="84" r="6"/><circle cx="22" cy="85" r="5"/><circle cx="60" cy="85" r="5"/><circle cx="68" cy="84" r="6"/></g><g fill="#ff7aa8"><circle cx="12" cy="82" r="1.8"/><circle cx="21" cy="84" r="1.8"/><circle cx="67" cy="82" r="1.8"/></g>`,
       80,
       86,
       42
     );
   const BARN = () =>
-    bb(
+    art(
       `<path d="M8 100V46L26 18L60 4L94 18L112 46V100Z" fill="#b8392f"/><path d="M76 11L94 18L112 46V100H76Z" fill="#000" opacity=".1"/><path d="M4 50L23 16L60 0L97 16L116 50L110 52L93 22L60 8L27 22L10 52Z" fill="#6e2b25"/><rect x="38" y="54" width="44" height="46" fill="#8f2b23"/><path d="M38 54H82V100H38ZM38 54L82 100M82 54L38 100M60 54V100" fill="none" stroke="#fff" stroke-width="3"/><rect x="50" y="24" width="20" height="18" fill="#5a2019"/><path d="M50 24H70V42H50Z" fill="none" stroke="#fff" stroke-width="2.5"/>`,
       120,
       100,
       62
     );
   const COW = () =>
-    bb(
+    art(
       `<g fill="#e9e4dc"><rect x="13" y="36" width="5" height="16" rx="2"/><rect x="39" y="36" width="5" height="16" rx="2"/></g><g fill="#fff"><rect x="19" y="36" width="5" height="16" rx="2"/><rect x="33" y="36" width="5" height="16" rx="2"/><path d="M8 27Q8 16 20 16H42Q52 16 51 28Q50 41 40 41H18Q8 41 8 27Z"/></g><path d="M8 24q-6 6-3 16" fill="none" stroke="#e9e4dc" stroke-width="2.5"/><g fill="#33302e"><path d="M16 17q10-2 11 6t-8 8q-9-1-3-14zM36 24q8-2 9 5t-7 8q-8-3-2-13z"/></g><path d="M22 41h9v3q-4.5 3-9 0z" fill="#f6b3c8"/><path d="M46 14Q48 8 55 9Q63 10 62 20Q61 30 53 29Q45 27 46 14Z" fill="#fff"/><path d="M46 14l-6-2 5-3zM62 13l5-3-1 6z" fill="#33302e"/><ellipse cx="57" cy="25" rx="6.5" ry="4.5" fill="#f6b3c8"/><circle cx="52" cy="17" r="1.6" fill="#222"/><circle cx="59" cy="17" r="1.6" fill="#222"/>`,
       66,
       52,
       25
     );
   const SHEEP = () =>
-    bb(
+    art(
       `<g fill="#4a4542"><rect x="13" y="26" width="4" height="11" rx="1.5"/><rect x="28" y="26" width="4" height="11" rx="1.5"/></g><g fill="#fdfaf3"><circle cx="13" cy="19" r="9"/><circle cx="23" cy="15" r="10"/><circle cx="32" cy="20" r="9"/><circle cx="22" cy="23" r="9"/></g><ellipse cx="41" cy="15" rx="5.5" ry="7" fill="#4a4542"/><circle cx="40" cy="9" r="4" fill="#fdfaf3"/><circle cx="43" cy="14" r="1.2" fill="#fff"/>`,
       48,
       37,
       17
     );
   const FLOWERS = () =>
-    bb(
+    art(
       `<ellipse cx="30" cy="22" rx="28" ry="5" fill="#6fb244"/>` +
         [0, 1, 2, 3, 4, 5, 6]
           .map(i => {
@@ -314,25 +548,25 @@ const TRAIN_RIDE = (() => {
       24
     );
   const BUSH = () =>
-    bb(
+    art(
       '<g fill="#3c8f40"><circle cx="13" cy="19" r="11"/><circle cx="40" cy="19" r="11"/><circle cx="27" cy="15" r="14"/></g><g fill="#5bb053"><circle cx="11" cy="15" r="7"/><circle cx="24" cy="9" r="8"/><circle cx="38" cy="15" r="6"/></g>',
       52,
       30,
       25
     );
-  const TUFT = () => bb('<path d="M2 14Q6 6 3 1Q9 5 9 11Q11 4 15 2Q13 8 15 12Q19 6 23 6Q19 10 21 14Z" fill="#5fa73c"/>', 24, 14);
+  const TUFT = () => art('<path d="M2 14Q6 6 3 1Q9 5 9 11Q11 4 15 2Q13 8 15 12Q19 6 23 6Q19 10 21 14Z" fill="#5fa73c"/>', 24, 14);
   const DAISIES = () =>
-    bb('<g fill="#5fa73c"><path d="M4 14L3 7L6 14ZM12 14L12 5L15 14ZM20 14L22 8L23 14Z"/></g><g fill="#fff"><circle cx="3" cy="6" r="3"/><circle cx="12" cy="4" r="3"/><circle cx="22" cy="7" r="3"/></g><g fill="#ffc93d"><circle cx="3" cy="6" r="1.2"/><circle cx="12" cy="4" r="1.2"/><circle cx="22" cy="7" r="1.2"/></g>', 26, 14);
+    art('<g fill="#5fa73c"><path d="M4 14L3 7L6 14ZM12 14L12 5L15 14ZM20 14L22 8L23 14Z"/></g><g fill="#fff"><circle cx="3" cy="6" r="3"/><circle cx="12" cy="4" r="3"/><circle cx="22" cy="7" r="3"/></g><g fill="#ffc93d"><circle cx="3" cy="6" r="1.2"/><circle cx="12" cy="4" r="1.2"/><circle cx="22" cy="7" r="1.2"/></g>', 26, 14);
   const ROCKS = () =>
-    bb('<path d="M2 20L7 7L18 3L27 10L30 20Z" fill="#a9adb0"/><path d="M18 3L27 10L30 20H19Z" fill="#8b9094"/><path d="M24 20L30 11L39 12L43 20Z" fill="#b9bdbf"/>', 44, 20, 20);
+    art('<path d="M2 20L7 7L18 3L27 10L30 20Z" fill="#a9adb0"/><path d="M18 3L27 10L30 20H19Z" fill="#8b9094"/><path d="M24 20L30 11L39 12L43 20Z" fill="#b9bdbf"/>', 44, 20, 20);
   const HAY = () =>
-    bb('<rect x="6" y="2" width="38" height="28" rx="5" fill="#d9b44a"/><ellipse cx="13" cy="16" rx="11" ry="14" fill="#efcf6a"/><path d="M13 16m-7 0a7 9 0 1 0 14 0a7 9 0 1 0-14 0M13 16m-3 0a3 4 0 1 0 6 0" fill="none" stroke="#c79d38" stroke-width="1.6"/><path d="M27 3V30M36 3V30" stroke="#c79d38" stroke-width="1.6"/>', 48, 31, 23);
+    art('<rect x="6" y="2" width="38" height="28" rx="5" fill="#d9b44a"/><ellipse cx="13" cy="16" rx="11" ry="14" fill="#efcf6a"/><path d="M13 16m-7 0a7 9 0 1 0 14 0a7 9 0 1 0-14 0M13 16m-3 0a3 4 0 1 0 6 0" fill="none" stroke="#c79d38" stroke-width="1.6"/><path d="M27 3V30M36 3V30" stroke="#c79d38" stroke-width="1.6"/>', 48, 31, 23);
   const POLE = () =>
-    bb('<rect x="19" y="0" width="5" height="128" fill="#7d5c3c"/><rect x="22" y="0" width="2" height="128" fill="#5f452c"/><rect x="2" y="10" width="39" height="4" fill="#6b4d31"/><rect x="7" y="22" width="29" height="4" fill="#6b4d31"/><g fill="#cfe8ea"><rect x="4" y="5" width="4" height="6" rx="1"/><rect x="35" y="5" width="4" height="6" rx="1"/><rect x="9" y="17" width="4" height="6" rx="1"/><rect x="30" y="17" width="4" height="6" rx="1"/></g>', 43, 128, 9);
+    art('<rect x="19" y="0" width="5" height="128" fill="#7d5c3c"/><rect x="22" y="0" width="2" height="128" fill="#5f452c"/><rect x="2" y="10" width="39" height="4" fill="#6b4d31"/><rect x="7" y="22" width="29" height="4" fill="#6b4d31"/><g fill="#cfe8ea"><rect x="4" y="5" width="4" height="6" rx="1"/><rect x="35" y="5" width="4" height="6" rx="1"/><rect x="9" y="17" width="4" height="6" rx="1"/><rect x="30" y="17" width="4" height="6" rx="1"/></g>', 43, 128, 9);
   const FENCE = () =>
-    bb('<g fill="#fff"><rect x="0" y="8" width="120" height="4"/><rect x="0" y="18" width="120" height="4"/>' + [2, 31, 60, 89, 113].map(x => `<path d="M${x} 28V5L${x + 2.5} 1L${x + 5} 5V28Z"/>`).join('') + '</g><path d="M0 12h120M0 22h120" stroke="#cdd6cf" stroke-width="1"/>', 120, 28, 58);
+    art('<g fill="#fff"><rect x="0" y="8" width="120" height="4"/><rect x="0" y="18" width="120" height="4"/>' + [2, 31, 60, 89, 113].map(x => `<path d="M${x} 28V5L${x + 2.5} 1L${x + 5} 5V28Z"/>`).join('') + '</g><path d="M0 12h120M0 22h120" stroke="#cdd6cf" stroke-width="1"/>', 120, 28, 58);
   const MILL = () =>
-    bb('<path d="M34 130L41 52H69L76 130Z" fill="#f4ead8"/><path d="M58 52H69L76 130H60Z" fill="#000" opacity=".08"/><path d="M38 54Q55 26 72 54Z" fill="#b5533f"/><rect x="48" y="104" width="14" height="26" rx="7" fill="#6d4a30"/><rect x="50" y="76" width="10" height="12" rx="5" fill="#8fd0f5"/><g transform="rotate(20 55 50)"><path d="M55 50V-4M55 50V104M55 50H1M55 50H109" stroke="#7d5c3c" stroke-width="3"/><g fill="#fffaf0" stroke="#cdbf9f"><path d="M57 0H68V40H57zM53 60V100H42V60zM5 48V37H45V48zM65 52H105V63H65z"/></g></g><circle cx="55" cy="50" r="5" fill="#5f452c"/>', 110, 130, 28);
+    art('<path d="M34 130L41 52H69L76 130Z" fill="#f4ead8"/><path d="M58 52H69L76 130H60Z" fill="#000" opacity=".08"/><path d="M38 54Q55 26 72 54Z" fill="#b5533f"/><rect x="48" y="104" width="14" height="26" rx="7" fill="#6d4a30"/><rect x="50" y="76" width="10" height="12" rx="5" fill="#8fd0f5"/><g transform="rotate(20 55 50)"><path d="M55 50V-4M55 50V104M55 50H1M55 50H109" stroke="#7d5c3c" stroke-width="3"/><g fill="#fffaf0" stroke="#cdbf9f"><path d="M57 0H68V40H57zM53 60V100H42V60zM5 48V37H45V48zM65 52H105V63H65z"/></g></g><circle cx="55" cy="50" r="5" fill="#5f452c"/>', 110, 130, 28);
   // flat things on the ground (in the far scene, under everything that stands on it)
   const PATCH = (w, l, css) => `<div class="trFl" style="left:${-w / 2}px;top:${-l / 2}px;width:${w}px;height:${l}px;${css}"></div>`;
   const CROPS = [
@@ -396,10 +630,11 @@ const TRAIN_RIDE = (() => {
     ['#c9737a', '#aa5a62'],
     ['#b9a48f', '#9b8773'],
   ];
-  // a tower block beside the avenue: the wall along the track (shopfront below) and the end facing us
-  function TOWER(sd, w, l, h, c, i) {
+  // A tower block beside the avenue: the wall along the track (shopfront below) and the end facing us.
+  // Everything else in the city stands nearer the track, so the towers are painted on the ground's canvas.
+  function addTower(sd, w, l, h, c, i, y) {
     const shop = ['#e63946', '#2a9d8f', '#ffb703', '#3a86ff'][i % 4],
-      face = (fw, col, shops) => g => {
+      face = (fw, col) => g => {
         g.fillStyle = col;
         g.fillRect(0, 0, fw, h);
         g.fillStyle = 'rgba(255,255,255,.18)';
@@ -411,7 +646,6 @@ const TRAIN_RIDE = (() => {
             g.fillStyle = R() < 0.55 ? ['#ffe9a8', '#ffd98a', '#fff1c9'][i % 3] : ['#5d6b92', '#6b7299'][i % 2];
             g.fillRect(x0 + q * 38, y, 24, 20);
           }
-        if (!shops) return;
         // shops: lit glass, an awning, a dark step
         g.fillStyle = '#ffe7ad';
         g.fillRect(6, h - 40, fw - 12, 34);
@@ -424,11 +658,80 @@ const TRAIN_RIDE = (() => {
         g.fillStyle = '#33364a';
         g.fillRect(0, h - 6, fw, 6);
       };
-    // both stand up off the ground on their bottom edge: one along the track, one across it
-    return (
-      canvas(l, h, 1.3, `left:0;bottom:${l / 2}px;transform-origin:0 100%;transform:rotateZ(${-sd * 90}deg) translateX(${sd > 0 ? -l : 0}px) rotateX(-90deg)`, face(l, c[1], true), 'trSide') +
-      canvas(w, h, 1.3, `left:${sd > 0 ? 0 : -w}px;bottom:${-l / 2}px`, face(w, c[0], true), 'trWall')
-    );
+    const o = { tower: true, sd, w, l, h, x: TRACK + sd * 380, y, col: c[1], shop, end: face(w, c[0]) };
+    // the lit and dark windows of the wall along the track, by colour: [along, up]
+    o.wins = {};
+    for (let z = 24; z < h - 78; z += 34)
+      for (let q = 0; q < 6; q++) {
+        const k = R() < 0.55 ? ['#ffe9a8', '#ffd98a', '#fff1c9'][i % 3] : ['#5d6b92', '#6b7299'][i % 2];
+        (o.wins[k] = o.wins[k] || []).push([16 + q * 38, h - z]);
+      }
+    towers.push(o);
+    objs.push(o);
+    return o;
+  }
+  // the end wall's picture, painted when it is first needed: full size, and small for when it is far off
+  function endPic(o, small) {
+    const key = small ? 'far' : 'pic',
+      res = small ? 0.4 : 1.3;
+    if (!o[key]) {
+      const c = (o[key] = document.createElement('canvas'));
+      c.width = o.w * res;
+      c.height = o.h * res;
+      const g = c.getContext('2d');
+      if (small) g.drawImage(endPic(o), 0, 0, c.width, c.height);
+      else {
+        g.scale(res, res);
+        o.end(g);
+      }
+    }
+    return o[key];
+  }
+  function drawTowers(g) {
+    const seen = towers.filter(o => !o.hide && o.y - dist > -400 && o.y - dist < G_H).sort((a, b) => b.y - a.y);
+    for (const o of seen) {
+      const py = o.y - dist,
+        near = py - o.l / 2,
+        from = Math.max(0, -150 - near), // the part of the wall that is behind us isn't drawn
+        a = project(o.x, near + from, 0),
+        b = project(o.x, py + o.l / 2, 0),
+        small = a.s < 0.6;
+      g.globalAlpha = Math.max(0, Math.min(1, (G_H - py) / 500)); // out of the haze
+      if (Math.abs(b.x - a.x) * landK > 0.7) {
+        // the wall along the track, in perspective: a patch of it from u0 to u1 along and z0 to z1 up
+        const spot = u => project(o.x, near + Math.max(from, u), 0),
+          patch = (p, q, z0, z1) => {
+            g.moveTo(p.x, p.y - z0 * p.s);
+            g.lineTo(q.x, q.y - z0 * q.s);
+            g.lineTo(q.x, q.y - z1 * q.s);
+            g.lineTo(p.x, p.y - z1 * p.s);
+            g.closePath();
+          },
+          fill = (c, fn) => {
+            g.fillStyle = c;
+            g.beginPath();
+            fn();
+            g.fill();
+          };
+        fill(o.col, () => patch(a, b, 0, o.h));
+        fill('rgba(255,255,255,.18)', () => patch(a, b, o.h - 8, o.h));
+        fill('#ffe7ad', () => patch(a, b, 6, 40));
+        if (a.s > 0.25) {
+          const cols = [0, 1, 2, 3, 4, 5].map(q => [spot(16 + q * 38), spot(40 + q * 38)]);
+          for (const c in o.wins) fill(c, () => o.wins[c].forEach(([u, z]) => u + 24 > from && patch(...cols[(u - 16) / 38], z - 20, z)));
+          fill('#fff5e2', () => patch(a, b, 40, 54));
+          fill(o.shop, () => {
+            for (let u = 6; u < o.l - 6; u += 24) if (u + 12 > from) patch(spot(u), spot(u + 12), 40, 54);
+          });
+          fill('#7a5b46', () => {
+            for (let u = 34; u < o.l - 30; u += 62) if (u + 5 > from) patch(spot(u), spot(u + 5), 6, 40);
+          });
+        }
+        fill('#33364a', () => patch(a, b, 0, 6));
+      }
+      if (near > -150) g.drawImage(endPic(o, small), o.sd > 0 ? a.x : a.x - o.w * a.s, a.y - o.h * a.s, o.w * a.s, o.h * a.s);
+    }
+    g.globalAlpha = 1;
   }
   // a far-off tower on the skyline behind the station
   const SKY = (w, h, c, top) =>
@@ -593,7 +896,7 @@ const TRAIN_RIDE = (() => {
   // a road over the line: two halves, a crossing sign each side
   const ROAD = 'background:linear-gradient(0deg,#e6dccb 0 5px,#7b7e88 5px 27px,#e9d36a 27px 30px,#7b7e88 30px 52px,#e6dccb 52px)';
   const XSIGN = () =>
-    bb('<rect x="21" y="14" width="4" height="66" fill="#777"/><g transform="rotate(35 23 16)"><rect x="1" y="12" width="44" height="8" rx="2" fill="#fff" stroke="#c0392b" stroke-width="1.5"/></g><g transform="rotate(-35 23 16)"><rect x="1" y="12" width="44" height="8" rx="2" fill="#fff" stroke="#c0392b" stroke-width="1.5"/></g><rect x="7" y="36" width="32" height="12" rx="6" fill="#1d2230"/><circle cx="14" cy="42" r="4" fill="#8d2a2a"/><circle cx="32" cy="42" r="4" fill="#8d2a2a"/>', 46, 80, 9);
+    art('<rect x="21" y="14" width="4" height="66" fill="#777"/><g transform="rotate(35 23 16)"><rect x="1" y="12" width="44" height="8" rx="2" fill="#fff" stroke="#c0392b" stroke-width="1.5"/></g><g transform="rotate(-35 23 16)"><rect x="1" y="12" width="44" height="8" rx="2" fill="#fff" stroke="#c0392b" stroke-width="1.5"/></g><rect x="7" y="36" width="32" height="12" rx="6" fill="#1d2230"/><circle cx="14" cy="42" r="4" fill="#8d2a2a"/><circle cx="32" cy="42" r="4" fill="#8d2a2a"/>', 46, 80, 9);
 
   // ---------- the train (it stays put; the world moves) ----------
   function car(y, html) {
@@ -601,6 +904,7 @@ const TRAIN_RIDE = (() => {
     el.className = 'trO';
     el.dataset.tap = 'train';
     el.innerHTML = html;
+    unseen(el, TRACK);
     el.style.transform = onGround(TRACK, y, 4);
     trW.appendChild(el);
     cars.push({ el, y });
@@ -646,14 +950,6 @@ const TRAIN_RIDE = (() => {
         at3(0, -34, 71, box(14, 14, 5, ['#8fa3c4', '#6d80a0', '#7b8eb0'])) +
         at3(0, 34, 71, box(14, 14, 5, ['#8fa3c4', '#6d80a0', '#7b8eb0']))
     );
-    // windows and two sliding doors on each side, painted on the side faces
-    const winRow =
-        '<div style="position:absolute;inset:14px 6px;background:repeating-linear-gradient(0deg,#bfe6ff 0 18px,#2b4fae 18px 28px)"></div>',
-      sideDoor = c =>
-        `<div class="sdoor" style="position:absolute;left:2px;width:48px;top:${c - 12}px;height:24px;background:#0d1226;border:3px solid #ffd23f;box-sizing:border-box;border-radius:3px;overflow:hidden"><i style="position:absolute;inset:0;background:#2a56c6;transition:transform .3s ease"></i></div>`;
-    PASS.querySelector(':scope > .trBox').querySelectorAll(':scope > i').forEach((f, i) => {
-      if (i === 2 || i === 3) f.innerHTML = winRow + DOOR_DY.map(d => sideDoor(70 - d)).join('');
-    });
     // flatcar: planks in a steel frame, striped buffer beam and tail lamps behind
     car(
       FLAT_Y,
@@ -669,8 +965,6 @@ const TRAIN_RIDE = (() => {
         )
     );
   }
-  const doors = open =>
-    PASS.querySelectorAll('.sdoor>i').forEach(p => (p.style.transform = open ? 'translateY(-100%)' : ''));
   const chim = { x: TRACK, y: ENG_Y + 40, z: 90 };
   function puff(big) {
     const el = document.createElement('div');
@@ -706,7 +1000,7 @@ const TRAIN_RIDE = (() => {
   const zoneAt = y => Math.floor(Math.max(0, y) / STOP_GAP) % 4;
   const BIG = new Set([BARN, MILL, HOUSE]),
     SMALL = new Set([FLOWERS, HAY, ROCKS, BUSH, SHEEP]);
-  const landAdd = (...a) => inScene(trLand, () => add(...a));
+  const landAdd = (what, x, y) => addLand(what, x, y);
   // one thing beside the line. near: only small things (they'd block the view of the stops)
   function scen(x, y, near) {
     const z = ZONES[zoneAt(y)].filter(([f]) => !near || SMALL.has(f) || f === COW);
@@ -718,7 +1012,8 @@ const TRAIN_RIDE = (() => {
           : f === HOUSE
             ? HOUSE(['#ffe9bf', '#d6ebff', '#ffdbe3', '#e2f3cf', '#fff'][Math.floor(R() * 5)])
             : f(),
-      o = landAdd(html, BIG.has(f) ? x + Math.sign(x - TRACK) * 90 : x, y, 0, f === COW ? 'trCow' : f === SHEEP ? 'trSheep' : '');
+      o = landAdd(html, BIG.has(f) ? x + Math.sign(x - TRACK) * 90 : x, y);
+    o.animal = f === COW ? 'cow' : f === SHEEP ? 'sheep' : '';
     o.scn = true;
     return o;
   }
@@ -758,7 +1053,7 @@ const TRAIN_RIDE = (() => {
         inScene(trFar, () => add(PATCH(1700, 57, ROAD), TRACK + side * 912, y)).scn = true;
         landAdd(XSIGN(), TRACK + side * 94, y - 44).scn = true;
       }
-      const auto = add(AUTO(PCOL[Math.floor(R() * 8)]), TRACK + 170, y - 13);
+      const auto = add(AUTO(PCOL[Math.floor(R() * 8)]), TRACK + 170, y - 13, 0, 'trTurned');
       auto.scn = true;
       auto.rot = Math.PI / 2;
     }
@@ -781,7 +1076,7 @@ const TRAIN_RIDE = (() => {
       const o = objs[i];
       if (!o.scn || o.hide) continue;
       if (view(o)[1] < -500) {
-        o.el.remove();
+        gone(o);
         objs.splice(i, 1);
       }
     }
@@ -959,7 +1254,7 @@ const TRAIN_RIDE = (() => {
     strip(true);
     dirty = true;
   }
-  const strip = on => [$('#trBed'), trTies, $('#trRails')].forEach(e => (e.style.visibility = on ? '' : 'hidden'));
+  const strip = on => ((showTrack = on), (landDirty = true));
 
   // ---------- motion ----------
   function frame(t) {
@@ -1009,9 +1304,7 @@ const TRAIN_RIDE = (() => {
       if (dist + TRAIN_Y - turn.J > turn.C + 80) endTurn();
     }
     if (dirty) {
-      // the grass and the ties slide by one repeat and start again (moving them is much cheaper than repainting)
-      trTurf.style.transform = `translate3d(0,${dist % BLOCK}px,0)`;
-      trTies.style.transform = `translate3d(0,${dist % 34}px,1px)`;
+      landDirty = true;
       objs.forEach(place);
       scenery(dist + 3600);
       if (dist - tidied > 600 || dist < tidied) {
@@ -1020,6 +1313,7 @@ const TRAIN_RIDE = (() => {
       }
       dirty = false;
     } else objs.forEach(o => o.dirty && place(o));
+    if (landDirty) drawLand(t);
     hints();
     raf = requestAnimationFrame(frame);
   }
@@ -1112,7 +1406,6 @@ const TRAIN_RIDE = (() => {
         edge = TRACK + side * 64;
       if (st.kind === 'board') {
         // everyone uses the side doors at once: the nearer door, a second person just behind the first
-        doors(true);
         await wait(250);
         await Promise.all(
           st.people.map(async (p, i) => {
@@ -1124,10 +1417,8 @@ const TRAIN_RIDE = (() => {
           })
         );
         await wait(200);
-        doors(false);
       }
       if (st.kind === 'off') {
-        doors(true);
         await wait(250);
         await Promise.all(
           [0, 1, 2, 3].map(async i => {
@@ -1144,7 +1435,6 @@ const TRAIN_RIDE = (() => {
           })
         );
         await wait(200);
-        doors(false);
       }
       if (st.kind === 'switch') {
         // lever over, target turns green, clunk, signal goes green
@@ -1297,6 +1587,7 @@ const TRAIN_RIDE = (() => {
   function camSet(v) {
     const s = trWorld.style;
     tilt = (v[1] * Math.PI) / 180;
+    cam = v;
     dirty = true;
     [
       ['--k', v[0]],
@@ -1308,24 +1599,6 @@ const TRAIN_RIDE = (() => {
     ].forEach(([a, b]) => s.setProperty(a, b));
   }
   const camTo = (to, ms) => tween(ms, e => camSet(CAM0.map((v, i) => v + (to[i] - v) * e)));
-  // The ground's surface: plain-coloured strips, so the browser has nothing to paint or store (one
-  // painted sheet this size used up its drawing memory, and other things lost pieces). It is one
-  // BLOCK longer than the ground and slides by up to one BLOCK.
-  function ground(town) {
-    const strip = (x, y, w, h, c, z) =>
-        `<i style="left:${x}px;bottom:${y}px;width:${w}px;height:${h}px;background:${c};transform:translateZ(${z}px)"></i>`,
-      rows = f => [0, 1, 2, 3, 4, 5].map(b => f(b * BLOCK)).join('');
-    let h = '';
-    if (!town) {
-      h = strip(0, 0, 4000, G_H + BLOCK, '#8fc75a', 0) + rows(y => strip(0, y + 170, 4000, 170, '#86bf52', 0.1) + strip(0, y + 510, 4000, 170, '#86bf52', 0.1));
-    } else {
-      // paving, a road with kerbs each side of the railway, and a cross street every block
-      h = strip(0, 0, 4000, G_H + BLOCK, '#c9bbac', 0);
-      for (const x of [TRACK - 358, TRACK + 222]) h += strip(x, 0, 136, G_H + BLOCK, '#efe8dc', 0.08) + strip(x + 8, 0, 120, G_H + BLOCK, '#6f727c', 0.16);
-      h += rows(y => strip(0, y + 532, 4000, 148, '#efe8dc', 0.12) + strip(0, y + 540, 4000, 132, '#6f727c', 0.2));
-    }
-    trTurf.innerHTML = h;
-  }
   // ---------- the finale's scenery ----------
   // Everything is built before the camera tilts up, and put away once it is behind us.
   function buildMountain(T) {
@@ -1374,7 +1647,7 @@ const TRAIN_RIDE = (() => {
         for (let j = 0; j < 2; j++) {
           n++;
           const h = [330, 470, 390, 560, 300, 510][(n * 5 + j) % 6];
-          far(add(TOWER(sd, 300, 246, h, WALLS[(n * 3 + (sd > 0 ? 2 : 0)) % 7], n), TRACK + sd * 380, b + 126 + j * 262));
+          addTower(sd, 300, 246, h, WALLS[(n * 3 + (sd > 0 ? 2 : 0)) % 7], n, b + 126 + j * 262);
         }
     // the street: lamps and trees by the kerb, traffic, and people out walking
     for (let y = E + 120; y < cy - 480; y += 170)
@@ -1506,7 +1779,7 @@ const TRAIN_RIDE = (() => {
           rocks.forEach(o => objs.includes(o) && drop(o));
           trWorld.classList.add('city');
           trHills.innerHTML = SKYLINE;
-          ground(true);
+          inTown = true;
         }
         // dim inside the tunnel, daylight growing at the far end, and a moment's glare coming out
         trDark.style.opacity = 0.75 * ease((cam - T + 350) / 450) * ease((E - 100 - cam) / 700);
@@ -1573,19 +1846,28 @@ const TRAIN_RIDE = (() => {
     const sc = r.height / VH;
     trView.style.width = r.width / sc + 'px';
     trView.style.transform = `translateX(-50%) scale(${sc})`;
+    landW = r.width / sc;
+    landK = sc * Math.min(1.5, window.devicePixelRatio || 1);
+    [trGround, trLand].forEach(c => {
+      c.width = Math.round(landW * landK);
+      c.height = Math.round(VH * landK);
+    });
+    landDirty = true;
   }
   function reset() {
     gen++;
     timers.splice(0).forEach(clearTimeout);
     app.classList.remove('biting');
-    [trFar, trTunnel, trFace, trLand, trW].forEach(e => (e.innerHTML = ''));
+    [trFar, trTunnel, trFace, trW].forEach(e => (e.innerHTML = ''));
+    land.length = towers.length = 0;
+    landDirty = true;
     trFx.innerHTML = '';
     trDark.style.opacity = trGlare.style.opacity = 0;
     hinted = [];
     trJob.classList.remove('on');
     trWorld.classList.remove('city', 'under');
     trHills.innerHTML = HILLS;
-    ground(false);
+    inTown = false;
     objs = [];
     cars = [];
     stops = [];
@@ -1649,22 +1931,26 @@ const TRAIN_RIDE = (() => {
       logTap('whistle');
       return;
     }
-    const sheep = t.closest && t.closest('.trSheep');
-    if (sheep) {
-      ac();
-      retrigger(sheep, 'trMoo', 900);
-      [0, 0.12, 0.24, 0.36].forEach(d => sweep(430, 390, 0.1, 'sawtooth', 0.035, d));
-      logTap('sheep');
-      return;
-    }
-    const cow = t.closest && t.closest('.trCow');
-    if (cow) {
-      ac();
-      retrigger(cow, 'trMoo', 900);
+    // an animal in the countryside: the nearest one under the finger, with some room round it
+    if (t.closest && t.closest('#trW')) return;
+    const w = trWorld.getBoundingClientRect(),
+      x = ((e.clientX - w.left) / w.width) * landW,
+      y = ((e.clientY - w.top) / w.height) * VH,
+      hit = land
+        .filter(o => o.animal && !o.hide)
+        .map(o => ({ o, p: onScreen(o) }))
+        .filter(({ o, p }) => p && Math.abs(x - p.x) < (o.w / 2) * p.s + 8 && y < p.y + 8 && y > p.y - o.h * p.s - 8)
+        .sort((a, b) => a.p.py - b.p.py)[0];
+    if (!hit) return;
+    ac();
+    hit.o.moo = performance.now();
+    landDirty = true;
+    if (hit.o.animal === 'sheep') [0, 0.12, 0.24, 0.36].forEach(d => sweep(430, 390, 0.1, 'sawtooth', 0.035, d));
+    else {
       sweep(190, 140, 0.9, 'sawtooth', 0.05);
       sweep(380, 280, 0.9, 'sine', 0.03);
-      logTap('cow');
     }
+    logTap(hit.o.animal);
   });
   addEventListener('resize', fit);
 
