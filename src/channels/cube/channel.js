@@ -72,10 +72,10 @@ function cbTurnView(yaw, pitch) {
   CB.V = new DOMMatrix().rotateAxisAngle(0, 1, 0, yaw).rotateAxisAngle(1, 0, 0, pitch).multiply(CB.V);
 }
 function cbLoop(now) {
+  if (theme !== 'cube') return setTimeout(cbLoop, 100, now); // resting while another channel is on
   requestAnimationFrame(cbLoop);
   const dt = Math.min(50, now - (CB.last || now)) / 1000;
   CB.last = now;
-  if (theme !== 'cube') return;
   if (!cbDrag && (Math.abs(CB.boost) > 1 || Math.abs(CB.pitch) > 1)) {
     // at the ending it spins upright, like a top
     if (CB.ending) CB.V = CB.V.rotateAxisAngle(0, 1, 0, CB.boost * dt);
@@ -156,7 +156,11 @@ function rcBuild() {
             .join('') +
           '</div>';
       }
-  cbCube.innerHTML = h;
+  // While no layer is turning the pieces' inner sides can't be seen, so they are put away and a plain black
+  // core fills the gaps between the pieces (.whole). rcSh: the sheen over each side once it is solved.
+  const six = cls => RC_FACES.split('').map(f => `<div class="${cls}" style="--fr:${RC_FROT[f] || 'rotateY(0deg)'}"></div>`).join('');
+  cbCube.innerHTML = h + six('rcCore') + six('rcSh');
+  cbCube.classList.add('whole');
   const els = [...cbCube.querySelectorAll('.rcCubie')];
   RC.cubies.forEach((c, i) => {
     c.el = els[i];
@@ -203,6 +207,16 @@ const rcMoveSpec = m => {
     q = m.endsWith("'") ? 3 : m.endsWith('2') ? 2 : 1;
   return q === 3 ? [t.ax, t.l, -t.s, 1] : [t.ax, t.l, t.s, q];
 };
+// the pieces are about to move: show their inner sides; put them away again once all is still
+function rcApart() {
+  cbCube.classList.remove('whole');
+  clearTimeout(RC.still);
+  RC.still = setTimeout(rcStill, 600);
+}
+function rcStill() {
+  if (RC.spread) RC.still = setTimeout(rcStill, 600);
+  else cbCube.classList.add('whole');
+}
 // one animated layer turn
 function rcTurn(ax, l, s, q, dur) {
   return new Promise(res => {
@@ -213,6 +227,7 @@ function rcTurn(ax, l, s, q, dur) {
       c.el.style.transition = 'none';
       c.el.style.transform = rcTf(c, `rotate3d(${axis},0deg)`);
     });
+    rcApart();
     void cbCube.offsetWidth;
     layer.forEach(c => {
       c.el.style.transition = `transform ${dur}ms cubic-bezier(.4,0,.3,1)`;
@@ -359,6 +374,7 @@ function cubeFinish(perfect, mode) {
     if (mode === 'burst') {
       cbAt(1000, () => {
         RC.spread = 0.55;
+        rcApart();
         RC.cubies.forEach(c => {
           c.el.style.transition = 'transform .7s cubic-bezier(.3,1.4,.5,1)';
           c.el.style.transform = rcTf(c);
@@ -371,6 +387,7 @@ function cubeFinish(perfect, mode) {
       });
       cbAt(3000, () => {
         RC.spread = 0;
+        rcApart();
         RC.cubies.forEach(c => (c.el.style.transform = rcTf(c)));
         [0, 0.09, 0.18].forEach(t => tone(1500, t, 0.05, 'square', 0.06));
         noiseBurst(0.1, 0.12, 0.2);

@@ -156,7 +156,7 @@ let kpRaf = 0,
   kctx = null;
 function kpSize() {
   const r = kW.getBoundingClientRect(),
-    d = window.devicePixelRatio || 1;
+    d = canvasScale(2);
   kFx.width = Math.round(r.width * d);
   kFx.height = Math.round(r.height * d);
   kctx = kFx.getContext('2d');
@@ -1978,7 +1978,7 @@ function kPlayWatch() {
 function kPlayStart() {
   KPT.on = true;
   KPT.flips = 0;
-  const d = Math.min(2, window.devicePixelRatio || 1);
+  const d = canvasScale(2);
   kSauceC.width = kW.offsetWidth * d;
   kSauceC.height = kW.offsetHeight * d;
   KPT.x = kSauceC.getContext('2d');

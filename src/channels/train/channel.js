@@ -1847,7 +1847,7 @@ const TRAIN_RIDE = (() => {
     trView.style.width = r.width / sc + 'px';
     trView.style.transform = `translateX(-50%) scale(${sc})`;
     landW = r.width / sc;
-    landK = sc * Math.min(1.5, window.devicePixelRatio || 1);
+    landK = sc * canvasScale(1.5);
     [trGround, trLand].forEach(c => {
       c.width = Math.round(landW * landK);
       c.height = Math.round(VH * landK);

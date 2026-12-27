@@ -259,6 +259,8 @@ details.exp summary{font-weight:700;cursor:pointer}
 #rvQrCap{font-weight:700;font-size:18px;margin:10px 0 2px}
 #rvQrBox .qHint{margin:0 0 8px}
 #rvQrBox .row{margin-top:8px}
+/* a tablet that can't keep up (LITE in game-a.js): the background holds still while the cards are up */
+#app.lite.trialOn.cardsUp #world *,#app.lite.trialOn.cardsUp #dinoWorld *,#app.lite.trialOn.cardsUp #robotWorld *,#app.lite.trialOn.cardsUp #spaceWorld *{animation-play-state:paused}
 /* ---------- ocean channel (Shark cam) ---------- */
 .rays{position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 18%,rgba(255,255,255,.13) 21%,transparent 27%,transparent 44%,rgba(255,255,255,.09) 48%,transparent 55%,transparent 70%,rgba(255,255,255,.11) 73%,transparent 79%)}
 .bubbles{position:absolute;inset:0;pointer-events:none;overflow:hidden}
@@ -359,6 +361,7 @@ details.exp summary{font-weight:700;cursor:pointer}
 .rw-mtn{pointer-events:none}
 .rw-sun{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .sunGlow{position:absolute;left:50%;top:16%;width:clamp(90px,18vw,190px);aspect-ratio:1;transform:translateX(-50%);pointer-events:none;border-radius:50%;opacity:0}
+.sunGlow:not(.act){display:none}
 .sunGlow.act{animation:sunGlow 1.3s ease-out}
 .sunGlow::before{content:"";position:absolute;inset:-55%;background:repeating-conic-gradient(rgba(255,236,140,.75) 0 6deg,transparent 6deg 20deg);-webkit-mask:radial-gradient(circle,transparent 34%,#000 38%,transparent 70%);mask:radial-gradient(circle,transparent 34%,#000 38%,transparent 70%);border-radius:50%;animation:spin 3s linear infinite}
 .sunGlow::after{content:"";position:absolute;inset:-12%;border-radius:50%;background:radial-gradient(circle,rgba(255,240,170,.9),rgba(255,200,90,0) 70%)}
@@ -366,9 +369,8 @@ details.exp summary{font-weight:700;cursor:pointer}
 @keyframes sunPop{0%{transform:translateX(-50%) scale(1)}25%{transform:translateX(-50%) translateY(-12%) scale(1.22);filter:brightness(1.3) saturate(1.2)}60%{transform:translateX(-50%) scale(.95)}100%{transform:translateX(-50%) scale(1)}}
 @keyframes sunGlow{0%{opacity:0;transform:translateX(-50%) scale(.6)}20%{opacity:1;transform:translateX(-50%) scale(1.15)}100%{opacity:0;transform:translateX(-50%) scale(1.5)}}
 .rw-stand{cursor:pointer;-webkit-tap-highlight-color:transparent}
-.fan>g{transform-box:fill-box;transform-origin:50% 100%}
-.rw-stand.cheer .fan>g{animation:fanHop .3s ease-in-out 5 alternate}
-.rw-stand.cheer .fan:nth-of-type(3n+1)>g{animation-delay:.08s}.rw-stand.cheer .fan:nth-of-type(3n+2)>g{animation-delay:.16s}
+.rw-stand.cheer .fans{animation:fanHop .3s ease-in-out 5 alternate}
+.rw-stand.cheer .f1{animation-delay:.08s}.rw-stand.cheer .f2{animation-delay:.16s}
 @keyframes fanHop{to{transform:translateY(-8px)}}
 .ooh{position:absolute;z-index:8;pointer-events:none;font:italic 800 clamp(22px,4.5vw,42px)/1 Fredoka,ui-rounded,system-ui,sans-serif;color:#fff;text-shadow:0 3px 0 #b8336a,0 0 12px rgba(255,94,126,.8);transform:translate(-50%,-50%);animation:oohUp 1.4s ease-out forwards}
 @keyframes oohUp{0%{opacity:0;transform:translate(-50%,-30%) scale(.5)}15%{opacity:1;transform:translate(-50%,-60%) scale(1.15)}100%{opacity:0;transform:translate(-50%,-190%) scale(1)}}
@@ -513,9 +515,9 @@ details.exp summary{font-weight:700;cursor:pointer}
 .dwMtn.volcano .snow{transform:translateY(-30px) scale(.6);opacity:0}
 .dwMtn.shake{animation:dwShake .07s linear 8;transform-box:fill-box}
 @keyframes dwShake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
-.dwMtn .glow{animation:dwGlow 1.6s ease-in-out infinite alternate}
+.dwMtn.volcano .glow{animation:dwGlow 1.6s ease-in-out infinite alternate}
 @keyframes dwGlow{to{fill:#ffe066}}
-.dwMtn .wisp{transform-box:fill-box;transform-origin:50% 100%;animation:dwWisp 3.2s ease-out infinite}
+.dwMtn .wisp{transform-box:fill-box;transform-origin:50% 100%}.dwMtn.volcano .wisp{animation:dwWisp 3.2s ease-out infinite}
 @keyframes dwWisp{0%{transform:translateY(6px) scale(.5);opacity:0}25%{opacity:.85}100%{transform:translateY(-26px) scale(1.4);opacity:0}}
 /* palms; toy cars in play time */
 .dwPalm{position:absolute;z-index:1;pointer-events:none}
@@ -704,8 +706,8 @@ details.exp summary{font-weight:700;cursor:pointer}
 @keyframes sbBeam{0%{opacity:.9;transform:scale(.3)}100%{opacity:0;transform:scale(1.4)}}
 .sb-bkLed{animation:sbBlink 1.6s infinite}.sb-bkLed.sb-b2{animation-delay:.5s}.sb-bkLed.sb-b3{animation-delay:1s}
 @keyframes sbBlink{50%{opacity:.35}}
-.sb-target{transform-box:fill-box;transform-origin:50% 50%;animation:sbTgt 1s ease-in-out infinite;opacity:0;pointer-events:none}
-.sb-working .sb-target{opacity:1}
+.sb-target{transform-box:fill-box;transform-origin:50% 50%;opacity:0;pointer-events:none}
+.sb-working .sb-target{opacity:1;animation:sbTgt 1s ease-in-out infinite}
 @keyframes sbTgt{50%{transform:scale(1.06)}}
 .sb-spark,#sbArm,#sbTether{pointer-events:none}
 .sb-boltIn{transform-box:fill-box;transform-origin:50% 50%}
@@ -713,7 +715,7 @@ details.exp summary{font-weight:700;cursor:pointer}
 .sb-jet{opacity:0;transition:opacity .2s}.sb-jets .sb-jet{opacity:1;animation:sbJet .09s infinite alternate}
 @keyframes sbJet{to{opacity:.6}}
 #sbAstroWrap,#sbAstroWrap2{cursor:pointer}
-#sbFront{opacity:0;transition:opacity .5s;pointer-events:none}#sbFront.sb-show{opacity:1}
+#sbFront{opacity:0;transition:opacity .5s;pointer-events:none}#sbFront.sb-show{opacity:1}#sbFront:not(.sb-show) *{animation-play-state:paused!important}
 #sbAstroWrap,#sbAstroWrap2,#sbArm{transition:opacity .4s}#sbAstroWrap.sb-gone,#sbAstroWrap2.sb-gone,#sbArm.sb-gone{opacity:0;pointer-events:none}
 #sbTether{transition:opacity .6s}#sbTether.sb-gone{opacity:0}
 .sb-wide-only{opacity:0;transition:opacity 1.2s}.sb-wide .sb-wide-only{opacity:1}
@@ -742,7 +744,7 @@ details.exp summary{font-weight:700;cursor:pointer}
 @keyframes cbPress{50%{transform:translateY(5px)}}
 .cbStage{position:absolute;left:var(--cx,50%);top:var(--cy,42%);width:var(--cs,150px);height:var(--cs,150px);margin:calc(var(--cs,150px)/-2) 0 0 calc(var(--cs,150px)/-2);perspective:calc(var(--cs,150px)*5);z-index:3}
 .cbCube{--c:calc(var(--cs,150px)/3);position:absolute;inset:0;transform-style:preserve-3d;cursor:grab;-webkit-tap-highlight-color:transparent}
-@keyframes cbShine{50%{filter:brightness(1.35)}}
+@keyframes cbShine{50%{opacity:.26}}
 .cbFx{position:absolute;inset:0;pointer-events:none;z-index:5}
 .cbBit{position:absolute;width:14px;height:14px;border-radius:3px;animation:cbBitA 1.4s cubic-bezier(.2,.7,.4,1) forwards}
 @keyframes cbBitA{to{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--r))}}
@@ -750,7 +752,12 @@ details.exp summary{font-weight:700;cursor:pointer}
 .rcCubie{position:absolute;left:50%;top:50%;width:var(--c);height:var(--c);margin:calc(var(--c) / -2) 0 0 calc(var(--c) / -2);transform-style:preserve-3d}
 .rcF{position:absolute;inset:0;background:#111;border-radius:12%;transform:var(--fr) translateZ(calc(var(--c) / 2));backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .rcF.on::after{content:"";position:absolute;inset:7%;border-radius:18%;background:var(--k);box-shadow:inset 0 -4px 0 rgba(0,0,0,.18),inset 0 3px 0 rgba(255,255,255,.35)}
-#cubeWorld.solved .rcF.on::after{animation:cbShine 1.2s ease-in-out infinite}
+.whole .rcF:not(.on){display:none}
+.rcCore,.rcSh{position:absolute;left:50%;top:50%;backface-visibility:hidden;-webkit-backface-visibility:hidden;pointer-events:none;display:none}
+.rcCore{width:calc(var(--c)*2.9);height:calc(var(--c)*2.9);margin:calc(var(--c)*-1.45) 0 0 calc(var(--c)*-1.45);background:#111;transform:var(--fr) translateZ(calc(var(--c)*1.46))}
+.whole .rcCore{display:block}
+.rcSh{--o:var(--c);--m:calc(var(--c)*-1);width:calc(var(--c)*.86);height:calc(var(--c)*.86);margin:calc(var(--c)*-.43) 0 0 calc(var(--c)*-.43);border-radius:18%;background:#fff;box-shadow:var(--o) 0 #fff,var(--m) 0 #fff,0 var(--o) #fff,0 var(--m) #fff,var(--o) var(--o) #fff,var(--o) var(--m) #fff,var(--m) var(--o) #fff,var(--m) var(--m) #fff;transform:var(--fr) translateZ(calc(var(--c)*1.51));opacity:0}
+.solved .whole .rcSh{display:block;animation:cbShine 1.2s ease-in-out infinite}
 /* the cat dozes with its chin on the desk, and looks up when tapped */
 #cbHead{transform:translateY(44px);transition:transform .32s cubic-bezier(.3,1.4,.5,1)}
 .cbCat.up #cbHead{transform:none}
@@ -1610,6 +1617,37 @@ const store = {
     } catch (e) {}
   },
 };
+
+// ---------- tablets that can't keep up ----------
+// How smoothly the rewards play is watched. If the screen misses its beat through three of them, the app
+// goes easy on the tablet for the rest of the day (LITE): the drawn effects are a little less sharp, and the
+// background holds still while the cards are up. Nothing about the trials changes.
+let LITE = store.get('liteDay', '') === new Date().toDateString();
+const canvasScale = max => (LITE ? 1 : Math.min(max, window.devicePixelRatio || 1));
+let paceBad = 0;
+function goLite() {
+  LITE = true;
+  store.set('liteDay', new Date().toDateString());
+  document.getElementById('app').classList.add('lite');
+  dispatchEvent(new Event('resize')); // the canvases take their size again
+}
+function watchPace() {
+  if (LITE) return;
+  const t0 = performance.now();
+  let last = t0,
+    n = 0,
+    slow = 0;
+  requestAnimationFrame(function step(t) {
+    const d = t - last;
+    last = t;
+    if (document.hidden || d > 1000) return; // put away for a moment: this one doesn't count
+    n++;
+    if (d > 45) slow++;
+    if (t - t0 < 2400) return requestAnimationFrame(step);
+    if (slow > n * 0.35 && ++paceBad >= 3) goLite();
+  });
+}
+if (LITE) document.getElementById('app').classList.add('lite');
 
 const shuffle = a => {
   a = a.slice();
@@ -2493,6 +2531,7 @@ function feed(b) {
   G.lock = true;
   b.classList.add('served');
   renderPips(true);
+  watchPace();
   const said = CH().reward(b);
   cardsDown(380);
   const g = G,
@@ -5877,23 +5916,28 @@ function raceStand() {
   st.dataset.w = W;
   let seed = 11,
     fans = '',
+    k = 0,
     posts = '';
   const rnd = m => (seed = (seed * 16807) % 2147483647) % m;
-  for (let row = 0; row < 3; row++)
+  // each row is three groups that hop one after another, so a cheer moves 9 things and not hundreds
+  for (let row = 0; row < 3; row++) {
+    const hop = ['', '', ''];
     for (let x = 10 + row * 5; x < W - 4; x += 20) {
       if (rnd(9) === 0) continue; // an empty seat
       const c = FAN_COL[rnd(7)],
         y = 46 + row * 20,
         skin = FAN_SKIN[rnd(5)],
         up = rnd(3);
-      fans += `<g class="fan" transform="translate(${x} ${y})"><g>${
+      hop[k++ % 3] += `<g transform="translate(${x} ${y})">${
         up === 0
           ? `<path d="M-6 6L-10 -9M6 6L10 -9" stroke="${skin}" stroke-width="3.4" stroke-linecap="round"/>`
           : up === 1
             ? `<path d="M6 6L11 -8" stroke="${skin}" stroke-width="3.4" stroke-linecap="round"/><path d="M11 -9V-22L22 -18L11 -13" fill="${FAN_COL[rnd(7)]}" stroke="#ddd" stroke-width="1"/>`
             : ''
-      }<path d="M-8 16V8Q-8 2 0 2T8 8V16Z" fill="${c}"/><circle cy="-4" r="6.2" fill="${skin}"/><path d="M-6.4 -4A6.4 6.4 0 0 1 6.4 -4Q0 -8 -6.4 -4Z" fill="${FAN_HAIR[rnd(5)]}"/></g></g>`;
+      }<path d="M-8 16V8Q-8 2 0 2T8 8V16Z" fill="${c}"/><circle cy="-4" r="6.2" fill="${skin}"/><path d="M-6.4 -4A6.4 6.4 0 0 1 6.4 -4Q0 -8 -6.4 -4Z" fill="${FAN_HAIR[rnd(5)]}"/></g>`;
     }
+    fans += hop.map((h, i) => `<g class="fans f${i}">${h}</g>`).join('');
+  }
   for (let b = 0; b < n; b++) {
     const c = ['#ff5e7e', '#ffd23f', '#4cc9f0'][b % 3];
     posts += `<rect x="${b * 120 + 57}" y="14" width="5" height="70" fill="#8d86c4"/><path d="M${b * 120 + 60} 0V14" stroke="#ddd" stroke-width="2.4"/><path d="M${b * 120 + 60} 0l15 4-15 4z" fill="${c}"/>`;
@@ -6605,7 +6649,7 @@ const DW_WIDE = {
     car: [444, 96],
   };
 function dwLayout() {
-  const dpr = Math.min(2, window.devicePixelRatio || 1),
+  const dpr = canvasScale(2),
     W = dwC.clientWidth,
     H = dwC.clientHeight,
     T = H > W ? DW_TALL : DW_WIDE,
@@ -7354,7 +7398,7 @@ function dvHit(cx, cy) {
 function dvLoop(now) {
   const W = dwEl.clientWidth,
     H = dwEl.clientHeight,
-    d = Math.min(2, devicePixelRatio || 1);
+    d = canvasScale(2);
   if (dvFx.width !== Math.round(W * d)) {
     dvFx.width = Math.round(W * d);
     dvFx.height = Math.round(H * d);
@@ -10364,6 +10408,9 @@ function sbFrame(now) {
       r();
     }
   }
+  // when she is only floating, every second frame is plenty
+  const busy = V.tw || V.ctw || V.rtw || V.ttw || V.reach.m || V.shake || now - V.wobT < 1500;
+  if ((V.odd = !V.odd) && !busy) return;
   const bob = reduce ? 0 : Math.sin(now / 650) * 7 * pose.s,
     rot = pose.r + (reduce ? 0 : Math.sin(now / 900));
   const TR = `translate(${pose.x} ${pose.y + bob}) rotate(${rot}) scale(${pose.s})`;
@@ -10381,8 +10428,9 @@ function sbFrame(now) {
   );
 }
 (function sbLoop(now) {
+  if (theme !== 'space') return setTimeout(sbLoop, 100); // resting while another channel is on
   requestAnimationFrame(sbLoop);
-  if (theme === 'space' && now) sbFrame(now);
+  if (now) sbFrame(now);
 })();
 // her right arm: a two-bone reach drawn in screen space, narrowing as it reaches into the scene
 function sbArm(now, c, sn, bob) {
@@ -11309,10 +11357,10 @@ function cbTurnView(yaw, pitch) {
   CB.V = new DOMMatrix().rotateAxisAngle(0, 1, 0, yaw).rotateAxisAngle(1, 0, 0, pitch).multiply(CB.V);
 }
 function cbLoop(now) {
+  if (theme !== 'cube') return setTimeout(cbLoop, 100, now); // resting while another channel is on
   requestAnimationFrame(cbLoop);
   const dt = Math.min(50, now - (CB.last || now)) / 1000;
   CB.last = now;
-  if (theme !== 'cube') return;
   if (!cbDrag && (Math.abs(CB.boost) > 1 || Math.abs(CB.pitch) > 1)) {
     // at the ending it spins upright, like a top
     if (CB.ending) CB.V = CB.V.rotateAxisAngle(0, 1, 0, CB.boost * dt);
@@ -11393,7 +11441,11 @@ function rcBuild() {
             .join('') +
           '</div>';
       }
-  cbCube.innerHTML = h;
+  // While no layer is turning the pieces' inner sides can't be seen, so they are put away and a plain black
+  // core fills the gaps between the pieces (.whole). rcSh: the sheen over each side once it is solved.
+  const six = cls => RC_FACES.split('').map(f => `<div class="${cls}" style="--fr:${RC_FROT[f] || 'rotateY(0deg)'}"></div>`).join('');
+  cbCube.innerHTML = h + six('rcCore') + six('rcSh');
+  cbCube.classList.add('whole');
   const els = [...cbCube.querySelectorAll('.rcCubie')];
   RC.cubies.forEach((c, i) => {
     c.el = els[i];
@@ -11440,6 +11492,16 @@ const rcMoveSpec = m => {
     q = m.endsWith("'") ? 3 : m.endsWith('2') ? 2 : 1;
   return q === 3 ? [t.ax, t.l, -t.s, 1] : [t.ax, t.l, t.s, q];
 };
+// the pieces are about to move: show their inner sides; put them away again once all is still
+function rcApart() {
+  cbCube.classList.remove('whole');
+  clearTimeout(RC.still);
+  RC.still = setTimeout(rcStill, 600);
+}
+function rcStill() {
+  if (RC.spread) RC.still = setTimeout(rcStill, 600);
+  else cbCube.classList.add('whole');
+}
 // one animated layer turn
 function rcTurn(ax, l, s, q, dur) {
   return new Promise(res => {
@@ -11450,6 +11512,7 @@ function rcTurn(ax, l, s, q, dur) {
       c.el.style.transition = 'none';
       c.el.style.transform = rcTf(c, `rotate3d(${axis},0deg)`);
     });
+    rcApart();
     void cbCube.offsetWidth;
     layer.forEach(c => {
       c.el.style.transition = `transform ${dur}ms cubic-bezier(.4,0,.3,1)`;
@@ -11596,6 +11659,7 @@ function cubeFinish(perfect, mode) {
     if (mode === 'burst') {
       cbAt(1000, () => {
         RC.spread = 0.55;
+        rcApart();
         RC.cubies.forEach(c => {
           c.el.style.transition = 'transform .7s cubic-bezier(.3,1.4,.5,1)';
           c.el.style.transform = rcTf(c);
@@ -11608,6 +11672,7 @@ function cubeFinish(perfect, mode) {
       });
       cbAt(3000, () => {
         RC.spread = 0;
+        rcApart();
         RC.cubies.forEach(c => (c.el.style.transform = rcTf(c)));
         [0, 0.09, 0.18].forEach(t => tone(1500, t, 0.05, 'square', 0.06));
         noiseBurst(0.1, 0.12, 0.2);
@@ -13724,7 +13789,7 @@ const TRAIN_RIDE = (() => {
     trView.style.width = r.width / sc + 'px';
     trView.style.transform = `translateX(-50%) scale(${sc})`;
     landW = r.width / sc;
-    landK = sc * Math.min(1.5, window.devicePixelRatio || 1);
+    landK = sc * canvasScale(1.5);
     [trGround, trLand].forEach(c => {
       c.width = Math.round(landW * landK);
       c.height = Math.round(VH * landK);
@@ -14145,7 +14210,7 @@ let kpRaf = 0,
   kctx = null;
 function kpSize() {
   const r = kW.getBoundingClientRect(),
-    d = window.devicePixelRatio || 1;
+    d = canvasScale(2);
   kFx.width = Math.round(r.width * d);
   kFx.height = Math.round(r.height * d);
   kctx = kFx.getContext('2d');
@@ -15967,7 +16032,7 @@ function kPlayWatch() {
 function kPlayStart() {
   KPT.on = true;
   KPT.flips = 0;
-  const d = Math.min(2, window.devicePixelRatio || 1);
+  const d = canvasScale(2);
   kSauceC.width = kW.offsetWidth * d;
   kSauceC.height = kW.offsetHeight * d;
   KPT.x = kSauceC.getContext('2d');
@@ -17054,7 +17119,7 @@ function gdEmit(o) {
 function gdLoop(now) {
   const dt = Math.min(0.05, (now - (gdLast || now)) / 1000);
   gdLast = now;
-  const d = devicePixelRatio || 1,
+  const d = canvasScale(2),
     m = gdS.getScreenCTM(),
     wr = gdW.getBoundingClientRect();
   if (!m || !wr.width) {
