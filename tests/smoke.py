@@ -505,7 +505,7 @@ async def settings_mid_game(b, url):
         await pg.reload(); await pg.wait_for_timeout(400)
         await pg.click('#play'); await pg.wait_for_timeout(500)
         await pg.evaluate("__t.openSettings()"); await pg.wait_for_timeout(150)
-        await pg.evaluate(f"document.getElementById('picMode').checked={str(flip).lower()};document.getElementById('setForm').requestSubmit()"); await pg.wait_for_timeout(200)
+        await pg.evaluate(f"document.getElementById('setMode').value='{'custom' if flip else 'words'}';document.getElementById('setForm').requestSubmit()"); await pg.wait_for_timeout(200)
         mode = await pg.evaluate("__t.G().cur.type")
         played = 0
         for i in range(12):

@@ -2,7 +2,9 @@
 
     python3 build.py
 
-Core files wrap the channels listed in src/channels.txt. For each channel,
+Core files wrap the learning modes listed in src/modes.txt and the channels listed in
+src/channels.txt. For each mode, src/modes/<id>/ may hold style.css, overlay.html (on top of the
+scene) and mode.js (must call registerMode). For each channel,
 src/channels/<id>/ may hold style.css, layers.html (inside #app, before the bar),
 scene.html (inside .scene) and channel.js (must call registerChannel); an optional rubik.js or music.js is added just before it.
 """
@@ -16,6 +18,14 @@ def channel_ids():
     for i in ids:
         if not os.path.isfile(os.path.join(SRC, 'channels', i, 'channel.js')):
             sys.exit(f'build: channel "{i}" has no src/channels/{i}/channel.js')
+    return ids
+
+def mode_ids():
+    ids = [l.strip() for l in read('modes.txt').splitlines() if l.strip() and not l.startswith('#')]
+    if not ids: sys.exit('build: src/modes.txt lists no modes')
+    for i in ids:
+        if not os.path.isfile(os.path.join(SRC, 'modes', i, 'mode.js')):
+            sys.exit(f'build: mode "{i}" has no src/modes/{i}/mode.js')
     return ids
 
 # Channels learn about the game only through GAME (game-a.js), never through the game's
@@ -60,8 +70,8 @@ def check_channel(ch, code):
         if uses_g(line):
             sys.exit(f'build: src/channels/{ch}/channel.js:{n} uses G; use GAME instead (see game-a.js)\n  {code.splitlines()[n-1].strip()}')
 
-def part(ch, name):
-    p = os.path.join(SRC, 'channels', ch, name)
+def part(ch, name, kind='channels'):
+    p = os.path.join(SRC, kind, ch, name)
     return open(p).read() if os.path.isfile(p) else ''
 
 PHOTO_DIR = os.path.join(ROOT, 'assets', 'photos')
@@ -119,20 +129,26 @@ def local_scripts(out, split=None):
 WEB_FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com">\n'
              '<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Fredoka:wght@500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">\n')
 
-def build(split=None, web=False):
+def build(split=None, web=False, modes=None, out_file=None):
     """split: a folder to write a multi-file version to (index.html + photos/*.jpg + silent.wav + local scripts).
-    web: also load the web fonts (for our own web host; Claude artifacts block outside requests)."""
+    web: also load the web fonts (for our own web host; Claude artifacts block outside requests).
+    modes: build with only these modes, whatever modes.txt says; out_file: write the page there (tests/modes.py)."""
     ids = channel_ids()
+    modes = modes or mode_ids()
+    mpart = lambda name: ''.join(part(m, name, 'modes') for m in modes)
+    overlays = read('core', 'overlays.html')
+    assert overlays.count('<!--MODES-->\n') == 1, 'build: overlays.html needs one <!--MODES--> line'
     for i in ids: check_channel(i, part(i, 'channel.js'))
-    out = (read('core', 'head.html') + read('core', 'style.css')
+    out = (read('core', 'head.html') + read('core', 'style.css') + mpart('style.css')
            + ''.join(part(i, 'style.css') for i in ids)
            + read('core', 'app-open.html')
            + ''.join(part(i, 'layers.html') for i in ids)
            + read('core', 'bar.html')
            + ''.join(part(i, 'scene.html') for i in ids)
-           + read('core', 'overlays.html')
-           + read('core', 'game-a.js')
-           + photo_pack(split) + read('core', 'pictures.js') + read('core', 'categories.js')
+           + overlays.replace('<!--MODES-->\n', mpart('overlay.html'))
+           + read('core', 'game-a.js') + read('core', 'modes.js')
+           + photo_pack(split) + read('core', 'pictures.js') + read('core', 'art.js')
+           + mpart('mode.js')
            + ''.join(part(i, 'rubik.js') + part(i, 'music.js') + part(i, 'channel.js') for i in ids)
            + read('core', 'game-b.js')
            + read('core', 'close.html'))
@@ -148,8 +164,8 @@ def build(split=None, web=False):
         open(os.path.join(split, 'index.html'), 'w').write(out)
         print(f'built {split}/index.html + {len(os.listdir(os.path.join(split, "photos")))} photos + silent.wav + {", ".join(LOCAL_SCRIPTS)}, {len(out)//1024} KB page')
         return
-    open(os.path.join(ROOT, 'index.html'), 'w').write(out)
-    print(f'built index.html: {len(ids)} channels ({", ".join(ids)}), {len(out)//1024} KB')
+    open(out_file or os.path.join(ROOT, 'index.html'), 'w').write(out)
+    print(f'built {out_file or "index.html"}: {len(modes)} modes ({", ".join(modes)}), {len(ids)} channels ({", ".join(ids)}), {len(out)//1024} KB')
 
 if __name__ == '__main__':
     # python3 build.py            -> index.html, everything inside one file (tests use this)

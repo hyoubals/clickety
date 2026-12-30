@@ -10,11 +10,8 @@ const esc = s =>
 const DEF = {
   afterErr: 'small',
   freePlay: 10,
-  picMode: false,
-  picRatio: 3,
   picPass: 2,
   picSessions: 2,
-  picReinf: 'mix',
   music: true,
   words: ['cat', 'dog', 'ball', 'fish', 'cup', 'sun', 'book', 'car', 'shoe', 'apple', 'cookie', 'bed'],
   perGame: 8,
@@ -571,26 +568,11 @@ function unlockAudio() {
   } catch (e) {}
 }
 const sceneEl = $('.scene');
-const TYPES = {
-  word: 'Word match',
-  match: 'Picture match',
-  lr: 'Receptive ID',
-  probe: 'Probe',
-  cat: 'Categories (BT-scored)',
-};
 const AFTER_ERR = {
   full: 'the full reward',
   small: 'a brief acknowledgment, no reward or progress',
   none: 'nothing, the game moves on',
 };
-const MODES = {
-  rid: 'Receptive ID (photos)',
-  match: 'Picture matching (photos)',
-  words: 'Word matching',
-  cat: 'Categories, BT-scored (experimental)',
-  custom: 'Custom (settings)',
-};
-const modeName = () => MODES[S.mode] || MODES.custom;
 const FOODS = [
   [
     'cupcake',
@@ -644,26 +626,20 @@ const BACK =
   '<span class="back"><svg viewBox="0 0 60 40"><path d="M6 34C18 30 26 16 30 4C34 18 40 28 54 34Z" fill="#fff"/><path d="M2 36q7-5 14 0t14 0t14 0t14 0" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg></span>';
 const pick = a => a[Math.floor(Math.random() * a.length)];
 
-// ---------- choosing a trial ----------
-// Word mode: spoken word -> printed word. Picture mode (experimental): see pictures.js.
-// The mode is fixed when a game starts; switching it in Settings applies next game.
-function chooseTrial() {
-  if (G.cat) return catTrial();
-  if (G.pic) return choosePicTrial();
-  const w = G.words[G.wi++ % G.words.length];
-  return { type: 'word', word: w, text: (S.prefix.trim() ? S.prefix.trim() + ' ' : '') + w };
-}
-// Picture mode needs photos of 2+ words that are not Off; until then a game plays word matching.
-const usePics = () => S.picMode && picPlayable();
-const canPlay = () => S.mode === 'cat' || usePics() || S.words.length >= 2;
-
+// ---------- a game and its trials ----------
+// What is taught is the mode's business (src/modes/, see modes.js): it is fixed when a game
+// starts, so switching it in Settings applies to the next game.
 function startGame() {
   unlockAudio();
-  if (!canPlay()) {
+  const mode = playableMode();
+  if (!mode) {
     openSettings();
+    $('#setErr').textContent = modeReady(chosenMode());
+    $('#setErr').hidden = false;
     return;
   }
   ac();
+  modeHook('leave');
   channelsNewGame(); // before G: keeps the random order of word shuffles the same as when the core did this
   G = {
     n: S.perGame,
@@ -675,14 +651,11 @@ function startGame() {
     lastPos: -1,
     started: new Date(),
     taps: {},
-    words: shuffle(S.words),
-    wi: 0,
     chan: [],
     startTheme: theme,
-    cat: S.mode === 'cat',
+    mode,
   };
-  if (!G.cat && usePics()) picSessionStart();
-  $('#catBar').hidden = !G.cat;
+  modeHook('start');
   stopFreePlay();
   resetChannels();
   applyTheme(theme);
@@ -692,9 +665,9 @@ function startGame() {
 }
 
 function clearTrial() {
-  app.classList.remove('trialOn', 'inert', 'cardsUp', 'catOn');
+  app.classList.remove('trialOn', 'inert', 'cardsUp');
   $('#sample').hidden = true;
-  if (G && G.cat) catApply();
+  modeHook('clear');
 }
 // Lower the card layer once the response is over; the field is tappable again.
 const cardsDown = ms =>
@@ -707,14 +680,11 @@ function nextTrial(now) {
   if (G.good >= G.n || G.trials.length >= G.max) return finish();
   let sp;
   try {
-    sp = chooseTrial();
+    sp = G.mode.trial();
   } catch (e) {
-    // Never leave him stuck on a blank shelf: fall back to a word trial, or end the game.
+    // Never leave him stuck on a blank shelf: end the game with what he has done so far.
     console.error('trial choice failed', e);
-    if (S.words.length >= 2) {
-      const w = pick(S.words);
-      sp = { type: 'word', word: w, text: w };
-    } else return finish();
+    return finish();
   }
   G.cur = {
     ...sp,
@@ -731,12 +701,13 @@ function nextTrial(now) {
   };
   G.lock = false;
   renderPips();
-  if (sp.type === 'cat') {
-    catStart(G.cur);
+  const m = G.mode;
+  if (m.present) {
+    m.present(G.cur);
     return;
   }
   const word = sp.word,
-    pool = sp.pool || S.words,
+    pool = sp.pool,
     k = Math.min(S.choices, pool.length);
   // Position of the correct card: truly random (repeats allowed, so "not where it was last
   // time" is no cue), but never more than 3 trials in a row in the same place.
@@ -752,24 +723,20 @@ function nextTrial(now) {
   G.lastPos = pos;
   G.cur.choices = ch;
   G.cur.pos = pos;
-  if (sp.pic) {
-    picNewTrial();
-    const e = picFile(word);
-    G.cur.photo = e && e.file;
-  }
-  const face = w => (sp.pic ? picImg(w) : esc(fmt(w)));
+  modeHook('setup', G.cur);
+  const cls = `tile${m.cardClass ? ' ' + m.cardClass : ''}${S.flip ? ' down' : ''}`;
   tiles.innerHTML = ch
     .map(
       w =>
-        `<button class="tile${sp.pic ? ' pic' : ''}${S.flip ? ' down' : ''}" data-w="${esc(w)}"><span class="face">${face(w)}</span>${BACK}</button>`
+        `<button class="${cls}" data-w="${esc(w)}"><span class="face">${m.face ? m.face(w, G.cur) : esc(fmt(w))}</span>${BACK}</button>`
     )
     .join('');
   app.classList.add('cardsUp');
-  if (sp.type === 'match') {
-    const s = $('#sample');
-    s.innerHTML = `<div class="tile pic sampleCard"><span class="face">${picImg(word)}</span></div>`;
-    s.hidden = false;
-  }
+  const smp = m.sample ? m.sample(G.cur) : '',
+    sEl = $('#sample');
+  sEl.innerHTML = smp;
+  sEl.hidden = !smp;
+  sEl.classList.toggle('covered', !!(smp && m.coverSample && S.flip));
   lastLook = Date.now();
   lookEl(tiles);
   if (S.flip) {
@@ -793,6 +760,7 @@ function reveal() {
   c.down = false;
   G.lock = true;
   updateChan();
+  $('#sample').classList.remove('covered');
   // Quick turn: cards land about 0.25 s after the word, so the gap feels immediate.
   const ts = [...tiles.children],
     flipAll = () =>
@@ -806,11 +774,10 @@ function reveal() {
   const flipMs = ts.length * 35 + 150;
   setMouth(true);
   tone(660, 0, 0.12, 'sine', 0.08, 990);
-  // Matching: "match" first, choices turn over after it. Words: cards turn over, then the word.
-  // Either way responses count only once the instruction has finished.
-  // Picture match: the choices turn over as soon as "match" starts (not after the device reports its end,
-  // which can lag); responses still count only once the word has finished and the cards are up.
-  if (c.type === 'match') {
+  // Most modes: the cards turn over, then the word. A mode with sayFirst (matching, counting): the
+  // choices turn over as soon as the instruction starts (not after the device reports its end, which
+  // can lag). Either way responses count only once the word has finished and the cards are up.
+  if (modeHook('sayFirst', c)) {
     let flipped = false,
       spoken = false,
       up = false;
@@ -857,6 +824,8 @@ function endResponse() {
     }
   } catch (e) {}
 }
+// What a wrong card leads to: the setting, unless the mode has its own way
+const onWrongNow = () => modeHook('onWrong') || S.onWrong;
 function wrong(el, hint) {
   const c = G.cur;
   if (el) {
@@ -866,7 +835,7 @@ function wrong(el, hint) {
     setTimeout(() => el.classList.remove('shake'), 500);
   }
   sfxBloop();
-  const next = SC.afterError(c, S.onWrong);
+  const next = SC.afterError(c, onWrongNow());
   if (next === 'next') {
     endResponse();
     G.lock = true;
@@ -882,7 +851,23 @@ function wrong(el, hint) {
     }, 900);
     return;
   }
-  if (next === 'show') hint();
+  if (next === 'show') {
+    if (G.mode.help) {
+      // the mode teaches the answer first; no taps count until it has
+      G.lock = true;
+      setTimeout(() => {
+        if (!G || G.cur !== c || c.done) return;
+        G.mode.help(c, () => {
+          if (!G || G.cur !== c || c.done) return;
+          hint();
+          G.lock = false;
+          say();
+        });
+      }, 600);
+      return;
+    }
+    hint();
+  }
   setTimeout(say, 700);
 }
 function tap(b) {
@@ -906,7 +891,7 @@ function tap(b) {
     endResponse();
     G.lock = true;
     G.trials.push(c);
-    picProbeResult(c);
+    modeHook('probe', c);
     tiles.classList.add('probeOut');
     cardsDown(150);
     tone(520, 0, 0.07, 'sine', 0.05);
@@ -980,7 +965,10 @@ function feed(b) {
       gone = true;
       next(ms);
     };
-    said.then(ms => once(typeof ms === 'number' ? ms : 0), () => once(0));
+    said.then(
+      ms => once(typeof ms === 'number' ? ms : 0),
+      () => once(0)
+    );
     setTimeout(() => once(0), REWARD_MAX);
   } else next(typeof said === 'number' ? said : REWARD_MS);
 }
@@ -1034,14 +1022,15 @@ $('#goNext').addEventListener('click', () => {
 
 function resultsText(g) {
   const all = g.trials,
-    { n, ok } = SC.firstTry(all);
+    { n, ok } = SC.firstTry(all),
+    m = g.mode;
   const used = [...new Set(all.map(q => q.type))];
   const lines = [
     `Clickety: ${g.started.toLocaleString()}`,
-    `Mode: ${modeName()}`,
-    g.cat
-      ? `Trial type: Categories, scored by the BT; example-picture grid ${S.catGrid === false ? 'off' : 'on'}, at ${S.catFade == null ? 100 : S.catFade}% at the end of the session; after an incorrect: grid at full strength, then a second try`
-      : `Trial types: ${used.map(t => TYPES[t]).join(', ')}; ${S.choices} choices; after error: ${WRONG[S.onWrong]}`,
+    `Mode: ${m.name}`,
+    m.about
+      ? m.about(g)
+      : `Trial types: ${used.map(t => TYPES[t]).join(', ')}; ${S.choices} choices; after error: ${m.wrongText ? m.wrongText() : WRONG[S.onWrong]}`,
     `Goal: ${g.n} first-try correct, ${g.good >= g.n ? 'reached in ' + all.length + ' trials' : 'not reached (' + g.good + ' of ' + g.n + ' in ' + all.length + ' trials)'}`,
     `First-try correct (reinforced trials): ${ok}/${n} (${n ? Math.round((ok / n) * 100) : 0}%)`,
   ];
@@ -1050,22 +1039,22 @@ function resultsText(g) {
     if (tt.length) lines.push(`  ${TYPES[t]}: ${tt.filter(x => x.ok).length}/${tt.length}`);
   });
   lines.push(`Corrected answers (after an error) earn: ${AFTER_ERR[S.afterErr] || AFTER_ERR.small}`);
-  if (g.cat) lines.push('', ...catSummary(g));
-  else
+  if (m.timing === undefined)
     lines.push(
       `Response time is measured from the start of the spoken word. Early taps (before the word, not scored): ${g.early || 0}`
     );
+  else if (m.timing) lines.push(m.timing);
   if (g.freeN)
     lines.push(
       `Play time between trials: ${Math.round(g.freeMs / 1000)} s in ${g.freeN} breaks (setting ${S.freePlay} s)`
     );
-  if (g.pic) lines.push('', ...picSummary(g));
+  if (m.summary) lines.push('', ...m.summary(g));
   lines.push('');
   all.forEach((t, i) =>
     lines.push(
-      t.type === 'cat'
-        ? catLine(t, i)
-        : `${i + 1}. ${TYPES[t.type]}${t.maint ? ' (maintenance)' : ''}: "${t.type === 'match' ? t.word : t.text}" | choices: ${(t.choices || []).join(', ')} | first response: ${t.firstDesc || 'none'} | ${t.ok ? 'correct' : 'error' + (t.err ? ' (' + t.err + ')' : '')}${t.prompted ? ' (answer shown)' : ''}${!t.fed && !t.probe ? ' (moved on)' : ''} | ${t.latency != null ? t.latency.toFixed(1) + 's' : ''}${t.photo ? ' | photo: ' + t.photo : ''}${t.early ? ' | early taps: ' + t.early : ''}${t.pos != null ? ' | position: ' + (t.pos + 1) + ' of ' + (t.choices || []).length : ''}${t.corrected ? ' | corrected on try ' + t.corrected : ''}`
+      m.line
+        ? m.line(t, i)
+        : `${i + 1}. ${TYPES[t.type]}${t.maint ? ' (maintenance)' : ''}: "${m.shown ? m.shown(t) : t.text}" | choices: ${(t.choices || []).join(', ')} | first response: ${t.firstDesc || 'none'} | ${t.ok ? 'correct' : 'error' + (t.err ? ' (' + t.err + ')' : '')}${t.prompted ? ' (answer shown)' : ''}${!t.fed && !t.probe ? ' (moved on)' : ''} | ${t.latency != null ? t.latency.toFixed(1) + 's' : ''}${t.photo ? ' | photo: ' + t.photo : ''}${t.early ? ' | early taps: ' + t.early : ''}${t.pos != null ? ' | position: ' + (t.pos + 1) + ' of ' + (t.choices || []).length : ''}${t.corrected ? ' | corrected on try ' + t.corrected : ''}`
     )
   );
   const nmT = t => (CHANNELS[t] || { name: t }).name;
@@ -1098,7 +1087,7 @@ function saveSession(final) {
   hist.unshift({
     id: G.id,
     when: G.started.toLocaleString(),
-    mode: modeName(),
+    mode: G.mode.name,
     chan: (CHANNELS[G.startTheme] || {}).name || '',
     ok: sc.ok,
     n: sc.n,
@@ -1119,10 +1108,10 @@ function finish() {
   G.lock = true;
   G.cur = null;
   clearTrial();
-  $('#catBar').hidden = true;
   tiles.innerHTML = '';
   renderPips();
-  if (G.pic) picSessionEnd();
+  modeHook('end');
+  modeHook('leave');
   const { n, ok } = SC.firstTry(G.trials),
     rt = G.trials.filter(t => !t.probe);
   const perfect = G.good >= G.n;
@@ -1141,7 +1130,7 @@ function finish() {
     .filter(t => !t.ok)
     .map(
       t =>
-        `<li><b>${esc(t.type === 'match' ? 'match ' + t.word : t.text)}</b>: ${esc(t.firstDesc || 'no response')}${t.prompted ? ' (answer shown)' : ''}</li>`
+        `<li><b>${esc(G.mode.missed ? G.mode.missed(t) : t.text)}</b>: ${esc(t.firstDesc || 'no response')}${t.prompted ? ' (answer shown)' : ''}</li>`
     )
     .join('');
   G.text = resultsText(G);
