@@ -1,0 +1,9 @@
+# Learning modes, in the order Quick start lists them. Each has a folder in src/modes/.
+# To withdraw a mode, put a # in front of it (or delete the line) and build. Nothing else to change.
+rid
+match
+words
+count
+cat
+# Set up in All settings only (not on Quick start)
+custom

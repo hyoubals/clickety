@@ -1,0 +1,14 @@
+  <!-- Categories mode: the BT's scoring strip, the example-picture prompt, and where rewards fly from -->
+  <div id="catBar" hidden>
+    <div class="catTop"><div id="catSD">Tell me an animal</div><div class="catTip">Say it to him, then score his answer. Score only a new answer: repeats (apple, apple, apple) are not correct.</div></div>
+    <div class="catRow">
+      <button type="button" class="catHold" id="catBack" aria-label="Rewind the last score (hold)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>Rewind</button>
+      <button type="button" class="catGridBtn" id="catGridBtn">Grid on</button>
+      <label class="catFadeRow" id="catFadeRow"><span>Fade</span><input type="range" id="catFade" min="0" max="100" step="10" value="100" aria-label="Example picture strength"><b id="catFadeV">100%</b></label>
+      <button type="button" class="catHold yes" id="catYes">Correct</button>
+      <button type="button" class="catHold no" id="catNo">Incorrect</button>
+    </div>
+    <div id="catMsg" aria-live="polite"></div>
+  </div>
+  <div id="catGrid" hidden aria-hidden="true"></div>
+  <div id="catAnchor" aria-hidden="true"></div>

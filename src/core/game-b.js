@@ -33,12 +33,11 @@ function openSettings() {
   $('#sfx').checked = S.sfx;
   $('#music').checked = S.music !== false;
   $('#flip').checked = S.flip;
-  $('#picMode').checked = !!S.picMode;
-  $('#picReinf').value = S.picReinf;
-  $('#picRatio').value = S.picRatio;
-  $('#picPass').value = S.picPass;
-  $('#picSessions').value = S.picSessions;
-  $('#picBox').open = !!S.picMode;
+  $('#setMode').innerHTML = MODE_ORDER.map(
+    id => `<option value="${id}">${esc(MODES[id].label)}</option>`
+  ).join('');
+  $('#setMode').value = chosenMode().id;
+  renderModeOpts();
   renderWordStatus();
   renderCredits();
   const off = S.channelsOff || [];
@@ -57,6 +56,14 @@ function openSettings() {
     : '<li>No sessions yet.</li>';
   $('#settings').hidden = false;
 }
+// The settings of the mode picked in the Mode menu
+function renderModeOpts() {
+  const m = MODES[$('#setMode').value];
+  $('#setModeBlurb').textContent = m.blurb;
+  $('#setModeOpts').innerHTML = modeSelects(m);
+  $('#picBox').open = !!m.usesPhotos;
+}
+$('#setMode').addEventListener('change', renderModeOpts);
 function readWords() {
   const seen = new Set();
   return $('#words')
@@ -71,13 +78,13 @@ $('#setForm').addEventListener('submit', e => {
   const chOff = [...document.querySelectorAll('#chanChecks input')]
     .filter(x => !x.checked)
     .map(x => x.dataset.ch);
-  const picMode = $('#picMode').checked;
-  const picOn = [...document.querySelectorAll('#wsGrid select')].filter(x => x.value !== 'off').length;
+  const mode = MODES[$('#setMode').value],
+    photoWords = [...document.querySelectorAll('#wsGrid select')].filter(x => x.value !== 'off').length;
   const err =
     chOff.length >= CHANNEL_ORDER.length
       ? 'Pick at least one channel.'
-      : words.length < 2 && !(picMode && picOn >= 2)
-        ? 'Word matching needs at least two words.'
+      : mode.check
+        ? mode.check({ words, photoWords })
         : '';
   if (err) {
     $('#setErr').textContent = err;
@@ -86,9 +93,10 @@ $('#setForm').addEventListener('submit', e => {
   }
   $('#setErr').hidden = true;
   saveWordStatus();
-  const prevMode = S.mode;
   const afterErr = $('#afterErr').value;
   S = {
+    ...S,
+    mode: mode.id,
     words,
     perGame: Math.max(1, Math.min(60, parseInt($('#perGame').value, 10) || 8)),
     maxTrials: Math.max(1, Math.min(99, parseInt($('#maxTrials').value, 10) || 20)),
@@ -105,22 +113,10 @@ $('#setForm').addEventListener('submit', e => {
     freePlay: (v => (isNaN(v) ? DEF.freePlay : Math.max(0, Math.min(60, v))))(
       parseInt($('#freePlay').value, 10)
     ),
-    picMode,
-    picReinf: $('#picReinf').value,
-    picRatio: +$('#picRatio').value,
-    picPass: +$('#picPass').value,
-    picSessions: +$('#picSessions').value,
+    channelsOff: chOff,
+    afterErr,
   };
-  S.channelsOff = chOff;
-  S.afterErr = afterErr;
-  S.mode =
-    prevMode === 'cat'
-      ? 'cat'
-      : !S.picMode
-        ? 'words'
-        : prevMode === 'rid' || prevMode === 'match'
-          ? prevMode
-          : 'custom';
+  readModeSelects(mode, S);
   store.set('sharkSnack', S);
   $('#settings').hidden = true;
   if (!offered().includes(theme)) {
@@ -158,6 +154,7 @@ $('#endPreview').addEventListener('click', e => {
   stopFreePlay();
   stopMusic();
   clearTrial();
+  modeHook('leave');
   tiles.innerHTML = '';
   renderPips();
   updateChan();
@@ -276,12 +273,26 @@ $('#sndTest').addEventListener('click', () => {
 });
 // ---------- quick start (opens first) ----------
 const Q = { mode: null };
-function openQuick() {
-  Q.mode = S.mode || null;
+// Show which mode is picked, and that mode's own settings
+function quickMode() {
+  const m = MODES[Q.mode];
   $$('#qModes .qMode').forEach(b => b.classList.toggle('on', b.dataset.mode === Q.mode));
+  $('#qModeOpts').innerHTML = m ? modeSegs(m) : '';
+  $('#qChoices').hidden = !!(m && m.noCards);
+}
+function openQuick() {
+  Q.mode = MODES[S.mode] ? S.mode : null;
+  $('#qModes').innerHTML = MODE_ORDER.filter(id => MODES[id].quick !== false)
+    .map(id => {
+      const m = MODES[id];
+      return `<button type="button" class="qMode" data-mode="${id}"><b>${esc(m.label)}${m.experimental ? ' <em class="exp">experimental</em>' : ''}</b><span>${esc(m.blurb)}</span></button>`;
+    })
+    .join('');
+  quickMode();
   $$('#quick .seg').forEach(sg => {
     const v = String(S[sg.dataset.k]);
-    sg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+    if (sg.closest('#qOpts'))
+      sg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
   });
   $('#qMsg').hidden = true;
   closeGuide();
@@ -291,7 +302,7 @@ $('#qModes').addEventListener('click', e => {
   const b = e.target.closest('.qMode');
   if (!b) return;
   Q.mode = b.dataset.mode;
-  $$('#qModes .qMode').forEach(x => x.classList.toggle('on', x === b));
+  quickMode();
 });
 $('#quick').addEventListener('click', e => {
   const b = e.target.closest('.seg button');
@@ -299,7 +310,8 @@ $('#quick').addEventListener('click', e => {
   b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
 });
 $('#qGo').addEventListener('click', () => {
-  if (!Q.mode) {
+  const m = MODES[Q.mode];
+  if (!m) {
     $('#qMsg').textContent = 'Pick a mode first.';
     $('#qMsg').hidden = false;
     return;
@@ -308,17 +320,11 @@ $('#qGo').addEventListener('click', () => {
     const on = sg.querySelector('button.on');
     if (on) S[sg.dataset.k] = sg.dataset.str ? on.dataset.v : +on.dataset.v;
   });
-  S.mode = Q.mode;
-  if (Q.mode === 'words' || Q.mode === 'cat') S.picMode = false;
-  else {
-    S.picMode = true;
-    S.picRatio = 0;
-    S.picReinf = Q.mode === 'rid' ? 'lr' : 'match';
-    S.flip = true;
-  }
-  if (Q.mode !== 'words' && Q.mode !== 'cat' && !picPlayable()) {
-    $('#qMsg').textContent =
-      'Photo modes need at least two words that are not Off (check the word list in All settings).';
+  S.mode = m.id;
+  if (m.picked) m.picked();
+  const why = modeReady(m);
+  if (why) {
+    $('#qMsg').textContent = why;
     $('#qMsg').hidden = false;
     return;
   }
@@ -334,7 +340,7 @@ $('#qMore').addEventListener('click', () => {
   openSettings();
 });
 function updateModeNote() {
-  $('#modeNote').textContent = S.mode ? 'Mode: ' + modeName() : '';
+  $('#modeNote').textContent = MODES[S.mode] ? 'Mode: ' + MODES[S.mode].name : '';
 }
 // ---------- session data ----------
 function openReview() {
@@ -563,9 +569,11 @@ $('#startQuick').addEventListener('click', openQuick);
 
 function boot(data) {
   const saved = (data && data.settings) || store.get('sharkSnack', null);
+  S = { ...DEF, ...(saved || {}) }; // DEF now has every mode's own settings too
   if (saved) {
-    S = { ...DEF, ...saved };
-    ['types', 'lineShark', 'vary', 'place', 'preps'].forEach(k => delete S[k]);
+    // before there was a mode setting, photo trials were a switch of their own
+    if (!S.mode && S.picMode && MODES.custom) S.mode = 'custom';
+    ['picMode', 'types', 'lineShark', 'vary', 'place', 'preps'].forEach(k => delete S[k]);
   }
   applyTheme(S.theme);
   if (!synth) $('#noVoice').hidden = false;

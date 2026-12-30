@@ -167,72 +167,26 @@ function wordStatus() {
 // ---------- session ----------
 // Each probe word gets its probes in a row in the queue (w1,w1,w2,w2,...); reinforced
 // trials fall between probes, so they are still spaced. Unfinished words carry no pass or fail.
-function picSessionStart() {
+function picSessionStart(ratio) {
   const ws = wordStatus(),
     words = shuffle(PIC_WORDS.filter(w => ws[w].status === 'probe')),
     q = [];
   words.forEach(w => {
     for (let r = 0; r < S.picPass; r++) q.push(w);
   });
-  G.pic = { ws, queue: q, res: {}, maint: [], since: 0, last: null };
+  G.pic = { ws, ratio: ratio || 0, queue: q, res: {}, maint: [], since: 0, last: null };
 }
 const picPool = () => PIC_WORDS.filter(w => G.pic.ws[w].status !== 'off');
 const picPlayable = () => {
   const ws = wordStatus();
   return PIC_WORDS.filter(w => ws[w].status !== 'off').length >= 2;
 };
-function choosePicTrial() {
-  const P = G.pic,
-    ws = P.ws,
-    pool = picPool(),
-    lr = PIC_WORDS.filter(w => ['known', 'teach'].includes(ws[w].status));
-  // Receptive ID (quick start): every word that is not Off, every trial reinforced, no probes.
-  if (S.mode === 'rid') {
-    const on = PIC_WORDS.filter(w => ws[w].status !== 'off'),
-      opts = on.filter(w => w !== P.last),
-      w = pick(opts.length ? opts : on);
-    P.last = w;
-    return { type: 'lr', pic: true, word: w, text: (S.prefix.trim() ? S.prefix.trim() + ' ' : '') + w, pool };
-  }
-  P.since++;
-  if (S.picRatio && P.since >= S.picRatio) {
-    const known = PIC_WORDS.filter(w => ws[w].status === 'known' && !P.maint.some(m => m.word === w));
-    let w = null,
-      maint = false;
-    if (known.length && (Math.random() < 0.2 || !P.queue.length)) {
-      w = pick(known);
-      maint = true;
-    } else if (P.queue.length) w = P.queue.shift();
-    if (w) {
-      P.since = 0;
-      P.last = w;
-      return { type: 'probe', probe: true, maint, pic: true, word: w, text: w, pool };
-    }
-  }
-  let kind =
-    S.picReinf === 'match' || !lr.length
-      ? 'match'
-      : S.picReinf === 'lr'
-        ? 'lr'
-        : Math.random() < 0.5
-          ? 'match'
-          : 'lr';
-  const src = kind === 'match' ? pool : lr,
-    opts = src.filter(w => w !== P.last),
-    w = pick(opts.length ? opts : src);
-  P.last = w;
-  if (kind === 'match') return { type: 'match', pic: true, word: w, text: 'match', pool };
-  return {
-    type: 'lr',
-    pic: true,
-    word: w,
-    text: (S.prefix.trim() ? S.prefix.trim() + ' ' : '') + w,
-    teach: ws[w].status === 'teach',
-    pool,
-  };
-}
-function picProbeResult(c) {
-  SC.probeResult(G.pic, c);
+// The next word from a list: any of them, but not the same one twice in a row.
+function picNext(from) {
+  const opts = from.filter(w => w !== G.pic.last),
+    w = pick(opts.length ? opts : from);
+  G.pic.last = w;
+  return w;
 }
 // Apply this session's probes to each word's status and save.
 function picSessionEnd() {
@@ -246,7 +200,7 @@ function picSessionEnd() {
 function picSummary(g) {
   const P = g.pic,
     out = [
-      `Picture trials (experimental): probe 1 in every ${S.picRatio || '—'} trials; pass = ${S.picPass} of ${S.picPass} correct in a session; Known after ${S.picSessions} passing session(s)`,
+      `Picture trials (experimental): probe 1 in every ${P.ratio || '—'} trials; pass = ${S.picPass} of ${S.picPass} correct in a session; Known after ${S.picSessions} passing session(s)`,
     ];
   const res = Object.entries(P.res);
   out.push(
@@ -270,6 +224,40 @@ function picSummary(g) {
   out.push(`Words: ${cnt('known')} Known, ${cnt('teach')} Teach, ${cnt('probe')} Probe, ${cnt('off')} Off`);
   return out;
 }
+
+// What the photo modes (Receptive ID, Picture matching, Custom) have in common: see src/modes/.
+const PHOTO_MODE = {
+  usesPhotos: true,
+  ready: () =>
+    picPlayable()
+      ? ''
+      : 'Photo modes need at least two words that are not Off (check the word list in All settings).',
+  fallback: 'words',
+  picked() {
+    S.flip = true;
+  },
+  start() {
+    picSessionStart(0);
+  },
+  end() {
+    picSessionEnd();
+  },
+  cardClass: 'pic',
+  setup(c) {
+    picNewTrial();
+    const e = picFile(c.word);
+    c.photo = e && e.file;
+  },
+  face: w => picImg(w),
+  sample: c =>
+    c.type === 'match'
+      ? `<div class="tile pic sampleCard"><span class="face">${picImg(c.word)}</span></div>`
+      : '',
+  sayFirst: c => c.type === 'match',
+  shown: t => (t.type === 'match' ? t.word : t.text),
+  missed: t => (t.type === 'match' ? 'match ' + t.word : t.text),
+  summary: g => picSummary(g),
+};
 
 // ---------- settings: word status list ----------
 function renderWordStatus() {

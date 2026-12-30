@@ -28,7 +28,7 @@ INIT = r"""
   let inTrial = false;
   const rem = DOMTokenList.prototype.remove;
   DOMTokenList.prototype.remove = function (...a) {
-    if (a.length === 4 && a[0] === 'trialOn' && a[3] === 'catOn') { inTrial = true; queueMicrotask(() => { inTrial = false; }); }
+    if (a.length >= 3 && a[0] === 'trialOn' && a[2] === 'cardsUp') { inTrial = true; queueMicrotask(() => { inTrial = false; }); }
     return rem.apply(this, a);
   };
   window.__trialMode = (v) => { inTrial = v; };
@@ -230,7 +230,10 @@ async def main():
     import re
     TIME = re.compile(r'(\d+\.\d)( ?s\b)')
     def times(t): return [float(x) for x, _ in TIME.findall(t)]
+    # the time a session started may land on the next second
+    CLOCK = re.compile(r'(\d+:\d+:)\d+( [AP]M)')
     def same_text(a, b):
+        a, b = CLOCK.sub(r'\1xx\2', a), CLOCK.sub(r'\1xx\2', b)
         if TIME.sub('T', a) != TIME.sub('T', b): return False
         return all(abs(x - y) <= 0.1001 for x, y in zip(times(a), times(b)))
     def same(r, f):
@@ -239,7 +242,7 @@ async def main():
             if k == 'sessions':
                 if len(r[k]) != len(f[k]): return False
                 for x, y in zip(r[k], f[k]):
-                    if {**x, 'text': ''} != {**y, 'text': ''} or not same_text(x['text'], y['text']): return False
+                    if {**x, 'text': '', 'when': ''} != {**y, 'text': '', 'when': ''} or not same_text(x['when'], y['when']) or not same_text(x['text'], y['text']): return False
             elif r[k] != f[k]: return False
         return True
     bad = 0

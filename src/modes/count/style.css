@@ -1,0 +1,20 @@
+/* Counting: the card of things above the number cards. --ci is the size of one thing. */
+.countCard{--ci:clamp(44px,min(9.6vw,13.5vh),112px);position:relative;background:#fff;border-radius:24px;box-shadow:0 7px 0 #c9a35a,0 0 0 5px #ffd23f;--gx:.2;--gy:.18;padding:calc(var(--ci)*.2) calc(var(--ci)*.26)}
+.countThings{display:grid;align-content:center;gap:calc(var(--ci)*var(--gy));width:calc(var(--ci)*(var(--cols)*(1 + var(--gx)) - var(--gx)));height:calc(var(--ci)*(var(--rows)*(1 + var(--gy)) - var(--gy)))}
+.countThings div{display:flex;justify-content:center;gap:calc(var(--ci)*var(--gx))}
+.countThings i{display:block;width:var(--ci);height:var(--ci);transition:transform .16s}
+.countThings svg{display:block;width:100%;height:100%;overflow:visible}
+/* mixed up: more room round each thing, for the nudge and tilt */
+.countCard.mixed{--gx:.4;--gy:.42;--ci:clamp(38px,min(8.4vw,11.5vh),98px);padding:calc(var(--ci)*.4)}
+/* counting along: the one being counted jumps up; the ones already counted get a mark */
+.countThings i.now{transform:scale(1.22)}
+.countThings i.counted{position:relative}
+.countThings i.counted::after{content:attr(data-n);position:absolute;right:-8%;bottom:-8%;min-width:1.5em;height:1.5em;border-radius:99px;background:#12304a;color:#fff;font:700 clamp(13px,calc(var(--ci)*.24),22px)/1.5em Fredoka,ui-rounded,system-ui,sans-serif;text-align:center;font-style:normal}
+/* face down, like the cards, until he taps one */
+.countCard .back{display:none;position:absolute;inset:0;border-radius:inherit;place-items:center;background:repeating-linear-gradient(135deg,#ff8466 0 16px,#ff7255 16px 32px)}
+.countCard .back svg{width:auto;height:44%;max-height:84px}
+.sample.covered .countThings{visibility:hidden}
+.sample.covered .back{display:grid}
+.tile.num{font-size:clamp(44px,min(9vw,13vh),88px);line-height:1;min-width:clamp(92px,17vw,170px)}
+@media(max-width:600px){.countCard{--ci:clamp(38px,12.6vw,60px)}.countCard.mixed{--ci:clamp(32px,10.4vw,52px)}.tile.num{min-width:clamp(76px,25vw,130px);padding:.3em .2em;min-height:84px}.tile.num:nth-last-child(4),.tile.num:nth-last-child(4)~.tile.num{min-width:19vw}}
+@media(max-height:560px){.countCard,.tile.num{border-radius:18px}.tile.num{min-height:72px;padding:.15em .5em}}
