@@ -187,7 +187,7 @@ registerMode('count', {
         ['on', 'On'],
         ['off', 'Off'],
       ],
-      help: 'Counts the things out loud with him, shows the right number and asks again. Off, or when errors go on to the next trial: the "After a wrong response" setting is used as it is.',
+      help: 'Counts out loud with him, shows the number, then asks again.',
     },
   ],
   start() {
