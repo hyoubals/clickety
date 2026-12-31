@@ -187,7 +187,7 @@ registerMode('count', {
         ['on', 'On'],
         ['off', 'Off'],
       ],
-      help: 'Counts out loud with him, shows the number, then asks again.',
+      help: 'Counts the things out loud, shows the number, then asks again.',
     },
   ],
   start() {

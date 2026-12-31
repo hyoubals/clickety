@@ -253,7 +253,7 @@ const catLine = (t, i) =>
 registerMode('cat', {
   name: 'Categories, BT-scored (experimental)',
   label: 'Categories',
-  blurb: 'The BT asks ("Tell me an animal"), he answers out loud or on his device, the BT scores it.',
+  blurb: 'The BT asks ("Tell me an animal"), the learner answers out loud or on a device, the BT scores it.',
   experimental: true,
   types: { cat: 'Categories (BT-scored)' },
   noCards: true,

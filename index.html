@@ -1466,7 +1466,7 @@ details.exp summary{font-weight:700;cursor:pointer}
 
   <!-- Categories mode: the BT's scoring strip, the example-picture prompt, and where rewards fly from -->
   <div id="catBar" hidden>
-    <div class="catTop"><div id="catSD">Tell me an animal</div><div class="catTip">Say it to him, then score his answer. Score only a new answer: repeats (apple, apple, apple) are not correct.</div></div>
+    <div class="catTop"><div id="catSD">Tell me an animal</div><div class="catTip">Say it out loud, then score the answer. Score only a new answer: repeats (apple, apple, apple) are not correct.</div></div>
     <div class="catRow">
       <button type="button" class="catHold" id="catBack" aria-label="Rewind the last score (hold)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>Rewind</button>
       <button type="button" class="catGridBtn" id="catGridBtn">Grid on</button>
@@ -1538,14 +1538,14 @@ details.exp summary{font-weight:700;cursor:pointer}
       <div class="two">
         <div class="field"><label for="perGame">Correct answers to win</label><input id="perGame" type="number" min="1" max="60" inputmode="numeric"><small>Counted as first-try correct; they don't need to be in a row.</small></div>
         <div class="field"><label for="maxTrials">Most trials per game</label><input id="maxTrials" type="number" min="1" max="99" inputmode="numeric"><small>The game ends here even if the goal isn't reached.</small></div>
-        <div class="field"><label for="freePlay">Play time between trials (seconds)</label><input id="freePlay" type="number" min="0" max="60" inputmode="numeric"><small>After each correct answer he can play with the scene; Go! starts the next trial early. 0 = next trial right after the reward. Not used after probes.</small></div>
+        <div class="field"><label for="freePlay">Play time between trials (seconds)</label><input id="freePlay" type="number" min="0" max="60" inputmode="numeric"><small>After each correct answer the scene can be played with; Go! starts the next trial early. 0 = next trial right after the reward. Not used after probes.</small></div>
         <div class="field"><label for="choices">Cards on screen</label><select id="choices"><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></div>
       </div>
       <div class="field"><label for="onWrong">After a wrong response</label><select id="onWrong">
-        <option value="retry">Repeat the instruction, let him try again</option>
-        <option value="show">Show him the answer (highlight)</option>
+        <option value="retry">Repeat the instruction and allow another try</option>
+        <option value="show">Show the answer (highlight)</option>
         <option value="next">Go on to the next trial</option></select></div>
-      <div class="field"><label for="afterErr">When he gets it right after an error</label><select id="afterErr">
+      <div class="field"><label for="afterErr">A right answer after an error earns</label><select id="afterErr">
         <option value="small">Brief acknowledgment, no reward or progress</option>
         <option value="none">Nothing, move on</option>
         <option value="full">Full reward (same as first try)</option></select></div>
@@ -1557,7 +1557,7 @@ details.exp summary{font-weight:700;cursor:pointer}
         <div class="field"><label for="rate">Speaking speed</label><input id="rate" type="range" min="0.5" max="1.2" step="0.05"></div>
         <div class="field"><label for="voice">Voice</label><select id="voice"><option value="">Default</option></select></div>
       </div>
-      <label class="check"><input type="checkbox" id="flip"> Cards start face down (he taps one to hear the word)</label>
+      <label class="check"><input type="checkbox" id="flip"> Cards start face down (tap one to hear the word)</label>
       <label class="check" style="margin-top:10px"><input type="checkbox" id="sfx"> Sound effects</label>
       <div class="row" style="justify-content:flex-start;gap:10px;margin:4px 0 6px"><button type="button" class="btn" id="sndTest">Sound check</button><small id="sndMsg" aria-live="polite"></small></div>
       <label class="check"><input type="checkbox" id="music"> Background music (gets quiet while words are spoken)</label>
@@ -2903,7 +2903,7 @@ function finish() {
   $('#endSub').textContent = perfect
     ? ok === n
       ? 'right on the first try. Every single one!'
-      : 'right on the first try. He reached the goal!'
+      : 'right on the first try. Goal reached!'
     : 'right on the first try';
   $('#score').textContent = `${ok} of ${n}`;
   $('#misses').innerHTML = rt
@@ -3895,7 +3895,7 @@ registerMode('count', {
         ['on', 'On'],
         ['off', 'Off'],
       ],
-      help: 'Counts out loud with him, shows the number, then asks again.',
+      help: 'Counts the things out loud, shows the number, then asks again.',
     },
   ],
   start() {
@@ -4226,7 +4226,7 @@ const catLine = (t, i) =>
 registerMode('cat', {
   name: 'Categories, BT-scored (experimental)',
   label: 'Categories',
-  blurb: 'The BT asks ("Tell me an animal"), he answers out loud or on his device, the BT scores it.',
+  blurb: 'The BT asks ("Tell me an animal"), the learner answers out loud or on a device, the BT scores it.',
   experimental: true,
   types: { cat: 'Categories (BT-scored)' },
   noCards: true,

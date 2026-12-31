@@ -1123,7 +1123,7 @@ function finish() {
   $('#endSub').textContent = perfect
     ? ok === n
       ? 'right on the first try. Every single one!'
-      : 'right on the first try. He reached the goal!'
+      : 'right on the first try. Goal reached!'
     : 'right on the first try';
   $('#score').textContent = `${ok} of ${n}`;
   $('#misses').innerHTML = rt
